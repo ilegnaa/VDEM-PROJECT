@@ -1,0 +1,134 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="VDEM.Mobile.Views.ProcessScanPage"
+             xmlns:zxing="clr-namespace:ZXing.Net.Mobile.Forms;assembly=ZXing.Net.Mobile.Forms"  
+             xmlns:ViewModels="clr-namespace:VDEM.Mobile.ViewModels"
+             xmlns:resource="clr-namespace:VDEM.Mobile.Resources.AppResources"
+             xmlns:xct="http://xamarin.com/schemas/2020/toolkit"
+             xmlns:gv="clr-namespace:GoogleVisionBarCodeScanner;assembly=BarcodeScanner.XF"
+             xmlns:prism="http://prismlibrary.com"
+             xmlns:GradientColor="clr-namespace:VDEM.Mobile.CustomRenderers"
+             x:DataType="ViewModels:ProcessScanViewModel"
+             NavigationPage.HasBackButton="False"
+             Title="{Binding Title}">
+
+    <ContentPage.Content>
+        <StackLayout VerticalOptions="FillAndExpand"
+                     HorizontalOptions="FillAndExpand"
+                     BackgroundColor="{StaticResource TransparentColor}" 
+                     Padding="5" 
+                     Spacing="0">
+
+            <!-- Date Shift User Data -->
+            <StackLayout Orientation="Horizontal" Margin="10,0">
+                <Label Text="{Binding Date,StringFormat='{0:dd MMM yyyy}'}"
+                       Style="{StaticResource BlackSmallBold}"
+                       HorizontalOptions="StartAndExpand" />
+                <Label Text="{Binding ShiftName}"
+                       Style="{StaticResource BlackSmallBold}"
+                       HorizontalOptions="CenterAndExpand" />
+                <Label Text="{Binding UserID}"
+                       Style="{StaticResource BlackSmallBold}"
+                       HorizontalOptions="EndAndExpand" />
+            </StackLayout>
+            <BoxView Style="{StaticResource GrayLine}" />
+
+            <!-- Entry field for scan engine -->
+            <Frame VerticalOptions="Start"
+                   BackgroundColor="Transparent"
+                   BorderColor="{StaticResource BottomLightBlue}"
+                   Margin="0"
+                   Padding="20,0,20,0"
+                   HorizontalOptions="FillAndExpand"
+                   CornerRadius="40"
+                   HasShadow="True">
+                <StackLayout Orientation="Horizontal" Spacing="0">
+                    <Frame BackgroundColor="Transparent"
+                           HeightRequest="40"
+                           WidthRequest="40"
+                           CornerRadius="0"
+                           Padding="0"
+                           Margin="5">
+                        <Image Source="processBW.png"
+                               Aspect="AspectFit"
+                               BackgroundColor="Transparent"
+                               Margin="0" />
+                    </Frame>
+                    <GradientColor:BorderlessWithoutFocus x:Name="entryField"
+                                                          Placeholder="{Binding PlaceHolder}"
+                                                          Margin="10,10"
+                                                          TextChanged="entryField_TextChanged"
+                                                          HorizontalOptions="StartAndExpand"
+                                                          VerticalOptions="Center" />
+                    <Frame BackgroundColor="Transparent"
+                           HeightRequest="40"
+                           WidthRequest="40"
+                           CornerRadius="0"
+                           Padding="0"
+                           Margin="5">
+                        <Image Source="qrIcon.png"
+                               Aspect="AspectFit"
+                               BackgroundColor="Transparent"
+                               Margin="0" />
+                    </Frame>
+                </StackLayout>
+            </Frame>
+
+            <!-- Camera Button for Scan -->
+            <Frame HorizontalOptions="CenterAndExpand"
+                   VerticalOptions="StartAndExpand"
+                   HeightRequest="220"
+                   WidthRequest="320"
+                   CornerRadius="30"
+                   Padding="0"
+                   Margin="5" 
+                   BorderColor="{StaticResource BottomLightBlue}"
+                   HasShadow="True">
+                <StackLayout BackgroundColor="{StaticResource DimGrayColor}"
+                             HorizontalOptions="FillAndExpand"
+                             VerticalOptions="FillAndExpand"
+                             Padding="10">
+                    <Button x:Name="ScanButton"
+                            Text="{Binding ProcessLabel}"
+                            Clicked="Handle_CameraButtonClicked"
+                            HorizontalOptions="CenterAndExpand"
+                            VerticalOptions="CenterAndExpand"
+                            WidthRequest="250"
+                            Style="{StaticResource ProcessButton}">
+                        <Button.Triggers>
+                            <DataTrigger TargetType="Button" Binding="{Binding ProcessLabel}" Value="Scan Line/Group/Process">
+                                <Setter Property="HeightRequest" Value="100" />
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
+                    <Image Source="processBW.png"
+                           HorizontalOptions="FillAndExpand"
+                           VerticalOptions="FillAndExpand"
+                           HeightRequest="100"
+                           Opacity="0.11" />
+                </StackLayout>
+            </Frame>
+
+            <!-- Label above Cancel Button -->
+            <Label HorizontalOptions="StartAndExpand"
+                    Padding="20,30"
+                    Margin="0"> 
+                <Label.FormattedText>
+                    <FormattedString>
+                        <Span Text="MOBILE ACCESS:" TextColor="#045e8f" FontSize="16" FontAttributes="Bold" TextDecorations="Underline" FontFamily="Poppins"/>
+                        <Span Text="{Binding FunctionalAccess}" TextColor="Black" FontSize="16" FontAttributes="Bold" FontFamily="Poppins" />
+                    </FormattedString>
+                </Label.FormattedText>
+            </Label>
+
+            <!-- Cancel Button -->
+            <Button Text="{x:Static resource:StringResource.CancelText}"
+                    Style="{StaticResource BlueButton}"
+                    Command="{Binding CancelCommand }"
+                    HorizontalOptions="FillAndExpand"
+                    VerticalOptions="End" 
+                    Margin="0,0,0,10"/>
+        </StackLayout>
+    </ContentPage.Content>
+</ContentPage>

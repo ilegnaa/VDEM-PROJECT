@@ -1,0 +1,28 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<popupPage:PopupPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:popupPage="clr-namespace:Rg.Plugins.Popup.Pages;assembly=Rg.Plugins.Popup"
+             x:Class="VDEM.Mobile.Views.Popup.AbortActionPopup">
+    <ContentPage.Content>
+        <Frame BackgroundColor="White"
+               Padding="20"
+               HeightRequest="200"
+               WidthRequest="250"
+               VerticalOptions="CenterAndExpand"
+               HorizontalOptions="Center"
+               CornerRadius="30">
+        <StackLayout BackgroundColor="White" VerticalOptions="FillAndExpand" HorizontalOptions="FillAndExpand">
+            <ImageButton Source="CancelIcon.png" Clicked="Cancel_Clicked" HorizontalOptions="End"/>
+
+
+            <StackLayout HorizontalOptions="Center" Orientation="Horizontal">
+                <Image Source="Yellow_warning.png" HeightRequest="40" WidthRequest="40" BackgroundColor="White"/>
+                <Label Text="Warning" Style="{StaticResource RedMediumBold}"/>
+            </StackLayout>
+            <Label Text="ABORT INSPECTION"  HorizontalOptions="Center" HorizontalTextAlignment="Center" VerticalOptions="CenterAndExpand" Style="{StaticResource BlackLargeBold}"/>
+            <Label Text="(Action w.r.t Current Vehicle)" HorizontalOptions="Center" HorizontalTextAlignment="Center" VerticalOptions="CenterAndExpand" Style="{StaticResource RedSmallBold}"/>
+            <Button Style="{StaticResource BlueButton}" Text="CONFIRM" Clicked="Button_Clicked"  VerticalOptions="EndAndExpand" HorizontalOptions="Center"/>
+        </StackLayout>
+        </Frame>
+    </ContentPage.Content>
+</popupPage:PopupPage>

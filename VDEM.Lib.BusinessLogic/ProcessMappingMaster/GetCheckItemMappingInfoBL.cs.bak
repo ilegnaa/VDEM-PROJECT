@@ -1,0 +1,313 @@
+﻿using VDEM.Lib.Database;
+using VDEM.Lib.BusinessLogic.Helper;
+using VDEM.Lib.Interface.CheckItemMappingMaster;
+using System.Collections.Generic;
+using System.Linq;
+using System.Data;
+using System;
+
+namespace VDEM.Lib.BusinessLogic.CheckItemMappingMaster
+{
+    public class GetCheckItemMappingInfoBL : BusinessLogicBC
+    {
+        public GetCheckItemMappingInfoBL(ref DBConnection dbco)
+        {
+            dbc = dbco;
+        }
+
+        /// <summary>
+        /// Business logic to fetch a CheckItems Mapping Info.
+        /// </summary>
+        /// <param name="ip"></param>
+        /// <param name="op"></param>
+        /// <returns>Object containing CheckItems Mapping Info.</returns>
+        public int GetCheckItemMappingInfo(ref GetCheckItemMappingInfoIP ip, ref GetCheckItemMappingInfoOP op)
+        {
+            List<TB_M_MODEL_COLOR> tmpModelColor = new List<TB_M_MODEL_COLOR>();
+            whereCondition = " Where PK_ID > 0";
+
+            rc = dbc.Select(ref errorMessage, whereCondition, ref tmpModelColor);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+
+            var ColorList = tmpModelColor.GroupBy(x => x.VEHICLE_COLOR_CODE).Select(x => x.First()).ToList().OrderBy(x => x.VEHICLE_COLOR_CODE);
+
+            List<TB_M_CHECK_ITEM_SFX_PR_MAP> tmpCheckMap = new List<TB_M_CHECK_ITEM_SFX_PR_MAP>();
+            List<TB_M_SPEC_CHECKLIST_MAPPING> tmpSpecMap = new List<TB_M_SPEC_CHECKLIST_MAPPING>();
+
+            if (ip.isCheckOrSpec)
+            {
+                whereCondition = "WHERE IS_ACTIVE = 1";
+                if (ip.ProcessPkId != "ALL" && ip.ProcessPkId != "")
+                {
+                    whereCondition = "WHERE IS_ACTIVE = 1 AND PK_ID_PROCESS =" + ip.ProcessPkId;
+                }
+
+                rc = dbc.Select(ref errorMessage, whereCondition, ref tmpCheckMap);
+                if (rc < 0)
+                {
+                    log.Error("Error: " + errorMessage);
+                    op.returnMessage = errorMessage;
+                    op.returnValue = rc;
+                    return rc;
+                }
+
+                if (tmpCheckMap.Count > 0)
+                {
+                    tmpCheckMap = tmpCheckMap.GroupBy(x => new {
+                        x.PK_ID_PROCESS,
+                        x.PK_ID_MODEL,
+                        x.PK_ID_SUFFIX,
+                        x.PK_ID_KATASHIKI,
+                        x.PK_ID_COLOR,
+                        x.PK_ID_AREA,
+                        x.PK_ID_MANUAL,
+                        x.AREA_SEQUENCE,
+                        x.PK_ID_INSP_CHECK_ITEM,
+                        x.INSP_CHECK_ITEM_SEQUENCE
+                    }).ToList().Select(c => new TB_M_CHECK_ITEM_SFX_PR_MAP()
+                    {
+                        PK_ID = c.FirstOrDefault().PK_ID,
+                        PK_ID_PROCESS = c.Key.PK_ID_PROCESS,
+                        PK_ID_MODEL = c.Key.PK_ID_MODEL,
+                        PK_ID_KATASHIKI = c.Key.PK_ID_KATASHIKI,
+                        PK_ID_SUFFIX = c.Key.PK_ID_SUFFIX,
+                        PK_ID_COLOR = c.Key.PK_ID_COLOR,
+                        PK_ID_MANUAL = c.Key.PK_ID_MANUAL,
+                        PK_ID_AREA = c.Key.PK_ID_AREA,
+                        AREA_SEQUENCE = c.Key.AREA_SEQUENCE,
+                        PK_ID_INSP_CHECK_ITEM = c.Key.PK_ID_INSP_CHECK_ITEM,
+                        INSP_CHECK_ITEM_SEQUENCE = c.Key.INSP_CHECK_ITEM_SEQUENCE,
+                        IS_ACTIVE = c.FirstOrDefault().IS_ACTIVE,
+                        CREATED_BY = c.FirstOrDefault().CREATED_BY,
+                        CREATED_DATE = c.FirstOrDefault().CREATED_DATE,
+                        UPDATE_BY = c.FirstOrDefault().UPDATE_BY,
+                        UPDATE_DATE = c.FirstOrDefault().UPDATE_DATE
+                    }).ToList();
+                }
+            }
+            else
+            {
+                whereCondition = "WHERE IS_ACTIVE = 1";
+                if (ip.ProcessPkId != "ALL" && ip.ProcessPkId != "")
+                {
+                    whereCondition = "WHERE IS_ACTIVE = 1 AND PK_ID_PROCESS =" + ip.ProcessPkId;
+                }
+
+                rc = dbc.Select(ref errorMessage, whereCondition, ref tmpSpecMap);
+                if (rc < 0)
+                {
+                    log.Error("Error: " + errorMessage);
+                    op.returnMessage = errorMessage;
+                    op.returnValue = rc;
+                    return rc;
+                }
+            }
+
+            DataTable tmpSuffix = new DataTable();
+
+            string SqlQuery = @"SELECT SM.PK_ID, SM.VEHICLE_SUFFIX_CODE, KM.PK_ID KAT_PK_ID, KM.KATASHIKI_CD FROM TB_M_SUFFIX_MASTER SM
+                                LEFT JOIN TB_M_KATASHIKI_MASTER KM ON KM.PK_ID = SM.PK_ID_KATASHIKI ORDER BY SM.VEHICLE_SUFFIX_CODE ASC";
+
+            if (ip.modelPkId != "ALL" && ip.modelPkId != "")
+            {
+                SqlQuery = @"SELECT SM.PK_ID, SM.VEHICLE_SUFFIX_CODE, KM.PK_ID KAT_PK_ID, KM.KATASHIKI_CD FROM TB_M_SUFFIX_MASTER SM
+                                LEFT JOIN TB_M_KATASHIKI_MASTER KM ON KM.PK_ID = SM.PK_ID_KATASHIKI WHERE SM.PK_ID_MODEL = " + ip.modelPkId + " ORDER BY SM.VEHICLE_SUFFIX_CODE ASC";
+            }
+            log.Info("whereCondition :  " + SqlQuery);
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpSuffix);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+
+            if (tmpSuffix.Rows != null && tmpSuffix.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpSuffix.Rows)
+                {
+                    SUFFIX_MASTER tmpSfx = new SUFFIX_MASTER();
+                    tmpSfx.sufPkiD = (decimal)row["PK_ID"];
+                    tmpSfx.suffixCode = row["VEHICLE_SUFFIX_CODE"].ToString();
+                    tmpSfx.katPkiD = (decimal)row["KAT_PK_ID"];
+                    tmpSfx.katskCode = row["KATASHIKI_CD"].ToString();
+                    ip.suffixMaster.Add(tmpSfx);
+                }
+            }
+
+            List<TB_M_MANUAL_SFX_MAP> tmpVehicleManual = new List<TB_M_MANUAL_SFX_MAP>();
+            whereCondition = " Where PK_ID > 0 order by VEHICLE_MANUAL_CODE ASC";
+            rc = dbc.Select(ref errorMessage, whereCondition, ref tmpVehicleManual);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+
+            List<string> Colors = new List<string>();
+
+            if (ip.isCheckOrSpec)
+            {
+                foreach (var color in ColorList)
+                {
+                    MapObject obj = new MapObject();
+                    obj.ColorCode = color.VEHICLE_COLOR_CODE;
+
+                    List<Tuple<string, string>> katValues = new List<Tuple<string, string>>();
+                    List<Tuple<string, string>> SuffixValue = new List<Tuple<string, string>>();
+                    List<Tuple<string, string>> CountValues = new List<Tuple<string, string>>();
+
+                    foreach (var suffix in ip.suffixMaster)
+                    {
+                        var isPresent = tmpModelColor.Any(x => x.PK_ID_SUFFIX == suffix.sufPkiD && x.VEHICLE_COLOR_CODE == color.VEHICLE_COLOR_CODE);
+
+                        var isColorDone = Colors.Any(x => x == color.VEHICLE_COLOR_CODE);
+
+                        if (isPresent && !isColorDone)
+                        {
+                            var modelid = Convert.ToDecimal(ip.modelPkId);
+                            var UniqueColors = tmpModelColor.Where(x => x.VEHICLE_COLOR_CODE == color.VEHICLE_COLOR_CODE && x.PK_ID_MODEL == modelid).ToList();
+                            var DistinctSuffix = UniqueColors.GroupBy(x => x.PK_ID_SUFFIX).Select(x => x.First()).ToList().Select(x => x.PK_ID_SUFFIX).ToList();
+
+                            foreach (var col in UniqueColors)
+                            {
+                                var manuals = tmpVehicleManual.Where(x => x.PK_ID_SUFFIX == col.PK_ID_SUFFIX).ToList();
+
+                                foreach (var item in manuals)
+                                {
+                                    var katskCode = ip.suffixMaster.Find(x => x.katPkiD == col.PK_ID_KATASHIKI).katskCode;
+                                    var suffixCode = ip.suffixMaster.Find(x => x.sufPkiD == col.PK_ID_SUFFIX).suffixCode;
+                                    var sufManual = suffixCode + item.VEHICLE_MANUAL_CODE;
+
+                                    katValues.Add(Tuple.Create(katskCode, sufManual));
+                                    SuffixValue.Add(Tuple.Create(sufManual, sufManual));
+                                    CountValues.Add(Tuple.Create(tmpCheckMap.
+                                        Where(x => x.PK_ID_COLOR == col.PK_ID 
+                                        && x.PK_ID_SUFFIX == col.PK_ID_SUFFIX
+                                        && x.PK_ID_KATASHIKI == col.PK_ID_KATASHIKI
+                                        && x.PK_ID_MANUAL == item.PK_ID
+                                        && x.IS_ACTIVE == true).Count().ToString(), sufManual));
+                                }
+                            }
+
+                            Colors.Add(color.VEHICLE_COLOR_CODE);
+                        }
+                        else if (isColorDone && isPresent) { }
+                        else
+                        {
+                            var manuals = tmpVehicleManual.Where(x => x.PK_ID_SUFFIX == suffix.sufPkiD).ToList();
+
+                            foreach (var item in manuals)
+                            {
+                                var sufManual = suffix.suffixCode + item.VEHICLE_MANUAL_CODE;
+
+                                katValues.Add(Tuple.Create(suffix.katskCode, sufManual));
+                                SuffixValue.Add(Tuple.Create(sufManual, sufManual));
+                                CountValues.Add(Tuple.Create("-", sufManual));
+                            }
+                        }
+                    }
+
+                    var kat = katValues.OrderBy(x => x.Item2);
+                    var sfx = SuffixValue.OrderBy(x => x.Item2);
+                    var cnt = CountValues.OrderBy(x => x.Item2);
+
+                    List<string> Orgkat = kat.Select(x => x.Item1).ToList();
+                    List<string> OrgsFx = sfx.Select(x => x.Item1).ToList();
+                    List<string> Orgcnt = cnt.Select(x => x.Item1).ToList();
+
+                    obj.katashikiCode = Orgkat;
+                    obj.suffixCode = OrgsFx;
+                    obj.Value = Orgcnt;
+                    op.CheckItemMapData.Add(obj);
+                }
+            }
+            else
+            {
+                foreach (var color in ColorList)
+                {
+                    MapObject obj = new MapObject();
+                    obj.ColorCode = color.VEHICLE_COLOR_CODE;
+
+                    List<Tuple<string, string>> katValues = new List<Tuple<string, string>>();
+                    List<Tuple<string, string>> SuffixValue = new List<Tuple<string, string>>();
+                    List<Tuple<string, string>> CountValues = new List<Tuple<string, string>>();
+
+                    foreach (var suffix in ip.suffixMaster)
+                    {
+                        var isPresent = tmpModelColor.Any(x => x.PK_ID_SUFFIX == suffix.sufPkiD && x.VEHICLE_COLOR_CODE == color.VEHICLE_COLOR_CODE);
+
+                        var isColorDone = Colors.Any(x => x == color.VEHICLE_COLOR_CODE);
+
+                        if (isPresent && !isColorDone)
+                        {
+                            var UniqueColors = tmpModelColor.Where(x => x.VEHICLE_COLOR_CODE == color.VEHICLE_COLOR_CODE).ToList();
+                            var DistinctSuffix = UniqueColors.GroupBy(x => x.PK_ID_SUFFIX).Select(x => x.First()).ToList().Select(x => x.PK_ID_SUFFIX).ToList();
+
+                            foreach (var col in UniqueColors)
+                            {
+                                var manuals = tmpVehicleManual.Where(x => x.PK_ID_SUFFIX == col.PK_ID_SUFFIX).ToList();
+
+                                foreach (var item in manuals)
+                                {
+                                    var katskCode = ip.suffixMaster.Find(x => x.katPkiD == col.PK_ID_KATASHIKI).katskCode;
+                                    var suffixCode = ip.suffixMaster.Find(x => x.sufPkiD == col.PK_ID_SUFFIX).suffixCode;
+                                    var sufManual = suffixCode + item.VEHICLE_MANUAL_CODE;
+
+                                    katValues.Add(Tuple.Create(katskCode, sufManual));
+                                    SuffixValue.Add(Tuple.Create(sufManual, sufManual));
+                                    CountValues.Add(Tuple.Create(tmpSpecMap.
+                                        Where(x => x.PK_ID_COLOR == col.PK_ID
+                                        && x.PK_ID_SUFFIX == col.PK_ID_SUFFIX
+                                        && x.PK_ID_KATASHIKI == col.PK_ID_KATASHIKI
+                                        && x.PK_ID_MANUAL == item.PK_ID
+                                        && x.IS_ACTIVE == true).Count().ToString(), sufManual));
+                                }
+                            }
+
+                            Colors.Add(color.VEHICLE_COLOR_CODE);
+                        }
+                        else if (isColorDone && isPresent) { }
+                        else
+                        {
+                            var manuals = tmpVehicleManual.Where(x => x.PK_ID_SUFFIX == suffix.sufPkiD).ToList();
+
+                            foreach (var item in manuals)
+                            {
+                                var sufManual = suffix.suffixCode + item.VEHICLE_MANUAL_CODE;
+
+                                katValues.Add(Tuple.Create(suffix.katskCode, sufManual));
+                                SuffixValue.Add(Tuple.Create(sufManual, sufManual));
+                                CountValues.Add(Tuple.Create("-", sufManual));
+                            }
+                        }
+                    }
+
+                    var kat = katValues.OrderBy(x => x.Item2);
+                    var sfx = SuffixValue.OrderBy(x => x.Item2);
+                    var cnt = CountValues.OrderBy(x => x.Item2);
+
+                    List<string> Orgkat = kat.Select(x => x.Item1).ToList();
+                    List<string> OrgsFx = sfx.Select(x => x.Item1).ToList();
+                    List<string> Orgcnt = cnt.Select(x => x.Item1).ToList();
+
+                    obj.katashikiCode = Orgkat;
+                    obj.suffixCode = OrgsFx;
+                    obj.Value = Orgcnt;
+                    op.CheckItemMapData.Add(obj);
+                }
+            }
+
+            return rc;
+        }
+    }
+}

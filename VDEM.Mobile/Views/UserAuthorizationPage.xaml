@@ -1,0 +1,46 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:viewmodels="clr-namespace:VDEM.Mobile.ViewModels"
+             x:DataType="viewmodels:UserAuthorizationViewModel"
+             x:Class="VDEM.Mobile.Views.UserAuthorizationPage"
+             NavigationPage.HasNavigationBar="True"
+             NavigationPage.HasBackButton="False"
+              Title="{Binding PageTitle}">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Order="Primary"
+                     Command="{Binding CancelCommand}"
+                     IconImageSource="CancelIcon.png" />
+    </ContentPage.ToolbarItems>
+    <StackLayout BackgroundColor="{StaticResource WhiteColor}">
+        <Grid Padding="10">
+
+            <Grid VerticalOptions="FillAndExpand" Padding="10">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <StackLayout Grid.Row="0" HorizontalOptions="Center" Orientation="Horizontal" VerticalOptions="Start" Margin="0,5,0,0">
+                    <Image Source="Yellow_warning.png" HeightRequest="40" WidthRequest="40" BackgroundColor="White"/>
+                    <Label Text="Warning"  TextColor="{StaticResource RedColor}"  Style="{StaticResource RedTitleBold2}" />
+                </StackLayout>
+
+                <Label Grid.Row="1" Text="Authorization Failed" HorizontalOptions="Center" HorizontalTextAlignment="Center"  TextColor="{StaticResource RedColor}"  Style="{StaticResource RedTitleBold3}" Margin="0,5,0,0"/>
+
+                <StackLayout Grid.Row="2" HorizontalOptions="Center"  VerticalOptions="FillAndExpand" Spacing="0">
+                    <Label Text="You do not have access for" HorizontalOptions="Center" HorizontalTextAlignment="Center"  TextColor="{StaticResource BlackColor}"  Style="{StaticResource BlackLarge1}" />
+                    <Label Text="scanned" HorizontalOptions="Center" HorizontalTextAlignment="Center" TextColor="{StaticResource BlackColor}" Style="{StaticResource BlackLarge1}" />
+                    <Label Text="{Binding ErrorMsg}" HorizontalOptions="Center" HorizontalTextAlignment="Center" TextColor="{StaticResource BlackColor}"  Style="{StaticResource BlackLarge1}" />
+                </StackLayout>
+
+                <Button  Grid.Row="3" Style="{StaticResource ExitButton}" Text="EXIT" Command="{Binding Exit}"  VerticalOptions="EndAndExpand" HorizontalOptions="Center" HeightRequest="80"  WidthRequest="400"  />
+            </Grid>
+
+
+        </Grid>
+    </StackLayout>
+</ContentPage>

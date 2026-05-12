@@ -1,0 +1,160 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:resource="clr-namespace:VDEM.Mobile.Resources.AppResources"
+             x:Class="VDEM.Mobile.Views.VehicleInspectionCheckPage"
+            >
+    <NavigationPage.TitleView>
+        <Label   Text="{Binding ProcessName}"
+ FontSize="17" 
+ LineBreakMode="TailTruncation"
+ VerticalOptions="FillAndExpand"
+MaxLines="3"
+FontAttributes="Bold"
+HorizontalOptions="StartAndExpand"
+TextColor="White" />
+    </NavigationPage.TitleView>
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Order="Primary"
+                     Command="{Binding HomeCommand}"
+                     IconImageSource="Home_Icon.png" />
+    </ContentPage.ToolbarItems>
+    <ContentPage.Content>
+        <StackLayout BackgroundColor="{StaticResource LightGray}"
+                     Padding="5">
+
+
+            <StackLayout Orientation="Horizontal"
+                         HorizontalOptions="FillAndExpand">
+                <StackLayout Orientation="Horizontal"
+                             HorizontalOptions="StartAndExpand" VerticalOptions="End"
+                             Spacing="0">
+                    <Label Text="{Binding VehicleId}"
+                           HorizontalOptions="Start"
+                           VerticalOptions="Center"
+                           Padding="10,5,0,5"
+                           
+                           Style="{StaticResource BlueMediumBold}" />
+                    <Label Text="{Binding EntryCount}"
+                           VerticalOptions="Center"
+                           HorizontalOptions="Start"
+                           
+                           Padding="0,5,5,5"
+                           Margin="0"
+                           Style="{StaticResource RedMediumBold}" />
+                </StackLayout>
+                <Button Text="{x:Static resource:StringResource.AddDefectText}"
+                        Style="{StaticResource AddDefectButton}"
+                        Command="{Binding AddDefectCommand}" />
+            </StackLayout>
+            <BoxView Style="{StaticResource GrayLine}" Color="Black"/>
+
+
+            <Frame Style="{StaticResource BlueHeadFrame}" Margin="0,10,0,0">
+                <Label Text="Quality Checks Summary"
+                       HorizontalOptions="CenterAndExpand"
+                       VerticalOptions="Center"
+                       HorizontalTextAlignment="Center"
+                       Style="{StaticResource WhiteLargeBold}" />
+            </Frame>
+
+
+            <ScrollView VerticalOptions="FillAndExpand"
+                        HorizontalOptions="FillAndExpand">
+
+
+                <StackLayout VerticalOptions="StartAndExpand"
+                             HorizontalOptions="FillAndExpand"
+                             Margin="10,0">
+                    <StackLayout Orientation="Horizontal"
+                                 HorizontalOptions="FillAndExpand"
+                                 VerticalOptions="FillAndExpand"
+                                 Margin="0,20,0,0">
+                        <Label Text="DEFECTS / ABNORMALITIES"
+                               Style="{StaticResource RedLargeBold}"
+                               HorizontalOptions="StartAndExpand" />
+                        <Label Text="{Binding TotalDefectCount}"
+                               Style="{StaticResource RedLargeBold}" />
+                    </StackLayout>
+
+                    <StackLayout Orientation="Horizontal"
+                                 HorizontalOptions="FillAndExpand"
+                                 Margin="20,0,0,0">
+                        <Label Text="&#x2022; CHECK ITEM"
+                               Style="{StaticResource BlackMediumBold}"
+                               HorizontalOptions="StartAndExpand" />
+                        <Label Text="{Binding CheckItemDefectCount}"
+                               Style="{StaticResource BlackMediumBold}" />
+                    </StackLayout>
+                    <StackLayout Orientation="Horizontal"
+                                 HorizontalOptions="FillAndExpand"
+                                 Margin="20,0,0,0">
+                        <Label Text="&#x2022; SPEC ITEM"
+                               Style="{StaticResource BlackMediumBold}"
+                               HorizontalOptions="StartAndExpand" />
+                        <Label Text="{Binding SpecDefectCount}"
+                               Style="{StaticResource BlackMediumBold}" />
+                    </StackLayout>
+                    <StackLayout Orientation="Horizontal"
+                                 HorizontalOptions="FillAndExpand"
+                                 Margin="20,0,0,0">
+                        <Label Text="&#x2022; ADD DEFECT / DECLARATION"
+                               Style="{StaticResource BlackMediumBold}"
+                               HorizontalOptions="StartAndExpand" />
+                        <Label Text="{Binding DecDefAdded}"
+                               Style="{StaticResource BlackMediumBold}" />
+                    </StackLayout>
+                    <BoxView HeightRequest="1"
+                             HorizontalOptions="FillAndExpand"
+                             Color="Black"
+                             Margin="0" />
+
+                    <StackLayout Orientation="Horizontal"
+                                 HorizontalOptions="FillAndExpand"
+                                 VerticalOptions="FillAndExpand"
+                                 Margin="0,20,0,0">
+                        <Label Text="PENDING INSPECTION"
+                               Style="{StaticResource RedLargeBold}"
+                               HorizontalOptions="StartAndExpand" />
+                        <Label Text="{Binding PendingCount}"
+                               Style="{StaticResource RedLargeBold}" />
+                    </StackLayout>
+
+                    <StackLayout Orientation="Horizontal"
+                                 HorizontalOptions="FillAndExpand"
+                                 Margin="20,0,0,0">
+                        <Label Text="&#x2022; CHECK ITEM"
+                               Style="{StaticResource BlackMediumBold}"
+                               HorizontalOptions="StartAndExpand" />
+                        <Label Text="{Binding PendingChecks}"
+                               Style="{StaticResource BlackMediumBold}" />
+                    </StackLayout>
+                    <StackLayout Orientation="Horizontal"
+                                 HorizontalOptions="FillAndExpand"
+                                 Margin="20,0,0,0">
+                        <Label Text="&#x2022; SPEC ITEM"
+                               Style="{StaticResource BlackMediumBold}"
+                               HorizontalOptions="StartAndExpand" />
+                        <Label Text="{Binding PendingSpec}"
+                               Style="{StaticResource BlackMediumBold}" />
+                    </StackLayout>
+                    <BoxView HeightRequest="1"
+                             HorizontalOptions="FillAndExpand"
+                             Color="Black"
+                             Margin="0" />
+                </StackLayout>
+
+            </ScrollView>
+
+            <Button Text="{x:Static resource:StringResource.SubmitText}"
+                    HorizontalOptions="FillAndExpand"
+                    VerticalOptions="End"
+                    Margin="0,0,0,10"
+                    Style="{StaticResource BlueButton}"
+                    Command="{Binding SubmitCommand}" />
+
+        </StackLayout>
+    </ContentPage.Content>
+
+</ContentPage>

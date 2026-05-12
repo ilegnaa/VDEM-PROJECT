@@ -1,0 +1,146 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:viewmodels="clr-namespace:VDEM.Mobile.ViewModels"
+             x:Class="VDEM.Mobile.Views.InspectionMissedVehiclesPage"
+              x:Name="inspectionMissVehiclePage"
+             NavigationPage.HasNavigationBar="True"
+             NavigationPage.HasBackButton="False"
+             Title="{Binding PageTitle}">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Order="Primary"
+                     Command="{Binding CancelCommand}"
+                     IconImageSource="CancelIcon.png" />
+    </ContentPage.ToolbarItems>
+
+    <StackLayout Padding="10" VerticalOptions="FillAndExpand" BackgroundColor="{StaticResource WhiteColor}">
+        <Label Text="List Of Vehicles - Inspection Miss" 
+               TextColor="{StaticResource BlackColor}" 
+               FontAttributes="Bold" 
+               FontSize="20" 
+               VerticalOptions="Center"
+               
+               HorizontalOptions="Center"/>
+
+        <!-- CollectionView below the label -->
+        <CollectionView x:Name="VehiclePendingList" ItemsSource="{Binding VehiclePendingList}" Margin="0,10" VerticalOptions="FillAndExpand">
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+                    <Grid >
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Frame for Vehicle Details -->
+                        <Frame Grid.Row="0" BorderColor="{StaticResource BlackColor}" 
+                               BackgroundColor="#94DCF8" 
+                               Padding="10" 
+                               CornerRadius="10"
+                               HasShadow="True">
+                            <StackLayout>
+                                <!-- Serial Number -->
+                                <Label Text="{Binding SerialNumber , StringFormat='{0}.'}" FontSize="20"  TextColor="Black" />
+
+                                <!-- VIN NO -->
+
+                                <Label  FontSize="18"  TextColor="{StaticResource ThemeBlueStart}">
+                                    <Label.Triggers>
+                                        <DataTrigger TargetType="Label" Binding="{Binding IsSubAssy}" Value="True">
+                                            <Setter Property="Text" Value="{Binding VINNO, StringFormat='SUB ASSY PART: {0}'}" />
+                                        </DataTrigger>
+                                        <DataTrigger TargetType="Label" Binding="{Binding IsSubAssy}" Value="False">
+                                            <Setter Property="Text" Value="{Binding VINNO, StringFormat='VIN NO: {0}'}" />
+                                        </DataTrigger>
+                                    </Label.Triggers>
+                                </Label>
+
+                                <!-- BODY NO -->
+                                <Label Text="{Binding BodyNO, StringFormat='BODY NO: {0}'}" FontSize="16" TextColor="Black"/>
+
+                                <!-- ASSY NO -->
+                                <Label Text="{Binding AssyNO, StringFormat='ASSY NO: {0}'}" FontSize="16" TextColor="Black"/>
+
+                                <!-- Buttons for Skip and Inspect -->
+                                <StackLayout Orientation="Horizontal" HorizontalOptions="FillAndExpand" Margin="0,10,0,0">
+                                    <Button 
+                                        Text="Skip" 
+                                        TextColor="{StaticResource ThemeBlueStart}"
+                                        Command="{Binding BindingContext.SkipCommand, Source={x:Reference inspectionMissVehiclePage}}" 
+                                        CommandParameter="{Binding .}"
+                                        WidthRequest="80" 
+                                        CornerRadius="10"
+                                        HeightRequest="40"
+                                        FontSize="16"
+                                        HorizontalOptions="StartAndExpand" 
+                                        FontAttributes="Bold"
+                                        BackgroundColor="{StaticResource WhiteColor}"
+                                        BorderColor="{StaticResource RedColor}"/>
+                                    <Button 
+                                        Text="Inspect" 
+                                        Command="{Binding BindingContext.InspectCommand, Source={x:Reference inspectionMissVehiclePage}}" 
+                                        CommandParameter="{Binding .}"
+                                        WidthRequest="80" 
+                                        FontSize="16"
+                                        CornerRadius="10"
+                                        TextColor="White"
+                                        HeightRequest="40"
+                                        FontAttributes="Bold"
+                                        HorizontalOptions="EndAndExpand" 
+                                        BackgroundColor="{StaticResource ThemeBlueStart}"
+                                        BorderColor="{StaticResource BlackColor}"/>
+                                </StackLayout>
+                            </StackLayout>
+                        </Frame>
+
+                        <!-- Empty Grid cell to add space between Frames -->
+                        <BoxView Grid.Row="1" Color="Transparent" HeightRequest="10"/>
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <Frame 
+            
+            HorizontalOptions="FillAndExpand" 
+            Margin="0,10,0,0"
+            BackgroundColor="{StaticResource ThemeBlueStart}" 
+            BorderColor="{StaticResource BlackColor}" 
+            CornerRadius="10" 
+            HasShadow="False"
+            Padding="0">
+            <Frame.Triggers>
+                <DataTrigger TargetType="Frame" Binding="{Binding IsListEmpty}" Value="True">
+                    <Setter Property="VerticalOptions" Value="CenterAndExpand"/>
+                </DataTrigger>
+                <DataTrigger TargetType="Frame" Binding="{Binding IsListEmpty}" Value="False">
+                    <Setter Property="VerticalOptions" Value="End"/>
+                </DataTrigger>
+            </Frame.Triggers>
+            <StackLayout 
+                HorizontalOptions="Center"
+                VerticalOptions="CenterAndExpand" 
+                Padding="10">
+                <Label 
+                    Text="{Binding ProceedButtonText}" 
+                    FontSize="20" 
+                    HorizontalOptions="Center" 
+                    TextColor="{StaticResource WhiteColor}" 
+                    HorizontalTextAlignment="Center"/>
+                <Label 
+                    Text="{Binding SelectedVINNO}"
+                    FontSize="20" 
+                    HorizontalOptions="Center" 
+                    TextColor="{StaticResource WhiteColor}" 
+                    HorizontalTextAlignment="Center"/>
+            </StackLayout>
+            <Frame.GestureRecognizers>
+                <TapGestureRecognizer Command="{Binding ProceedCurrentVehicleCommand}" ></TapGestureRecognizer>
+            </Frame.GestureRecognizers>
+        </Frame>
+    </StackLayout>
+</ContentPage>

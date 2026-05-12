@@ -1,0 +1,81 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<MasterDetailPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="VDEM.Mobile.Views.Hamburger.HamburgerMenuPage"
+                  MasterBehavior="Popover" IsGestureEnabled="True" IsPresented="{Binding IsPresent}" x:Name="menuPage">
+    <MasterDetailPage.Master>
+        <ContentPage Title="VDEM" IconImageSource="Red_Warning.png">
+            <ContentPage.Content>
+                <StackLayout>
+                    <StackLayout BackgroundColor="{StaticResource TopDarkBlue}">
+                        <Image Source="logoT.png"
+                               HeightRequest="100"
+                               Aspect="AspectFit" Margin="2"/>
+                        <Label Margin="2"
+                               Text="VDEM"
+                               BackgroundColor="Transparent"
+                               HorizontalTextAlignment="Center"
+                               Style="{StaticResource WhiteLargeBold}" />
+                    </StackLayout>
+
+                    <StackLayout Orientation="Horizontal"
+                                 Margin="10,5">
+                        <Label Text="SIGN OUT"
+                               VerticalOptions="Center"
+                               HorizontalOptions="Start"
+                               Style="{StaticResource BlackMediumBold}" />
+                        <Image Source="SignOut.png"
+                               VerticalOptions="Center"
+                               Aspect="AspectFit"
+                               HeightRequest="20"
+                               WidthRequest="20"
+                               HorizontalOptions="StartAndExpand" />
+                        <StackLayout.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding BindingContext.HamburgerSelectedCommand, Source={x:Reference menuPage}}"
+                                                  CommandParameter="{Binding .}" />
+                        </StackLayout.GestureRecognizers>
+                    </StackLayout>
+                    <ListView x:Name="MenuItemsListView"
+                          SeparatorVisibility="Default"
+                          SeparatorColor="White"
+                          HasUnevenRows="true"
+                          BackgroundColor="DimGray" ItemsSource="{Binding HamburgerItemsList}">
+
+
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <ViewCell>
+                                    <Grid x:Name="MenuGrid" Padding="7" BackgroundColor="{Binding ItemBG}"
+                                             HorizontalOptions="FillAndExpand">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Label x:Name="MenuItem" Grid.Row="0" Grid.Column="0" VerticalOptions="FillAndExpand"
+                                           VerticalTextAlignment="Center" HorizontalOptions="FillAndExpand"
+                                           Text="{Binding Title}"
+                                           FontSize="Subtitle"
+                                           TextColor="White" >
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label" Binding="{Binding Source={x:Reference MenuGrid},Path=BackgroundColor}" Value="White">
+                                                    <Setter Property="TextColor" Value="Black"/>
+                                                    <Setter Property="FontAttributes"
+                                                            Value="Bold" />
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
+                                        <Label Grid.Row="0" Grid.Column="1" VerticalOptions="FillAndExpand"
+                                           VerticalTextAlignment="Center" HorizontalOptions="FillAndExpand"
+                                           Text="{Binding Value}"
+                                           FontSize="Subtitle"
+                                           TextColor="White" />
+                                    </Grid>
+                                </ViewCell>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </StackLayout>
+            </ContentPage.Content>
+        </ContentPage>
+    </MasterDetailPage.Master>
+</MasterDetailPage>

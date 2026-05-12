@@ -1,0 +1,52 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<popupPage:PopupPage xmlns:popupPage="clr-namespace:Rg.Plugins.Popup.Pages;assembly=Rg.Plugins.Popup" 
+                      xmlns="http://xamarin.com/schemas/2014/forms"
+                      xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                     x:Class="VDEM.Mobile.Views.Popup.HenkatenMultiSelectPopup"
+                     BackgroundColor="#80000000" 
+                     Padding="20"
+                     
+                    >
+    <StackLayout HorizontalOptions="Center" VerticalOptions="Center" Padding="10">
+        <Frame BackgroundColor="White" CornerRadius="10" Padding="10" HasShadow="True">
+            <StackLayout>
+                <!-- Title -->
+                <Label x:Name="RespectiveTypeHeader"
+                          FontSize="25"
+                          FontAttributes="Bold" 
+                       HorizontalOptions="Center"
+                       TextColor="Black"/>
+
+                <!-- CollectionView -->
+                
+                    <StackLayout HeightRequest="300" Margin="0,15,0,0">
+                        <CollectionView ItemsSource="{Binding RespectiveTypes}" 
+                                        SelectionMode="None">
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate>
+                                    <StackLayout Orientation="Horizontal" Padding="5">
+                                    <CheckBox IsChecked="{Binding IsSelected}"  Color="#e74c3c"/>
+                                        <Label Text="{Binding RespectiveTypeName}" 
+                                               VerticalOptions="Center"   FontSize="21"  TextColor="Black" />
+                                    </StackLayout>
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+                        </CollectionView>
+                    </StackLayout>
+             
+                <!-- Buttons -->
+                <StackLayout Orientation="Horizontal" HorizontalOptions="FillAndExpand" Spacing="10">
+                    <Button Text="Done" 
+                            Command="{Binding CloseCommand}" 
+                            Style="{StaticResource BlueButton}" 
+                            HorizontalOptions="FillAndExpand" />
+                    <Button Text="Close" 
+                            Command="{Binding BackCommand}" 
+                            Style="{StaticResource AddDefectButton}"
+                            HorizontalOptions="FillAndExpand" />
+                </StackLayout>
+            </StackLayout>
+        </Frame>
+    </StackLayout>
+
+</popupPage:PopupPage>

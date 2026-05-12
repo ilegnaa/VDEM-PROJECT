@@ -1,0 +1,1574 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using VDEM.Lib.BusinessLogic.Helper;
+using VDEM.Lib.BusinessLogic.TransactionWeb;
+using VDEM.Lib.Database;
+using VDEM.Lib.Interface.TransactionWeb;
+using VDEM.Lib.Interface.VehicleTransaction;
+
+namespace VDEM.Lib.BusinessLogic.VehicleTransaction
+{
+    public class PostVehicleTransactionDetailsBL : BusinessLogicBC
+    {
+        public PostVehicleTransactionDetailsBL(ref DBConnection dbco)
+        {
+            dbc = dbco;
+        }
+        /// <summary>
+        /// Business logic to save vehicle transaction details
+        /// </summary>
+        /// <param name="ip"></param>
+        /// <param name="op"></param>
+        /// <returns></returns>
+        public int GetAllSuffixCodes(ref PostVehicleTransactionDetailsIP ip, ref GetVehicleSuffixDetailsOP op)
+        {
+            List<TB_R_VEH_SUFFIX> suffixDataList = new List<TB_R_VEH_SUFFIX>();
+
+            string query = "SELECT * FROM TB_R_VEH_SUFFIX";
+            int rc = dbc.Select(ref errorMessage, query, ref suffixDataList);
+
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+
+            // Assuming that SUFFIX_CD is a property in the TB_R_VEH_SUFFIX class
+            op.suffixCodes = suffixDataList.Select(suffix => suffix.SUFFIX_CD).ToList();
+
+            return rc;
+        }
+        public int PostVehicleTransactionDetails(ref PostVehicleTransactionDetailsIP ip, ref PostVehicleTransactionDetailsOP op)
+        {
+            string SqlQuery = string.Empty;
+            DataTable tmpdtTable = new DataTable();
+            string pendingDefectsInOtherLineQry = string.Empty;
+            string reEntryCountupdtInDefectStatusChngLine = string.Empty;
+            List<string> sParams = new List<string>();
+            List<string> QueryLists = new List<string>();
+            TB_R_VEHICLE tbrVehDtls = new TB_R_VEHICLE();
+            TB_M_PROCESS_MASTER tbmProcessDtls = new TB_M_PROCESS_MASTER();
+            TB_R_VEH_ENTRY_COUNT tmpEntryCount = new TB_R_VEH_ENTRY_COUNT();
+            List<TB_M_LINE_MASTER> tbLineLists = new List<TB_M_LINE_MASTER>();
+            List<TB_R_VEH_ENTRY_COUNT> EntryCountLists = new List<TB_R_VEH_ENTRY_COUNT>();
+            try
+            {
+                TB_R_VEHICLE tmpVehicle = new TB_R_VEHICLE();
+                whereCondition = " where VIN = '" + ip.vin + "'";
+                rc = dbc.Select(ref errorMessage, whereCondition, ref tmpVehicle);
+                if (rc < 0)
+                {
+                    op.returnMessage = errorMessage;
+                    op.returnValue = rc;
+                    return rc;
+                }
+                if (tmpVehicle == null || tmpVehicle.PK_ID == 0)
+                {
+                    TB_R0_VEHICLE tmpR0Vehicle = new TB_R0_VEHICLE();
+                    whereCondition = " where VIN = '" + ip.vin + "'";
+                    rc = dbc.Select(ref errorMessage, whereCondition, ref tmpR0Vehicle);
+                    if (rc < 0)
+                    {
+                        op.returnMessage = errorMessage;
+                        op.returnValue = rc;
+                        return rc;
+                    }
+                    if (tmpR0Vehicle != null && tmpR0Vehicle.PK_ID > 0)
+                    {
+                        op.returnMessage = "Vehicle KAKU completed. No Inspection possible.";
+                        op.returnValue = -2;
+                        return rc;
+                    }
+                }
+
+                #region Data Construction
+
+                whereCondition = " where VIN = '" + ip.vin + "'";
+                rc = dbc.Select(ref errorMessage, whereCondition, ref tbrVehDtls);
+                if (rc < 0)
+                {
+                    op.returnMessage = errorMessage;
+                    op.returnValue = rc;
+                    return rc;
+                }
+
+                whereCondition = " WHERE PROCESS_CODE = '" + ip.processCode + "' AND IS_ACTIVE = 1";
+                rc = dbc.Select(ref errorMessage, whereCondition, ref tbmProcessDtls);
+                if (rc < 0)
+                {
+                    op.returnValue = -2;
+                    op.returnMessage = errorMessage;
+                    return rc;
+                }
+                if (tbmProcessDtls == null || tbmProcessDtls.PK_ID == 0)
+                {
+                    op.returnMessage = "Invalid process code";
+                    op.returnValue = -1;
+                    return rc;
+                }
+
+                #endregion
+
+                #region Validation Line Entry Open defects
+                if (tbrVehDtls != null && tbrVehDtls.PK_ID > 0)
+                {
+                    pendingDefectsInOtherLineQry = @"DECLARE @PK_ID_VEHICLE INT
+                                                    DECLARE @PK_ID_LINE INT
+
+                                                    SET @PK_ID_LINE = {0}
+                                                    SET @PK_ID_VEHICLE = {1}
+
+                                                    SELECT TOP 1 VDH.PK_ID FROM TB_R_VEH_DEFECT_H VDH WITH (NOLOCK)
+                                                    JOIN TB_M_PROCESS_MASTER PM WITH (NOLOCK) ON VDH.PK_ID_PROCESS = PM.PK_ID 
+                                                    JOIN TB_M_LINE_MASTER LM WITH (NOLOCK) ON LM.PK_ID = PM.PK_ID_LINE
+                                                    WHERE PM.PK_ID_LINE NOT IN(@PK_ID_LINE) AND DECLARATION_TYPE IN(1,2,3,4) AND ISNULL(LM.DEFECT_VALIDATION,0) = 1 AND VDH.IS_CLOSED = 0 
+                                                    AND PK_ID_VEHICLE = @PK_ID_VEHICLE";
+
+                    sParams = new List<string>();
+                    sParams.Add(tbmProcessDtls.PK_ID_LINE.ToString());
+                    sParams.Add(tbrVehDtls.PK_ID.ToString());
+                    
+
+                    tmpdtTable = new DataTable();
+                    pendingDefectsInOtherLineQry = string.Format(pendingDefectsInOtherLineQry, sParams.ToArray());
+                    rc = dbc.ExecuteSql(ref errorMessage, pendingDefectsInOtherLineQry, ref tmpdtTable);
+
+                    //log.Info("pendingDefectsInOtherLineQry: " + pendingDefectsInOtherLineQry);
+                    //log.Info("End : PostVehicleTransactionDetails() Execute query  UserId: " + ip.userId + " source: " + ip.source + " DeviceId: " + ip.deviceId + " ProcessCode: " + ip.processCode);
+
+                    if (rc < 0)
+                    {
+                        op.returnValue = -2;
+                        op.returnMessage = errorMessage;
+                        return rc;
+                    }
+                    if (tmpdtTable.Rows != null && tmpdtTable.Rows.Count > 0)
+                    {
+                        op.pendingDefectsInOtherLine = true;
+                        //op.returnValue = -2;
+                        //op.returnMessage = "The vehicle cannot be proceded in the line since some defects are open in other lines.";
+                        //return rc;
+                    }
+                }
+                #endregion
+
+                #region New Vehicle Insertion
+
+                if (((tbrVehDtls != null && tbrVehDtls.PK_ID == 0) || (string.IsNullOrWhiteSpace(tbrVehDtls.ADM))) && ip.isReEntryConfirmed == false)
+                {
+                    string SqlQueryVehInsertTemplate = @"
+                                                 DECLARE @PK_ID_VEHICLE NUMERIC(18,0)
+                DECLARE @USER_ID VARCHAR(15)
+                DECLARE @BODY_NO VARCHAR(10)
+                DECLARE @COLOR_CODE VARCHAR(50)
+                DECLARE @SUFFIX_CODE VARCHAR(50)
+                DECLARE @PAINT VARCHAR(50)
+                DECLARE @ADM VARCHAR(50)
+                DECLARE @TOE VARCHAR(50)
+                DECLARE @S_T VARCHAR(50)
+                DECLARE @DRUM VARCHAR(50)
+                DECLARE @BRAKE VARCHAR(50)
+                DECLARE @VEHICLE_ID VARCHAR(50)
+                DECLARE @OPT1 VARCHAR(50)
+                DECLARE @OPT2 VARCHAR(50)
+                DECLARE @VIN VARCHAR(50)
+				DECLARE @MANUAL_CODE VARCHAR(50)
+				DECLARE @VEHICLE_INFO_CODE VARCHAR(100)
+
+                SET @USER_ID = 'VDEM'
+                SET @BODY_NO = '{1}'
+                SET @COLOR_CODE = '{2}'
+                SET @SUFFIX_CODE = '{3}'
+                SET @PAINT = '{4}'
+                SET @ADM = '{5}'
+                SET @TOE = '{6}'
+                SET @S_T = '{7}'
+                SET @DRUM = '{8}'
+                SET @BRAKE = '{9}'
+                SET @VEHICLE_ID = '{10}'
+                SET @OPT1 = '{11}'
+                SET @OPT2 = '{12}'
+                SET @VIN = '{13}'
+				SET @MANUAL_CODE = '{14}'
+				SET @VEHICLE_INFO_CODE = '{15}'
+
+				IF NOT EXISTS(SELECT 1 FROM TB_R_VEHICLE WHERE VIN = '{13}')
+				BEGIN
+					INSERT INTO TB_R_VEHICLE(
+					SUFFIX_CD,COLOR_CD,BODY_NO,VEHICLE_ID,VIN,CREATED_BY,CREATED_DATE,PAINT,ADM,TOE,S_T,DRUM,BRAKE,OPT1,OPT2,
+					MODEL_CD,EXP_OR_DOM,B_O_ETD,FUEL_TYPE,URN,KAKU_STATUS,DOK_STATUS,MANUAL_CD,VEHICLE_INFO_CODE
+					) 
+					VALUES(@SUFFIX_CODE,@COLOR_CODE,@BODY_NO,@VEHICLE_ID,@VIN,@USER_ID,GETDATE(),@PAINT,@ADM,@TOE,@S_T,@DRUM,@BRAKE,@OPT1,@OPT2,
+					'','',0,'','',0,0,@MANUAL_CODE,@VEHICLE_INFO_CODE)
+				END
+				ELSE
+				BEGIN
+					UPDATE TB_R_VEHICLE SET MANUAL_CD = @MANUAL_CODE,PAINT = @PAINT,ADM = @ADM,TOE = @TOE,VEHICLE_ID = @VEHICLE_ID,
+					S_T = @S_T,DRUM = @DRUM,BRAKE = @BRAKE,OPT1 = @OPT1,OPT2 = @OPT2,VEHICLE_INFO_CODE = @VEHICLE_INFO_CODE WHERE VIN = '{13}'
+				END";
+
+                    sParams = new List<string>();
+                    tmpdtTable = new DataTable();
+                    sParams.Add(ip.userId);
+                    sParams.Add(ip.bodyNo);
+                    sParams.Add(ip.colorCode);
+                    sParams.Add(ip.suffixCode);
+                    sParams.Add(ip.paint);
+                    sParams.Add(ip.ADM);
+                    sParams.Add(ip.toe);
+                    sParams.Add(ip.s_t);
+                    sParams.Add(ip.drum);
+                    sParams.Add(ip.brake);
+                    sParams.Add(ip.vehicleId);
+                    sParams.Add(ip.opt1);
+                    sParams.Add(ip.opt2);
+                    sParams.Add(ip.vin);
+                    sParams.Add(ip.manualCode);
+                    sParams.Add(ip.vehicleInfoCode);
+
+                    SqlQuery = string.Format(SqlQueryVehInsertTemplate, sParams.ToArray());
+                    rc = dbc.ExecuteSql(ref errorMessage, SqlQuery);
+
+                    tbrVehDtls = new TB_R_VEHICLE();
+                    whereCondition = " WHERE VIN = '" + ip.vin + "'";
+                    rc = dbc.Select(ref errorMessage, whereCondition, ref tbrVehDtls);
+                    if (rc < 0)
+                    {
+                        op.returnValue = -2;
+                        op.returnMessage = errorMessage;
+                        return rc;
+                    }
+                }
+
+                #endregion
+
+                #region fetching Entry Count
+
+                whereCondition = "  WHERE PK_ID_VEHICLE = " + tbrVehDtls.PK_ID;
+                rc = dbc.Select(ref errorMessage, whereCondition, ref EntryCountLists);
+                if (rc < 0)
+                {
+                    op.returnMessage = errorMessage;
+                    op.returnValue = rc;
+                    return rc;
+                }
+
+                var currentLineCount = EntryCountLists.Where(x => x.PK_ID_LINE == tbmProcessDtls.PK_ID_LINE).ToList();
+                if (currentLineCount != null && currentLineCount.Count > 0)
+                {
+                    tmpEntryCount = currentLineCount[0];
+                }
+                else
+                {
+                    string reEntryQuery = @"INSERT INTO TB_R_VEH_ENTRY_COUNT(PK_ID_VEHICLE,PK_ID_LINE,ENTRY_COUNT,IS_RE_ENTRY_CONFIRMED) VALUES({0},{1},0,0)";
+                    sParams = new List<string>();
+                    sParams.Add(tbrVehDtls.PK_ID.ToString());
+                    sParams.Add(tbmProcessDtls.PK_ID_LINE.ToString());
+                    string sqlQuery = string.Format(reEntryQuery, sParams.ToArray());
+                    rc = dbc.ExecuteSql(ref errorMessage, sqlQuery);
+
+                    TB_R_VEH_ENTRY_COUNT oTempEntryCount = new TB_R_VEH_ENTRY_COUNT();
+                    oTempEntryCount.PK_ID_LINE = tbmProcessDtls.PK_ID_LINE;
+                    oTempEntryCount.PK_ID_VEHICLE = tbrVehDtls.PK_ID;
+                    EntryCountLists.Add(oTempEntryCount);
+                }
+
+                #endregion
+
+                #region Scan History Entry
+
+                string sqlScanHistoryTemplate = @"
+                                            DECLARE @PK_ID_VEHICLE NUMERIC(18,0)
+                                            DECLARE @PK_ID_PROCESS NUMERIC(18,0)
+                                            DECLARE @PK_ID_LINE NUMERIC(18,0)
+                                            DECLARE @ENTRY_COUNT NUMERIC(18,0)
+											DECLARE @IS_RENTRY_CONFIRMED VARCHAR(20)
+											DECLARE @SCAN_HISTORY_ID NUMERIC(20,0)
+											DECLARE @ACTION_INITIATED NUMERIC(20,0)
+											DECLARE @LINE_CODE VARCHAR(20)
+											DECLARE @USER_ID VARCHAR(15)
+
+											SET @USER_ID = '{0}'
+											SET @PK_ID_PROCESS = {1}
+											SET @IS_RENTRY_CONFIRMED = '{2}'
+											set @ACTION_INITIATED = {3}
+											SET @PK_ID_VEHICLE = {4}
+											SET @ENTRY_COUNT = {5}
+                                            SET @PK_ID_LINE = {6}
+                                            SET @LINE_CODE = '{7}'
+
+                                            IF(@ENTRY_COUNT = 0)
+                                            BEGIN
+	                                            INSERT INTO TB_R_VEH_PR_SCAN_HIST(PK_ID_VEHICLE,PK_ID_PROCESS,SCANNED_DATE,SCANNED_BY,VEHICLE_ENTRY,LINE_CODE,PK_ID_LINE)
+	                                            VALUES(@PK_ID_VEHICLE,@PK_ID_PROCESS,GETDATE(),@USER_ID,@ENTRY_COUNT + 1,@LINE_CODE,@PK_ID_LINE)
+
+            --                                    UPDATE VEC SET IS_RE_ENTRY_CONFIRMED = 1 from TB_R_VEH_ENTRY_COUNT VEC
+												--LEFT JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = VEC.PK_ID_LINE
+												--WHERE PK_ID_VEHICLE = @PK_ID_VEHICLE AND PK_ID_LINE = @PK_ID_LINE AND ISNULL(IS_MANDATORY,0) = 1
+
+												SET @SCAN_HISTORY_ID = @@IDENTITY
+												SELECT 0 VEHICLE_ENTRY_COUNT,@SCAN_HISTORY_ID SCAN_HISTORY_ID
+                                            END
+                                            ELSE IF @IS_RENTRY_CONFIRMED = 'TRUE'
+                                            BEGIN
+	                                            INSERT INTO TB_R_VEH_PR_SCAN_HIST(PK_ID_VEHICLE,PK_ID_PROCESS,SCANNED_DATE,SCANNED_BY,VEHICLE_ENTRY,LINE_CODE,PK_ID_LINE)
+	                                            VALUES(@PK_ID_VEHICLE,@PK_ID_PROCESS,GETDATE(),@USER_ID,@ENTRY_COUNT + 1,@LINE_CODE,@PK_ID_LINE)
+
+            --                                    UPDATE VEC SET IS_RE_ENTRY_CONFIRMED = 1 from TB_R_VEH_ENTRY_COUNT VEC
+												--LEFT JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = VEC.PK_ID_LINE
+												--WHERE PK_ID_VEHICLE = @PK_ID_VEHICLE AND PK_ID_LINE = @PK_ID_LINE AND ISNULL(IS_MANDATORY,0) = 1
+
+												SET @SCAN_HISTORY_ID = @@IDENTITY
+                                                SELECT @ENTRY_COUNT + 1 VEHICLE_ENTRY_COUNT,@SCAN_HISTORY_ID SCAN_HISTORY_ID
+                                            END
+                                            ELSE
+                                            BEGIN
+												IF @ACTION_INITIATED = 2
+												BEGIN
+													INSERT INTO TB_R_VEH_PR_SCAN_HIST(PK_ID_VEHICLE,PK_ID_PROCESS,SCANNED_DATE,SCANNED_BY,VEHICLE_ENTRY,LINE_CODE,PK_ID_LINE)
+													VALUES(@PK_ID_VEHICLE,@PK_ID_PROCESS,GETDATE(),@USER_ID,@ENTRY_COUNT + 1,@LINE_CODE,@PK_ID_LINE)
+
+													SET @SCAN_HISTORY_ID = @@IDENTITY
+												END
+	                                            SELECT @ENTRY_COUNT + 1 VEHICLE_ENTRY_COUNT,@SCAN_HISTORY_ID SCAN_HISTORY_ID
+                                            END";
+
+                sParams = new List<string>();
+                tmpdtTable = new DataTable();
+                sParams.Add(ip.userId);
+                sParams.Add(tbmProcessDtls.PK_ID.ToString());
+                sParams.Add(ip.isReEntryConfirmed.ToString());
+                sParams.Add(ip.actionInitiated.ToString());
+                sParams.Add(tbrVehDtls.PK_ID.ToString());
+                sParams.Add(tmpEntryCount.ENTRY_COUNT == null ? "0" : tmpEntryCount.ENTRY_COUNT.ToString());
+                sParams.Add(tbmProcessDtls.PK_ID_LINE.ToString());
+                sParams.Add(ip.lineCode);
+
+                SqlQuery = string.Format(sqlScanHistoryTemplate, sParams.ToArray());
+
+                log.Info("Start : PostVehicleTransactionDetails() Execute query  UserId: " + ip.userId + " source: " + ip.source + " DeviceId: " + ip.deviceId + " ProcessCode: " + ip.processCode);
+
+                rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpdtTable);
+
+                //log.Info("Query: " + SqlQuery);
+                log.Info("End : PostVehicleTransactionDetails() Execute query  UserId: " + ip.userId + " source: " + ip.source + " DeviceId: " + ip.deviceId + " ProcessCode: " + ip.processCode);
+
+                if (rc < 0)
+                {
+                    log.Error("Error: " + errorMessage);
+                    op.returnValue = rc;
+                    op.returnMessage = errorMessage;
+                    return rc;
+                }
+
+                #endregion
+
+                #region Entry Count Updation If Mandatory line
+
+                if (tmpEntryCount.ENTRY_COUNT == null || tmpEntryCount.ENTRY_COUNT == 0 || ip.isReEntryConfirmed == true)
+                {
+                    string entryCountQuery = @"UPDATE VEC SET IS_RE_ENTRY_CONFIRMED = 1 from TB_R_VEH_ENTRY_COUNT VEC
+                                            LEFT JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = VEC.PK_ID_LINE
+                                            WHERE PK_ID_VEHICLE = {0} AND PK_ID_LINE = {1} AND ISNULL(IS_MANDATORY,0) = 1";
+
+                    List<string> sParamValues = new List<string>();
+                    sParamValues.Add(tbrVehDtls.PK_ID.ToString());
+                    sParamValues.Add(tbmProcessDtls.PK_ID_LINE.ToString());
+                    entryCountQuery = string.Format(entryCountQuery, sParamValues.ToArray());
+
+                    rc = dbc.ExecuteSql(ref errorMessage, entryCountQuery);
+                    if (rc < 0)
+                    {
+                        op.returnValue = rc;
+                        op.returnMessage = errorMessage;
+                        return rc;
+                    }
+                }
+                #endregion
+
+                #region OldRegion
+                //     string SqlQueryTemplate = @"
+                //                                   DECLARE @PK_ID_VEHICLE NUMERIC(18,0)
+                //                                 DECLARE @PK_ID_PROCESS NUMERIC(18,0)
+                //                                 DECLARE @PK_ID_LINE NUMERIC(18,0)
+                //                                 DECLARE @ENTRY_COUNT NUMERIC(18,0)
+
+                //DECLARE @USER_ID VARCHAR(15)
+                //DECLARE @PROCESS_CODE VARCHAR(50)
+
+                //DECLARE @BODY_NO VARCHAR(10)
+                //DECLARE @COLOR_CODE VARCHAR(50)
+                //DECLARE @SUFFIX_CODE VARCHAR(50)
+                //DECLARE @PAINT VARCHAR(50)
+                //DECLARE @ADM VARCHAR(50)
+                //DECLARE @TOE VARCHAR(50)
+                //DECLARE @S_T VARCHAR(50)
+                //DECLARE @DRUM VARCHAR(50)
+                //DECLARE @BRAKE VARCHAR(50)
+                //DECLARE @VEHICLE_ID VARCHAR(50)
+                //DECLARE @OPT1 VARCHAR(50)
+                //DECLARE @OPT2 VARCHAR(50)
+                //DECLARE @VIN VARCHAR(50)
+
+                //DECLARE @IS_RENTRY_CONFIRMED VARCHAR(20)
+                //DECLARE @SCAN_HISTORY_ID NUMERIC(20,0)
+                //DECLARE @ACTION_INITIATED NUMERIC(20,0)
+                //DECLARE @LINE_CODE VARCHAR(20)
+
+                //SET @USER_ID = '{0}'
+                //SET @PROCESS_CODE = '{1}'
+                //SET @BODY_NO = '{2}'
+                //SET @COLOR_CODE = '{3}'
+                //SET @SUFFIX_CODE = '{4}'
+                //SET @PAINT = '{5}'
+                //SET @ADM = '{6}'
+                //SET @TOE = '{7}'
+                //SET @S_T = '{8}'
+                //SET @DRUM = '{9}'
+                //SET @BRAKE = '{10}'
+                //SET @VEHICLE_ID = '{11}'
+                //SET @OPT1 = '{12}'
+                //SET @OPT2 = '{13}'
+                //SET @VIN = '{14}'
+                //SET @IS_RENTRY_CONFIRMED = '{15}'
+                //set @ACTION_INITIATED = {16}
+                //SET @LINE_CODE = '{17}'
+
+                //                                 IF NOT EXISTS(SELECT 1 FROM TB_R_VEHICLE WITH (NOLOCK) WHERE VIN = @VIN)
+                //                                 BEGIN
+                //                                  INSERT INTO TB_R_VEHICLE(
+                //	SUFFIX_CD,COLOR_CD,BODY_NO,VEHICLE_ID,VIN,CREATED_BY,CREATED_DATE,PAINT,ADM,TOE,S_T,DRUM,BRAKE,OPT1,OPT2,
+                //	MODEL_CD,EXP_OR_DOM,B_O_ETD,FUEL_TYPE,URN,KAKU_STATUS,DOK_STATUS
+                //	) 
+                //	VALUES(@SUFFIX_CODE,@COLOR_CODE,@BODY_NO,@VEHICLE_ID,@VIN,@USER_ID,GETDATE(),@PAINT,@ADM,@TOE,@S_T,@DRUM,@BRAKE,@OPT1,@OPT2,
+                //	'','',0,'','',0,0)
+                //                                 END
+
+                //                                 SELECT @PK_ID_VEHICLE = PK_ID FROM TB_R_VEHICLE WITH (NOLOCK) WHERE VIN = @VIN
+                //                                 SELECT @PK_ID_PROCESS = PK_ID,@PK_ID_LINE = PK_ID_LINE FROM TB_M_PROCESS_MASTER WITH (NOLOCK) WHERE PROCESS_CODE = @PROCESS_CODE AND IS_ACTIVE = 1
+                //                                 SELECT @ENTRY_COUNT = ENTRY_COUNT FROM TB_R_VEH_ENTRY_COUNT WITH (NOLOCK) WHERE PK_ID_VEHICLE = @PK_ID_VEHICLE AND PK_ID_LINE = @PK_ID_LINE
+
+                //                                 IF NOT EXISTS(SELECT 1 FROM TB_R_VEH_ENTRY_COUNT WITH (NOLOCK) WHERE PK_ID_VEHICLE = @PK_ID_VEHICLE AND PK_ID_LINE = @PK_ID_LINE)
+                //                                 BEGIN
+
+                //                                  INSERT INTO TB_R_VEH_ENTRY_COUNT(PK_ID_VEHICLE,PK_ID_LINE,ENTRY_COUNT,IS_RE_ENTRY_CONFIRMED) VALUES(@PK_ID_VEHICLE,@PK_ID_LINE,0,1)
+
+                //                                  INSERT INTO TB_R_VEH_PR_SCAN_HIST(PK_ID_VEHICLE,PK_ID_PROCESS,SCANNED_DATE,SCANNED_BY,VEHICLE_ENTRY,LINE_CODE)
+                //                                  VALUES(@PK_ID_VEHICLE,@PK_ID_PROCESS,GETDATE(),@USER_ID,1,@LINE_CODE)
+
+                //	SET @SCAN_HISTORY_ID = @@IDENTITY
+                //	SELECT 0 VEHICLE_ENTRY_COUNT,@SCAN_HISTORY_ID SCAN_HISTORY_ID
+                //                                 END
+                //                                 ELSE IF(@ENTRY_COUNT = 0)
+                //                                 BEGIN
+                //                                  INSERT INTO TB_R_VEH_PR_SCAN_HIST(PK_ID_VEHICLE,PK_ID_PROCESS,SCANNED_DATE,SCANNED_BY,VEHICLE_ENTRY,LINE_CODE)
+                //                                  VALUES(@PK_ID_VEHICLE,@PK_ID_PROCESS,GETDATE(),@USER_ID,@ENTRY_COUNT + 1,@LINE_CODE)
+
+                //                                     UPDATE TB_R_VEH_ENTRY_COUNT SET IS_RE_ENTRY_CONFIRMED = 1 WHERE PK_ID_VEHICLE = @PK_ID_VEHICLE AND PK_ID_LINE = @PK_ID_LINE
+
+                //	SET @SCAN_HISTORY_ID = @@IDENTITY
+                //	SELECT 0 VEHICLE_ENTRY_COUNT,@SCAN_HISTORY_ID SCAN_HISTORY_ID
+                //                                 END
+                //                                 ELSE IF @IS_RENTRY_CONFIRMED = 'TRUE'
+                //                                 BEGIN
+                //                                  INSERT INTO TB_R_VEH_PR_SCAN_HIST(PK_ID_VEHICLE,PK_ID_PROCESS,SCANNED_DATE,SCANNED_BY,VEHICLE_ENTRY,LINE_CODE)
+                //                                  VALUES(@PK_ID_VEHICLE,@PK_ID_PROCESS,GETDATE(),@USER_ID,@ENTRY_COUNT + 1,@LINE_CODE)
+
+                //                                     UPDATE TB_R_VEH_ENTRY_COUNT SET IS_RE_ENTRY_CONFIRMED = 1 WHERE PK_ID_VEHICLE = @PK_ID_VEHICLE AND PK_ID_LINE = @PK_ID_LINE
+
+                //	SET @SCAN_HISTORY_ID = @@IDENTITY
+                //                                     SELECT @ENTRY_COUNT + 1 VEHICLE_ENTRY_COUNT,@SCAN_HISTORY_ID SCAN_HISTORY_ID
+                //                                 END
+                //                                 ELSE
+                //                                 BEGIN
+                //	IF @ACTION_INITIATED = 2
+                //	BEGIN
+                //		INSERT INTO TB_R_VEH_PR_SCAN_HIST(PK_ID_VEHICLE,PK_ID_PROCESS,SCANNED_DATE,SCANNED_BY,VEHICLE_ENTRY,LINE_CODE)
+                //		VALUES(@PK_ID_VEHICLE,@PK_ID_PROCESS,GETDATE(),@USER_ID,@ENTRY_COUNT + 1,@LINE_CODE)
+
+                //		SET @SCAN_HISTORY_ID = @@IDENTITY
+                //	END
+                //                                  SELECT @ENTRY_COUNT + 1 VEHICLE_ENTRY_COUNT,@SCAN_HISTORY_ID SCAN_HISTORY_ID
+                //                                 END";
+                //     //if it is new vehicle then entry is made to TB_R_VEHICLE,TB_R_VEH_PR_SCAN_HIST,TB_R_VEH_ENTRY_COUNT tables with vehicle entry count + 1 and returns vehicle entry count as 0
+                //     //if vehicle entry count is 0 then entry is made only to TB_R_VEH_PR_SCAN_HIST with vehicle entry count + 1 and returns vehicle entry count as 0
+                //     //if isReEntryConfirmed in input is true then entry is made to TB_R_VEH_PR_SCAN_HIST table 
+                //     //else if isReEntryConfirmed in input is false then vehicle entry count + 1 is sent as reInspection count.
+
+                //     sParams = new List<string>();
+                //     tmpdtTable = new DataTable();
+                //     sParams.Add(ip.userId);
+                //     sParams.Add(ip.processCode);
+                //     sParams.Add(ip.bodyNo);
+                //     sParams.Add(ip.colorCode);
+                //     sParams.Add(ip.suffixCode);
+                //     sParams.Add(ip.paint);
+                //     sParams.Add(ip.ADM);
+                //     sParams.Add(ip.toe);
+                //     sParams.Add(ip.s_t);
+                //     sParams.Add(ip.drum);
+                //     sParams.Add(ip.brake);
+                //     sParams.Add(ip.vehicleId);
+                //     sParams.Add(ip.opt1);
+                //     sParams.Add(ip.opt2);
+                //     sParams.Add(ip.vin);
+                //     sParams.Add(ip.isReEntryConfirmed.ToString());
+                //     sParams.Add(ip.actionInitiated.ToString());
+                //     sParams.Add(ip.lineCode);
+
+                //     SqlQuery = string.Format(SqlQueryTemplate, sParams.ToArray());
+
+                //     log.Info("Start : PostVehicleTransactionDetails() Execute query  UserId: " + ip.userId + " source: " + ip.source + " DeviceId: " + ip.deviceId + " ProcessCode: " + ip.processCode);
+
+                //     rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpdtTable);
+
+                //     log.Info("Query: " + SqlQuery);
+                //     log.Info("End : PostVehicleTransactionDetails() Execute query  UserId: " + ip.userId + " source: " + ip.source + " DeviceId: " + ip.deviceId + " ProcessCode: " + ip.processCode);
+
+                //     if (rc < 0)
+                //     {
+                //         log.Error("Error: " + errorMessage);
+                //         op.returnValue = rc;
+                //         op.returnMessage = errorMessage;
+                //         return rc;
+                //     }
+
+                #endregion
+
+                #region UnderBody Process
+                if (!string.IsNullOrEmpty(ip.vehicleInfoCode))
+                {
+                    TB_M_UNDERBODY_PROCESS tmpUnderBodyProcesses = new TB_M_UNDERBODY_PROCESS();
+                    whereCondition = " where PROCESS_CODE = '" + ip.processCode + "'";
+                    rc = dbc.Select(ref errorMessage, whereCondition, ref tmpUnderBodyProcesses);
+                    if (rc < 0)
+                    {
+                        op.returnMessage = errorMessage;
+                        op.returnValue = rc;
+                        return rc;
+                    }
+                    if (tmpUnderBodyProcesses != null && tmpUnderBodyProcesses.PK_ID != 0)
+                    {
+                        string UnderProcessQuery = string.Empty;
+
+                        if (tmpUnderBodyProcesses.IS_PREVIOUS_SCAN == true)
+                        {
+                            TB_M_UNDERBODY_PROCESS_VEHICLES UnderBodyProcessesVehicle = new TB_M_UNDERBODY_PROCESS_VEHICLES();
+                            whereCondition = " WHERE PROCESS_CODE = '" + ip.processCode + "' AND LINE_CODE = '" + ip.lineCode + "' AND NEXT_VEHICLE_INFO_CODE = '" + ip.vehicleInfoCode + "'";
+                            rc = dbc.Select(ref errorMessage, whereCondition, ref UnderBodyProcessesVehicle);
+                            if (rc < 0)
+                            {
+                                op.returnMessage = errorMessage;
+                                op.returnValue = rc;
+                                return rc;
+                            }
+                            if (UnderBodyProcessesVehicle == null || UnderBodyProcessesVehicle.PK_ID == 0)
+                            {
+                                UnderProcessQuery = @"
+                                    IF NOT EXISTS(SELECT 1 FROM TB_M_UNDERBODY_PROCESS_VEHICLES WITH (NOLOCK) WHERE PROCESS_CODE = '{0}' AND LINE_CODE = '{1}')
+                                    BEGIN
+                                        INSERT INTO TB_M_UNDERBODY_PROCESS_VEHICLES(PROCESS_CODE,LINE_CODE,NEXT_VEHICLE_INFO_CODE) VALUES('{0}','{1}','{2}')
+                                    END
+                                    ELSE
+                                    BEGIN
+                                       UPDATE TB_M_UNDERBODY_PROCESS_VEHICLES SET VEHICLE_INFO_CODE = NEXT_VEHICLE_INFO_CODE,NEXT_VEHICLE_INFO_CODE = '{2}' WHERE PROCESS_CODE = '{0}' AND LINE_CODE = '{1}'
+                                    END";
+                            }
+                        }
+                        else
+                        {
+                            UnderProcessQuery = @"
+                            IF NOT EXISTS(SELECT 1 FROM TB_M_UNDERBODY_PROCESS_VEHICLES WITH (NOLOCK) WHERE PROCESS_CODE = '{0}' AND LINE_CODE = '{1}')
+                            BEGIN
+                                INSERT INTO TB_M_UNDERBODY_PROCESS_VEHICLES(PROCESS_CODE,LINE_CODE,VEHICLE_INFO_CODE) VALUES('{0}','{1}','{2}')
+                            END
+                            ELSE
+                            BEGIN
+                               UPDATE TB_M_UNDERBODY_PROCESS_VEHICLES SET VEHICLE_INFO_CODE = '{2}' WHERE PROCESS_CODE = '{0}' AND LINE_CODE = '{1}'
+                            END";
+                        }
+                        if (!string.IsNullOrEmpty(UnderProcessQuery))
+                        {
+                            sParams = new List<string>();
+                            sParams.Add(ip.processCode);
+                            sParams.Add(ip.lineCode);
+                            sParams.Add(ip.vehicleInfoCode);
+                            string sqlQuery = string.Format(UnderProcessQuery, sParams.ToArray());
+                            rc = dbc.ExecuteSql(ref errorMessage, sqlQuery);
+                        }
+                    }
+                }
+                #endregion
+
+                TB_M_LINE_MASTER tbLineDtl = new TB_M_LINE_MASTER();
+                whereCondition = " WHERE PK_ID = " + tbmProcessDtls.PK_ID_LINE;
+                rc = dbc.Select(ref errorMessage, whereCondition, ref tbLineDtl);
+                if (rc < 0)
+                {
+                    op.returnValue = -2;
+                    op.returnMessage = errorMessage;
+                    return rc;
+                }
+                if (tbLineDtl.IS_MANDATORY == true)
+                {
+                    tbLineLists = new List<TB_M_LINE_MASTER>();
+                    whereCondition = " WHERE ISNULL(IS_MANDATORY,0) = 0";
+                    rc = dbc.Select(ref errorMessage, whereCondition, ref tbLineLists);
+                    if (rc < 0)
+                    {
+                        op.returnValue = -2;
+                        op.returnMessage = errorMessage;
+                        return rc;
+                    }
+
+                    #region Entry Count for NonMandatory Lines
+                    //reEntryCountupdtInDefectStatusChngLine = @"
+                    //        IF NOT EXISTS(SELECT 1 FROM TB_R_VEH_ENTRY_COUNT WITH (NOLOCK) WHERE PK_ID_VEHICLE = {0} AND PK_ID_LINE = {1})
+                    //        BEGIN
+                    //            INSERT INTO TB_R_VEH_ENTRY_COUNT(PK_ID_VEHICLE,PK_ID_LINE,ENTRY_COUNT,IS_RE_ENTRY_CONFIRMED) VALUES({0},{1},0,1)
+                    //        END
+                    //        ELSE
+                    //        BEGIN
+                    //         UPDATE TB_R_VEH_ENTRY_COUNT SET IS_RE_ENTRY_CONFIRMED = 1 WHERE PK_ID_VEHICLE = {0} AND PK_ID_LINE = {1}
+                    //        END";
+
+                    reEntryCountupdtInDefectStatusChngLine = @"INSERT INTO TB_R_VEH_ENTRY_COUNT(PK_ID_VEHICLE,PK_ID_LINE,ENTRY_COUNT,IS_RE_ENTRY_CONFIRMED) VALUES({0},{1},0,1)";
+
+                    foreach (TB_M_LINE_MASTER lm in tbLineLists)
+                    {
+                        var LineEntryCount = EntryCountLists.Where(x => x.PK_ID_LINE == lm.PK_ID).ToList();
+                        if (LineEntryCount == null || LineEntryCount.Count == 0)
+                        {
+                            sParams = new List<string>();
+                            sParams.Add(tbrVehDtls.PK_ID.ToString());
+                            sParams.Add(lm.PK_ID.ToString());
+                            string sqlQuery = string.Format(reEntryCountupdtInDefectStatusChngLine, sParams.ToArray());
+                            rc = dbc.ExecuteSql(ref errorMessage, sqlQuery);
+
+                            TB_R_VEH_ENTRY_COUNT oTempEntryCount = new TB_R_VEH_ENTRY_COUNT();
+                            oTempEntryCount.PK_ID_LINE = lm.PK_ID;
+                            oTempEntryCount.PK_ID_VEHICLE = tbrVehDtls.PK_ID;
+                            EntryCountLists.Add(oTempEntryCount);
+                        }
+                    }
+                    if (tbLineLists != null && tbLineLists.Count > 0)
+                    {
+                        reEntryCountupdtInDefectStatusChngLine = @"UPDATE TB_R_VEH_ENTRY_COUNT SET IS_RE_ENTRY_CONFIRMED = 1 WHERE PK_ID_VEHICLE = {0} AND PK_ID_LINE in ({1})";
+                        string PkIdLines = string.Join(",", tbLineLists.Select(b => b.PK_ID).ToArray());
+
+                        sParams = new List<string>();
+                        sParams.Add(tbrVehDtls.PK_ID.ToString());
+                        sParams.Add(PkIdLines);
+                        string sqlQuery = string.Format(reEntryCountupdtInDefectStatusChngLine, sParams.ToArray());
+                        rc = dbc.ExecuteSql(ref errorMessage, sqlQuery);
+                    }
+
+                    #endregion
+
+                    EntryCountLists = new List<TB_R_VEH_ENTRY_COUNT>();
+                    whereCondition = "  WHERE PK_ID_VEHICLE = " + tbrVehDtls.PK_ID;
+                    rc = dbc.Select(ref errorMessage, whereCondition, ref EntryCountLists);
+                    if (rc < 0)
+                    {
+                        op.returnMessage = errorMessage;
+                        op.returnValue = rc;
+                        return rc;
+                    }
+                }
+
+                if (tmpdtTable.Rows != null && tmpdtTable.Rows.Count > 0)
+                {
+                    //if ip.actionInitiated = 2 means vehicle scan done from addDefect page so scan historyId is sent
+
+                    int vehicleEntryCount = 0;
+                    int scanHistoryId = 0;
+                    int.TryParse(tmpdtTable.Rows[0]["VEHICLE_ENTRY_COUNT"].ToString(), out vehicleEntryCount);
+                    int.TryParse(tmpdtTable.Rows[0]["SCAN_HISTORY_ID"].ToString(), out scanHistoryId);
+
+                    if (tbLineDtl.IS_MANDATORY == false)
+                    {
+                        vehicleEntryCount = 0;
+                    }
+                    op.vehicleEntryCount = vehicleEntryCount;
+                    op.scanHistoryId = scanHistoryId;
+                }
+
+
+                tbLineLists = new List<TB_M_LINE_MASTER>();
+                whereCondition = " WHERE IS_DEFECT_STATUS_CHANGED = 1";
+                rc = dbc.Select(ref errorMessage, whereCondition, ref tbLineLists);
+                if (rc < 0)
+                {
+                    op.returnValue = -2;
+                    op.returnMessage = errorMessage;
+                    return rc;
+                }
+
+                #region Change defect status
+
+                if (ip.isReEntryConfirmed == true && tbmProcessDtls != null && tbmProcessDtls.PK_ID != 0 && tbrVehDtls != null && tbrVehDtls.PK_ID != 0)
+                {
+                    List<TB_R_VEH_DEFECT_H> tmpDefects = new List<TB_R_VEH_DEFECT_H>();
+                    whereCondition = " Where PK_ID_VEHICLE = '" + tbrVehDtls.PK_ID + "' and DECLARATION_TYPE in (1,2,3,4)";
+                    rc = dbc.Select(ref errorMessage, whereCondition, ref tmpDefects);
+                    if (rc < 0)
+                    {
+                        op.returnMessage = errorMessage;
+                        op.returnValue = rc;
+                        return rc;
+                    }
+                    PutTransactionEntryStatusIP ipdc = new PutTransactionEntryStatusIP();
+                    PutTransactionEntryStatusOP opdc = new PutTransactionEntryStatusOP();
+                    ipdc.linePkId = tbmProcessDtls.PK_ID_LINE.ToString();
+                    ipdc.vehDefects = tmpDefects;
+                    ipdc.VehPkId = tbrVehDtls.PK_ID.ToString();
+                    ipdc.DefectStatusChangeTo = ip.DefectStatusChangeTo;
+                    PutTransactionEntryStatusBL BL = new PutTransactionEntryStatusBL(ref dbc);
+                    BL.PutTransactionEntryStatus(ref ipdc, ref opdc);
+                }
+
+                #endregion
+
+                #region ReEntry Count updation for IS_DEFECT_STATUS_CHANGED = 1 lines
+                if (tbmProcessDtls != null && tbmProcessDtls.PK_ID != 0 && tbrVehDtls != null && tbrVehDtls.PK_ID != 0)
+                {
+                    var updateFlag = tbLineLists.Where(x => x.PK_ID == tbmProcessDtls.PK_ID_LINE).ToList();
+                    if (updateFlag != null && updateFlag.Count == 0)
+                    {
+
+                        //reEntryCountupdtInDefectStatusChngLine = @"
+                        //    IF NOT EXISTS(SELECT 1 FROM TB_R_VEH_ENTRY_COUNT WITH (NOLOCK) WHERE PK_ID_VEHICLE = {0} AND PK_ID_LINE = {1})
+                        //    BEGIN
+                        //        INSERT INTO TB_R_VEH_ENTRY_COUNT(PK_ID_VEHICLE,PK_ID_LINE,ENTRY_COUNT,IS_RE_ENTRY_CONFIRMED) VALUES({0},{1},0,1)
+                        //    END
+                        //    ELSE
+                        //    BEGIN
+                        //     UPDATE TB_R_VEH_ENTRY_COUNT SET IS_RE_ENTRY_CONFIRMED = 1 WHERE PK_ID_VEHICLE = {0} AND PK_ID_LINE = {1}
+                        //    END";
+
+                        reEntryCountupdtInDefectStatusChngLine = @"INSERT INTO TB_R_VEH_ENTRY_COUNT(PK_ID_VEHICLE,PK_ID_LINE,ENTRY_COUNT,IS_RE_ENTRY_CONFIRMED) VALUES({0},{1},0,1)";
+                        foreach (TB_M_LINE_MASTER lm in tbLineLists)
+                        {
+                            var LineEntryCount = EntryCountLists.Where(x => x.PK_ID_LINE == lm.PK_ID).ToList();
+                            if (LineEntryCount == null || LineEntryCount.Count == 0)
+                            {
+                                sParams = new List<string>();
+                                sParams.Add(tbrVehDtls.PK_ID.ToString());
+                                sParams.Add(lm.PK_ID.ToString());
+                                string sqlQuery = string.Format(reEntryCountupdtInDefectStatusChngLine, sParams.ToArray());
+                                //QueryLists.Add(sqlQuery);
+                                rc = dbc.ExecuteSql(ref errorMessage, sqlQuery);
+                            }
+                        }
+                        if (tbLineLists != null && tbLineLists.Count > 0)
+                        {
+                            reEntryCountupdtInDefectStatusChngLine = @"UPDATE TB_R_VEH_ENTRY_COUNT SET IS_RE_ENTRY_CONFIRMED = 1 WHERE PK_ID_VEHICLE = {0} AND PK_ID_LINE in ({1})";
+                            string PkIdLines = string.Join(",", tbLineLists.Select(b => b.PK_ID).ToArray());
+
+                            sParams = new List<string>();
+                            sParams.Add(tbrVehDtls.PK_ID.ToString());
+                            sParams.Add(PkIdLines);
+                            string sqlQuery = string.Format(reEntryCountupdtInDefectStatusChngLine, sParams.ToArray());
+                            rc = dbc.ExecuteSql(ref errorMessage, sqlQuery);
+                        }
+                        
+                    }
+                }
+                #endregion
+
+                if (tbrVehDtls != null && tbrVehDtls.PK_ID == 0)
+                {
+                    tbrVehDtls = new TB_R_VEHICLE();
+                    whereCondition = " WHERE VIN = '" + ip.vin + "'";
+                    rc = dbc.Select(ref errorMessage, whereCondition, ref tbrVehDtls);
+                    if (rc < 0)
+                    {
+                        op.returnValue = -2;
+                        op.returnMessage = errorMessage;
+                        return rc;
+                    }
+                }
+                op.vehicleDetails = tbrVehDtls;
+            }
+            catch (Exception Ex)
+            {
+                op.returnValue = -1;
+                op.returnMessage = Ex.Message;
+            }
+
+            return 1;
+        }
+
+        #region Spliting
+    //    public int PostVehicleTransactionDetailsNew(ref PostVehicleTransactionDetailsIP ip, ref PostVehicleTransactionDetailsOP op)
+    //    {
+    //        string SqlQuery = string.Empty;
+    //        DataTable tmpdtTable = new DataTable();
+    //        string pendingDefectsInOtherLineQry = string.Empty;
+    //        string reEntryCountupdtInDefectStatusChngLine = string.Empty;
+    //        List<string> sParams = new List<string>();
+    //        List<string> QueryLists = new List<string>();
+    //        TB_R_VEHICLE tbrVehDtls = new TB_R_VEHICLE();
+    //        TB_M_PROCESS_MASTER tbmProcessDtls = new TB_M_PROCESS_MASTER();
+    //        TB_R_VEH_ENTRY_COUNT tmpEntryCount = new TB_R_VEH_ENTRY_COUNT();
+    //        List<TB_M_LINE_MASTER> tbLineLists = new List<TB_M_LINE_MASTER>();
+    //        List<TB_R_VEH_ENTRY_COUNT> EntryCountLists = new List<TB_R_VEH_ENTRY_COUNT>();
+    //        VehicleTransactionSubMethodIP subIP = new VehicleTransactionSubMethodIP();
+    //        try
+    //        {
+    //            #region Kaku validation
+    //            whereCondition = " where VIN = '" + ip.vin + "'";
+    //            rc = dbc.Select(ref errorMessage, whereCondition, ref tbrVehDtls);
+    //            if (rc < 0)
+    //            {
+    //                op.returnMessage = errorMessage;
+    //                op.returnValue = rc;
+    //                return rc;
+    //            }
+    //            if (tbrVehDtls == null || tbrVehDtls.PK_ID == 0)
+    //            {
+    //                TB_R0_VEHICLE tmpR0Vehicle = new TB_R0_VEHICLE();
+    //                whereCondition = " where VIN = '" + ip.vin + "'";
+    //                rc = dbc.Select(ref errorMessage, whereCondition, ref tmpR0Vehicle);
+    //                if (rc < 0)
+    //                {
+    //                    op.returnMessage = errorMessage;
+    //                    op.returnValue = rc;
+    //                    return rc;
+    //                }
+    //                if (tmpR0Vehicle != null && tmpR0Vehicle.PK_ID > 0)
+    //                {
+    //                    op.returnMessage = "Vehicle KAKU completed. No Inspection possible.";
+    //                    op.returnValue = -2;
+    //                    return rc;
+    //                }
+    //            }
+
+    //            #endregion
+
+    //            #region Data Construction
+
+    //            whereCondition = " WHERE PROCESS_CODE = '" + ip.processCode + "' AND IS_ACTIVE = 1";
+    //            rc = dbc.Select(ref errorMessage, whereCondition, ref tbmProcessDtls);
+    //            if (rc < 0)
+    //            {
+    //                op.returnValue = -2;
+    //                op.returnMessage = errorMessage;
+    //                return rc;
+    //            }
+    //            if (tbmProcessDtls == null || tbmProcessDtls.PK_ID == 0)
+    //            {
+    //                op.returnMessage = "Invalid process code";
+    //                op.returnValue = -1;
+    //                return rc;
+    //            }
+
+    //            #endregion
+
+    //            #region Validation Line Entry Open defects
+    //            if (tbrVehDtls != null && tbrVehDtls.PK_ID > 0)
+    //            {
+    //                pendingDefectsInOtherLineQry = @"DECLARE @PK_ID_VEHICLE INT
+    //                                                DECLARE @PK_ID_LINE INT
+
+    //                                                SET @PK_ID_LINE = {0}
+    //                                                SET @PK_ID_VEHICLE = {1}
+
+    //                                                SELECT TOP 1 VDH.PK_ID FROM TB_R_VEH_DEFECT_H VDH WITH (NOLOCK)
+    //                                                JOIN TB_M_PROCESS_MASTER PM WITH (NOLOCK) ON VDH.PK_ID_PROCESS = PM.PK_ID 
+    //                                                JOIN TB_M_LINE_MASTER LM WITH (NOLOCK) ON LM.PK_ID = PM.PK_ID_LINE
+    //                                                WHERE PM.PK_ID_LINE NOT IN(@PK_ID_LINE) AND DECLARATION_TYPE IN(1,2,3,4) AND ISNULL(LM.DEFECT_VALIDATION,0) = 1 AND VDH.IS_CLOSED = 0 
+    //                                                AND PK_ID_VEHICLE = @PK_ID_VEHICLE";
+
+    //                sParams = new List<string>();
+    //                sParams.Add(tbmProcessDtls.PK_ID_LINE.ToString());
+    //                sParams.Add(tbrVehDtls.PK_ID.ToString());
+
+    //                tmpdtTable = new DataTable();
+    //                pendingDefectsInOtherLineQry = string.Format(pendingDefectsInOtherLineQry, sParams.ToArray());
+    //                rc = dbc.ExecuteSql(ref errorMessage, pendingDefectsInOtherLineQry, ref tmpdtTable);
+
+    //                log.Info("pendingDefectsInOtherLineQry: " + pendingDefectsInOtherLineQry);
+    //                log.Info("End : PostVehicleTransactionDetails() Execute query  UserId: " + ip.userId + " source: " + ip.source + " DeviceId: " + ip.deviceId + " ProcessCode: " + ip.processCode);
+
+    //                if (rc < 0)
+    //                {
+    //                    op.returnValue = -2;
+    //                    op.returnMessage = errorMessage;
+    //                    return rc;
+    //                }
+    //                if (tmpdtTable.Rows != null && tmpdtTable.Rows.Count > 0)
+    //                {
+    //                    op.pendingDefectsInOtherLine = true;
+    //                    //op.returnValue = -2;
+    //                    //op.returnMessage = "The vehicle cannot be proceded in the line since some defects are open in other lines.";
+    //                    //return rc;
+    //                }
+    //            }
+    //            #endregion
+
+    //            #region New Vehicle Insertion
+
+    //            if (tbrVehDtls != null && tbrVehDtls.PK_ID == 0)
+    //            {
+    //                string SqlQueryVehInsertTemplate = @"
+    //                                             DECLARE @PK_ID_VEHICLE NUMERIC(18,0)
+    //            DECLARE @USER_ID VARCHAR(15)
+    //            DECLARE @BODY_NO VARCHAR(10)
+    //            DECLARE @COLOR_CODE VARCHAR(50)
+    //            DECLARE @SUFFIX_CODE VARCHAR(50)
+    //            DECLARE @PAINT VARCHAR(50)
+    //            DECLARE @ADM VARCHAR(50)
+    //            DECLARE @TOE VARCHAR(50)
+    //            DECLARE @S_T VARCHAR(50)
+    //            DECLARE @DRUM VARCHAR(50)
+    //            DECLARE @BRAKE VARCHAR(50)
+    //            DECLARE @VEHICLE_ID VARCHAR(50)
+    //            DECLARE @OPT1 VARCHAR(50)
+    //            DECLARE @OPT2 VARCHAR(50)
+    //            DECLARE @VIN VARCHAR(50)
+
+    //            SET @USER_ID = 'VDEM'
+    //            SET @BODY_NO = '{1}'
+    //            SET @COLOR_CODE = '{2}'
+    //            SET @SUFFIX_CODE = '{3}'
+    //            SET @PAINT = '{4}'
+    //            SET @ADM = '{5}'
+    //            SET @TOE = '{6}'
+    //            SET @S_T = '{7}'
+    //            SET @DRUM = '{8}'
+    //            SET @BRAKE = '{9}'
+    //            SET @VEHICLE_ID = '{10}'
+    //            SET @OPT1 = '{11}'
+    //            SET @OPT2 = '{12}'
+    //            SET @VIN = '{13}'
+
+				//IF NOT EXISTS(SELECT 1 FROM TB_R_VEHICLE WHERE VIN = '{13}')
+				//BEGIN
+    //                                          INSERT INTO TB_R_VEHICLE(
+    //            SUFFIX_CD,COLOR_CD,BODY_NO,VEHICLE_ID,VIN,CREATED_BY,CREATED_DATE,PAINT,ADM,TOE,S_T,DRUM,BRAKE,OPT1,OPT2,
+    //            MODEL_CD,EXP_OR_DOM,B_O_ETD,FUEL_TYPE,URN,KAKU_STATUS,DOK_STATUS
+    //            ) 
+    //            VALUES(@SUFFIX_CODE,@COLOR_CODE,@BODY_NO,@VEHICLE_ID,@VIN,@USER_ID,GETDATE(),@PAINT,@ADM,@TOE,@S_T,@DRUM,@BRAKE,@OPT1,@OPT2,
+    //            '','',0,'','',0,0)
+				//END";
+
+    //                sParams = new List<string>();
+    //                tmpdtTable = new DataTable();
+    //                sParams.Add(ip.userId);
+    //                sParams.Add(ip.bodyNo);
+    //                sParams.Add(ip.colorCode);
+    //                sParams.Add(ip.suffixCode);
+    //                sParams.Add(ip.paint);
+    //                sParams.Add(ip.ADM);
+    //                sParams.Add(ip.toe);
+    //                sParams.Add(ip.s_t);
+    //                sParams.Add(ip.drum);
+    //                sParams.Add(ip.brake);
+    //                sParams.Add(ip.vehicleId);
+    //                sParams.Add(ip.opt1);
+    //                sParams.Add(ip.opt2);
+    //                sParams.Add(ip.vin);
+
+    //                SqlQuery = string.Format(SqlQueryVehInsertTemplate, sParams.ToArray());
+    //                rc = dbc.ExecuteSql(ref errorMessage, SqlQuery);
+
+    //                tbrVehDtls = new TB_R_VEHICLE();
+    //                whereCondition = " WHERE VIN = '" + ip.vin + "'";
+    //                rc = dbc.Select(ref errorMessage, whereCondition, ref tbrVehDtls);
+    //                if (rc < 0)
+    //                {
+    //                    op.returnValue = -2;
+    //                    op.returnMessage = errorMessage;
+    //                    return rc;
+    //                }
+    //            }
+
+    //            #endregion
+
+    //            #region fetching Entry Count
+
+    //            whereCondition = "  WHERE PK_ID_VEHICLE = " + tbrVehDtls.PK_ID;
+    //            rc = dbc.Select(ref errorMessage, whereCondition, ref EntryCountLists);
+    //            if (rc < 0)
+    //            {
+    //                op.returnMessage = errorMessage;
+    //                op.returnValue = rc;
+    //                return rc;
+    //            }
+
+    //            var currentLineCount = EntryCountLists.Where(x => x.PK_ID_LINE == tbmProcessDtls.PK_ID_LINE).ToList();
+    //            if (currentLineCount != null && currentLineCount.Count > 0)
+    //            {
+    //                tmpEntryCount = currentLineCount[0];
+    //            }
+    //            else
+    //            {
+    //                string reEntryQuery = @"INSERT INTO TB_R_VEH_ENTRY_COUNT(PK_ID_VEHICLE,PK_ID_LINE,ENTRY_COUNT,IS_RE_ENTRY_CONFIRMED) VALUES({0},{1},0,0)";
+    //                sParams = new List<string>();
+    //                sParams.Add(tbrVehDtls.PK_ID.ToString());
+    //                sParams.Add(tbmProcessDtls.PK_ID_LINE.ToString());
+    //                string sqlQuery = string.Format(reEntryQuery, sParams.ToArray());
+    //                rc = dbc.ExecuteSql(ref errorMessage, sqlQuery);
+
+    //                TB_R_VEH_ENTRY_COUNT oTempEntryCount = new TB_R_VEH_ENTRY_COUNT();
+    //                oTempEntryCount.PK_ID_LINE = tbmProcessDtls.PK_ID_LINE;
+    //                oTempEntryCount.PK_ID_VEHICLE = tbrVehDtls.PK_ID;
+    //                EntryCountLists.Add(oTempEntryCount);
+    //            }
+
+    //            #endregion
+
+    //            #region Scan History Entry
+
+    //            string sqlScanHistoryTemplate = @"
+    //                                        DECLARE @PK_ID_VEHICLE NUMERIC(18,0)
+    //                                        DECLARE @PK_ID_PROCESS NUMERIC(18,0)
+    //                                        DECLARE @PK_ID_LINE NUMERIC(18,0)
+    //                                        DECLARE @ENTRY_COUNT NUMERIC(18,0)
+				//							DECLARE @IS_RENTRY_CONFIRMED VARCHAR(20)
+				//							DECLARE @SCAN_HISTORY_ID NUMERIC(20,0)
+				//							DECLARE @ACTION_INITIATED NUMERIC(20,0)
+				//							DECLARE @LINE_CODE VARCHAR(20)
+				//							DECLARE @USER_ID VARCHAR(15)
+
+				//							SET @USER_ID = '{0}'
+				//							SET @PK_ID_PROCESS = {1}
+				//							SET @IS_RENTRY_CONFIRMED = '{2}'
+				//							set @ACTION_INITIATED = {3}
+				//							SET @PK_ID_VEHICLE = {4}
+				//							SET @ENTRY_COUNT = {5}
+    //                                        SET @PK_ID_LINE = {6}
+    //                                        SET @LINE_CODE = '{7}'
+
+    //                                        IF(@ENTRY_COUNT = 0)
+    //                                        BEGIN
+	   //                                         INSERT INTO TB_R_VEH_PR_SCAN_HIST(PK_ID_VEHICLE,PK_ID_PROCESS,SCANNED_DATE,SCANNED_BY,VEHICLE_ENTRY,LINE_CODE,PK_ID_LINE)
+	   //                                         VALUES(@PK_ID_VEHICLE,@PK_ID_PROCESS,GETDATE(),@USER_ID,@ENTRY_COUNT + 1,@LINE_CODE,@PK_ID_LINE)
+
+    //        --                                    UPDATE VEC SET IS_RE_ENTRY_CONFIRMED = 1 from TB_R_VEH_ENTRY_COUNT VEC
+				//								--LEFT JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = VEC.PK_ID_LINE
+				//								--WHERE PK_ID_VEHICLE = @PK_ID_VEHICLE AND PK_ID_LINE = @PK_ID_LINE AND ISNULL(IS_MANDATORY,0) = 1
+
+				//								SET @SCAN_HISTORY_ID = @@IDENTITY
+				//								SELECT 0 VEHICLE_ENTRY_COUNT,@SCAN_HISTORY_ID SCAN_HISTORY_ID
+    //                                        END
+    //                                        ELSE IF @IS_RENTRY_CONFIRMED = 'TRUE'
+    //                                        BEGIN
+	   //                                         INSERT INTO TB_R_VEH_PR_SCAN_HIST(PK_ID_VEHICLE,PK_ID_PROCESS,SCANNED_DATE,SCANNED_BY,VEHICLE_ENTRY,LINE_CODE,PK_ID_LINE)
+	   //                                         VALUES(@PK_ID_VEHICLE,@PK_ID_PROCESS,GETDATE(),@USER_ID,@ENTRY_COUNT + 1,@LINE_CODE,@PK_ID_LINE)
+
+    //        --                                    UPDATE VEC SET IS_RE_ENTRY_CONFIRMED = 1 from TB_R_VEH_ENTRY_COUNT VEC
+				//								--LEFT JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = VEC.PK_ID_LINE
+				//								--WHERE PK_ID_VEHICLE = @PK_ID_VEHICLE AND PK_ID_LINE = @PK_ID_LINE AND ISNULL(IS_MANDATORY,0) = 1
+
+				//								SET @SCAN_HISTORY_ID = @@IDENTITY
+    //                                            SELECT @ENTRY_COUNT + 1 VEHICLE_ENTRY_COUNT,@SCAN_HISTORY_ID SCAN_HISTORY_ID
+    //                                        END
+    //                                        ELSE
+    //                                        BEGIN
+				//								IF @ACTION_INITIATED = 2
+				//								BEGIN
+				//									INSERT INTO TB_R_VEH_PR_SCAN_HIST(PK_ID_VEHICLE,PK_ID_PROCESS,SCANNED_DATE,SCANNED_BY,VEHICLE_ENTRY,LINE_CODE,PK_ID_LINE)
+				//									VALUES(@PK_ID_VEHICLE,@PK_ID_PROCESS,GETDATE(),@USER_ID,@ENTRY_COUNT + 1,@LINE_CODE,@PK_ID_LINE)
+
+				//									SET @SCAN_HISTORY_ID = @@IDENTITY
+				//								END
+	   //                                         SELECT @ENTRY_COUNT + 1 VEHICLE_ENTRY_COUNT,@SCAN_HISTORY_ID SCAN_HISTORY_ID
+    //                                        END";
+
+    //            sParams = new List<string>();
+    //            tmpdtTable = new DataTable();
+    //            sParams.Add(ip.userId);
+    //            sParams.Add(tbmProcessDtls.PK_ID.ToString());
+    //            sParams.Add(ip.isReEntryConfirmed.ToString());
+    //            sParams.Add(ip.actionInitiated.ToString());
+    //            sParams.Add(tbrVehDtls.PK_ID.ToString());
+    //            sParams.Add(tmpEntryCount.ENTRY_COUNT == null ? "0" : tmpEntryCount.ENTRY_COUNT.ToString());
+    //            sParams.Add(tbmProcessDtls.PK_ID_LINE.ToString());
+    //            sParams.Add(ip.lineCode);
+
+    //            SqlQuery = string.Format(sqlScanHistoryTemplate, sParams.ToArray());
+
+    //            log.Info("Start : PostVehicleTransactionDetails() Execute query  UserId: " + ip.userId + " source: " + ip.source + " DeviceId: " + ip.deviceId + " ProcessCode: " + ip.processCode);
+
+    //            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpdtTable);
+
+    //            log.Info("Query: " + SqlQuery);
+    //            log.Info("End : PostVehicleTransactionDetails() Execute query  UserId: " + ip.userId + " source: " + ip.source + " DeviceId: " + ip.deviceId + " ProcessCode: " + ip.processCode);
+
+    //            if (rc < 0)
+    //            {
+    //                log.Error("Error: " + errorMessage);
+    //                op.returnValue = rc;
+    //                op.returnMessage = errorMessage;
+    //                return rc;
+    //            }
+
+    //            #endregion
+
+
+
+    //            #region OldRegion
+    //            //     string SqlQueryTemplate = @"
+    //            //                                   DECLARE @PK_ID_VEHICLE NUMERIC(18,0)
+    //            //                                 DECLARE @PK_ID_PROCESS NUMERIC(18,0)
+    //            //                                 DECLARE @PK_ID_LINE NUMERIC(18,0)
+    //            //                                 DECLARE @ENTRY_COUNT NUMERIC(18,0)
+
+    //            //DECLARE @USER_ID VARCHAR(15)
+    //            //DECLARE @PROCESS_CODE VARCHAR(50)
+
+    //            //DECLARE @BODY_NO VARCHAR(10)
+    //            //DECLARE @COLOR_CODE VARCHAR(50)
+    //            //DECLARE @SUFFIX_CODE VARCHAR(50)
+    //            //DECLARE @PAINT VARCHAR(50)
+    //            //DECLARE @ADM VARCHAR(50)
+    //            //DECLARE @TOE VARCHAR(50)
+    //            //DECLARE @S_T VARCHAR(50)
+    //            //DECLARE @DRUM VARCHAR(50)
+    //            //DECLARE @BRAKE VARCHAR(50)
+    //            //DECLARE @VEHICLE_ID VARCHAR(50)
+    //            //DECLARE @OPT1 VARCHAR(50)
+    //            //DECLARE @OPT2 VARCHAR(50)
+    //            //DECLARE @VIN VARCHAR(50)
+
+    //            //DECLARE @IS_RENTRY_CONFIRMED VARCHAR(20)
+    //            //DECLARE @SCAN_HISTORY_ID NUMERIC(20,0)
+    //            //DECLARE @ACTION_INITIATED NUMERIC(20,0)
+    //            //DECLARE @LINE_CODE VARCHAR(20)
+
+    //            //SET @USER_ID = '{0}'
+    //            //SET @PROCESS_CODE = '{1}'
+    //            //SET @BODY_NO = '{2}'
+    //            //SET @COLOR_CODE = '{3}'
+    //            //SET @SUFFIX_CODE = '{4}'
+    //            //SET @PAINT = '{5}'
+    //            //SET @ADM = '{6}'
+    //            //SET @TOE = '{7}'
+    //            //SET @S_T = '{8}'
+    //            //SET @DRUM = '{9}'
+    //            //SET @BRAKE = '{10}'
+    //            //SET @VEHICLE_ID = '{11}'
+    //            //SET @OPT1 = '{12}'
+    //            //SET @OPT2 = '{13}'
+    //            //SET @VIN = '{14}'
+    //            //SET @IS_RENTRY_CONFIRMED = '{15}'
+    //            //set @ACTION_INITIATED = {16}
+    //            //SET @LINE_CODE = '{17}'
+
+    //            //                                 IF NOT EXISTS(SELECT 1 FROM TB_R_VEHICLE WITH (NOLOCK) WHERE VIN = @VIN)
+    //            //                                 BEGIN
+    //            //                                  INSERT INTO TB_R_VEHICLE(
+    //            //	SUFFIX_CD,COLOR_CD,BODY_NO,VEHICLE_ID,VIN,CREATED_BY,CREATED_DATE,PAINT,ADM,TOE,S_T,DRUM,BRAKE,OPT1,OPT2,
+    //            //	MODEL_CD,EXP_OR_DOM,B_O_ETD,FUEL_TYPE,URN,KAKU_STATUS,DOK_STATUS
+    //            //	) 
+    //            //	VALUES(@SUFFIX_CODE,@COLOR_CODE,@BODY_NO,@VEHICLE_ID,@VIN,@USER_ID,GETDATE(),@PAINT,@ADM,@TOE,@S_T,@DRUM,@BRAKE,@OPT1,@OPT2,
+    //            //	'','',0,'','',0,0)
+    //            //                                 END
+
+    //            //                                 SELECT @PK_ID_VEHICLE = PK_ID FROM TB_R_VEHICLE WITH (NOLOCK) WHERE VIN = @VIN
+    //            //                                 SELECT @PK_ID_PROCESS = PK_ID,@PK_ID_LINE = PK_ID_LINE FROM TB_M_PROCESS_MASTER WITH (NOLOCK) WHERE PROCESS_CODE = @PROCESS_CODE AND IS_ACTIVE = 1
+    //            //                                 SELECT @ENTRY_COUNT = ENTRY_COUNT FROM TB_R_VEH_ENTRY_COUNT WITH (NOLOCK) WHERE PK_ID_VEHICLE = @PK_ID_VEHICLE AND PK_ID_LINE = @PK_ID_LINE
+
+    //            //                                 IF NOT EXISTS(SELECT 1 FROM TB_R_VEH_ENTRY_COUNT WITH (NOLOCK) WHERE PK_ID_VEHICLE = @PK_ID_VEHICLE AND PK_ID_LINE = @PK_ID_LINE)
+    //            //                                 BEGIN
+
+    //            //                                  INSERT INTO TB_R_VEH_ENTRY_COUNT(PK_ID_VEHICLE,PK_ID_LINE,ENTRY_COUNT,IS_RE_ENTRY_CONFIRMED) VALUES(@PK_ID_VEHICLE,@PK_ID_LINE,0,1)
+
+    //            //                                  INSERT INTO TB_R_VEH_PR_SCAN_HIST(PK_ID_VEHICLE,PK_ID_PROCESS,SCANNED_DATE,SCANNED_BY,VEHICLE_ENTRY,LINE_CODE)
+    //            //                                  VALUES(@PK_ID_VEHICLE,@PK_ID_PROCESS,GETDATE(),@USER_ID,1,@LINE_CODE)
+
+    //            //	SET @SCAN_HISTORY_ID = @@IDENTITY
+    //            //	SELECT 0 VEHICLE_ENTRY_COUNT,@SCAN_HISTORY_ID SCAN_HISTORY_ID
+    //            //                                 END
+    //            //                                 ELSE IF(@ENTRY_COUNT = 0)
+    //            //                                 BEGIN
+    //            //                                  INSERT INTO TB_R_VEH_PR_SCAN_HIST(PK_ID_VEHICLE,PK_ID_PROCESS,SCANNED_DATE,SCANNED_BY,VEHICLE_ENTRY,LINE_CODE)
+    //            //                                  VALUES(@PK_ID_VEHICLE,@PK_ID_PROCESS,GETDATE(),@USER_ID,@ENTRY_COUNT + 1,@LINE_CODE)
+
+    //            //                                     UPDATE TB_R_VEH_ENTRY_COUNT SET IS_RE_ENTRY_CONFIRMED = 1 WHERE PK_ID_VEHICLE = @PK_ID_VEHICLE AND PK_ID_LINE = @PK_ID_LINE
+
+    //            //	SET @SCAN_HISTORY_ID = @@IDENTITY
+    //            //	SELECT 0 VEHICLE_ENTRY_COUNT,@SCAN_HISTORY_ID SCAN_HISTORY_ID
+    //            //                                 END
+    //            //                                 ELSE IF @IS_RENTRY_CONFIRMED = 'TRUE'
+    //            //                                 BEGIN
+    //            //                                  INSERT INTO TB_R_VEH_PR_SCAN_HIST(PK_ID_VEHICLE,PK_ID_PROCESS,SCANNED_DATE,SCANNED_BY,VEHICLE_ENTRY,LINE_CODE)
+    //            //                                  VALUES(@PK_ID_VEHICLE,@PK_ID_PROCESS,GETDATE(),@USER_ID,@ENTRY_COUNT + 1,@LINE_CODE)
+
+    //            //                                     UPDATE TB_R_VEH_ENTRY_COUNT SET IS_RE_ENTRY_CONFIRMED = 1 WHERE PK_ID_VEHICLE = @PK_ID_VEHICLE AND PK_ID_LINE = @PK_ID_LINE
+
+    //            //	SET @SCAN_HISTORY_ID = @@IDENTITY
+    //            //                                     SELECT @ENTRY_COUNT + 1 VEHICLE_ENTRY_COUNT,@SCAN_HISTORY_ID SCAN_HISTORY_ID
+    //            //                                 END
+    //            //                                 ELSE
+    //            //                                 BEGIN
+    //            //	IF @ACTION_INITIATED = 2
+    //            //	BEGIN
+    //            //		INSERT INTO TB_R_VEH_PR_SCAN_HIST(PK_ID_VEHICLE,PK_ID_PROCESS,SCANNED_DATE,SCANNED_BY,VEHICLE_ENTRY,LINE_CODE)
+    //            //		VALUES(@PK_ID_VEHICLE,@PK_ID_PROCESS,GETDATE(),@USER_ID,@ENTRY_COUNT + 1,@LINE_CODE)
+
+    //            //		SET @SCAN_HISTORY_ID = @@IDENTITY
+    //            //	END
+    //            //                                  SELECT @ENTRY_COUNT + 1 VEHICLE_ENTRY_COUNT,@SCAN_HISTORY_ID SCAN_HISTORY_ID
+    //            //                                 END";
+    //            //     //if it is new vehicle then entry is made to TB_R_VEHICLE,TB_R_VEH_PR_SCAN_HIST,TB_R_VEH_ENTRY_COUNT tables with vehicle entry count + 1 and returns vehicle entry count as 0
+    //            //     //if vehicle entry count is 0 then entry is made only to TB_R_VEH_PR_SCAN_HIST with vehicle entry count + 1 and returns vehicle entry count as 0
+    //            //     //if isReEntryConfirmed in input is true then entry is made to TB_R_VEH_PR_SCAN_HIST table 
+    //            //     //else if isReEntryConfirmed in input is false then vehicle entry count + 1 is sent as reInspection count.
+
+    //            //     sParams = new List<string>();
+    //            //     tmpdtTable = new DataTable();
+    //            //     sParams.Add(ip.userId);
+    //            //     sParams.Add(ip.processCode);
+    //            //     sParams.Add(ip.bodyNo);
+    //            //     sParams.Add(ip.colorCode);
+    //            //     sParams.Add(ip.suffixCode);
+    //            //     sParams.Add(ip.paint);
+    //            //     sParams.Add(ip.ADM);
+    //            //     sParams.Add(ip.toe);
+    //            //     sParams.Add(ip.s_t);
+    //            //     sParams.Add(ip.drum);
+    //            //     sParams.Add(ip.brake);
+    //            //     sParams.Add(ip.vehicleId);
+    //            //     sParams.Add(ip.opt1);
+    //            //     sParams.Add(ip.opt2);
+    //            //     sParams.Add(ip.vin);
+    //            //     sParams.Add(ip.isReEntryConfirmed.ToString());
+    //            //     sParams.Add(ip.actionInitiated.ToString());
+    //            //     sParams.Add(ip.lineCode);
+
+    //            //     SqlQuery = string.Format(SqlQueryTemplate, sParams.ToArray());
+
+    //            //     log.Info("Start : PostVehicleTransactionDetails() Execute query  UserId: " + ip.userId + " source: " + ip.source + " DeviceId: " + ip.deviceId + " ProcessCode: " + ip.processCode);
+
+    //            //     rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpdtTable);
+
+    //            //     log.Info("Query: " + SqlQuery);
+    //            //     log.Info("End : PostVehicleTransactionDetails() Execute query  UserId: " + ip.userId + " source: " + ip.source + " DeviceId: " + ip.deviceId + " ProcessCode: " + ip.processCode);
+
+    //            //     if (rc < 0)
+    //            //     {
+    //            //         log.Error("Error: " + errorMessage);
+    //            //         op.returnValue = rc;
+    //            //         op.returnMessage = errorMessage;
+    //            //         return rc;
+    //            //     }
+
+    //            #endregion
+
+
+
+    //            TB_M_LINE_MASTER tbLineDtl = new TB_M_LINE_MASTER();
+    //            whereCondition = " WHERE PK_ID = " + tbmProcessDtls.PK_ID_LINE;
+    //            rc = dbc.Select(ref errorMessage, whereCondition, ref tbLineDtl);
+    //            if (rc < 0)
+    //            {
+    //                op.returnValue = -2;
+    //                op.returnMessage = errorMessage;
+    //                return rc;
+    //            }
+
+    //            if (tmpdtTable.Rows != null && tmpdtTable.Rows.Count > 0)
+    //            {
+    //                //if ip.actionInitiated = 2 means vehicle scan done from addDefect page so scan historyId is sent
+
+    //                int vehicleEntryCount = 0;
+    //                int scanHistoryId = 0;
+    //                int.TryParse(tmpdtTable.Rows[0]["VEHICLE_ENTRY_COUNT"].ToString(), out vehicleEntryCount);
+    //                int.TryParse(tmpdtTable.Rows[0]["SCAN_HISTORY_ID"].ToString(), out scanHistoryId);
+
+    //                if (tbLineDtl.IS_MANDATORY == false)
+    //                {
+    //                    vehicleEntryCount = 0;
+    //                }
+    //                op.vehicleEntryCount = vehicleEntryCount;
+    //                op.scanHistoryId = scanHistoryId;
+    //            }
+
+
+
+
+    //            if (tbrVehDtls != null && tbrVehDtls.PK_ID == 0)
+    //            {
+    //                tbrVehDtls = new TB_R_VEHICLE();
+    //                whereCondition = " WHERE VIN = '" + ip.vin + "'";
+    //                rc = dbc.Select(ref errorMessage, whereCondition, ref tbrVehDtls);
+    //                if (rc < 0)
+    //                {
+    //                    op.returnValue = -2;
+    //                    op.returnMessage = errorMessage;
+    //                    return rc;
+    //                }
+    //            }
+    //            op.vehicleDetails = tbrVehDtls;
+
+    //            subIP.EntryCountLists = EntryCountLists;
+    //            subIP.tbmProcessDtls = tbmProcessDtls;
+    //            subIP.tbrVehDtls = tbrVehDtls;
+    //            subIP.tmpEntryCount = tmpEntryCount;
+    //            subIP.isReEntryConfirmed = ip.isReEntryConfirmed;
+    //            subIP.vehicleInfoCode = ip.vehicleInfoCode;
+    //            subIP.lineCode = ip.lineCode;
+    //            subIP.tbLineDtl = tbLineDtl;
+    //            subIP.DefectStatusChangeTo = ip.DefectStatusChangeTo;
+    //            CallPostVehicleTransaction(subIP);
+    //        }
+    //        catch (Exception Ex)
+    //        {
+    //            op.returnValue = -1;
+    //            op.returnMessage = Ex.Message;
+    //        }
+
+    //        return 1;
+    //    }
+
+    //    public  async void CallPostVehicleTransaction(VehicleTransactionSubMethodIP subIP)
+    //    {
+    //        await PostVehicleTransaction(subIP);
+    //    }
+
+    //    public async Task PostVehicleTransaction(VehicleTransactionSubMethodIP ip)
+    //    {
+    //        List<string> sParams = new List<string>();
+    //        List<TB_M_LINE_MASTER> tbLineLists = new List<TB_M_LINE_MASTER>();
+
+    //        #region Entry Count Updation If Mandatory line
+
+    //        if (ip.tmpEntryCount.ENTRY_COUNT == null || ip.tmpEntryCount.ENTRY_COUNT == 0 || ip.isReEntryConfirmed == true)
+    //        {
+    //            string entryCountQuery = @"UPDATE VEC SET IS_RE_ENTRY_CONFIRMED = 1 from TB_R_VEH_ENTRY_COUNT VEC
+    //                                        LEFT JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = VEC.PK_ID_LINE
+    //                                        WHERE PK_ID_VEHICLE = {0} AND PK_ID_LINE = {1} AND ISNULL(IS_MANDATORY,0) = 1";
+
+    //            List<string> sParamValues = new List<string>();
+    //            sParamValues.Add(ip.tbrVehDtls.PK_ID.ToString());
+    //            sParamValues.Add(ip.tbmProcessDtls.PK_ID_LINE.ToString());
+    //            entryCountQuery = string.Format(entryCountQuery, sParamValues.ToArray());
+
+    //            rc = dbc.ExecuteSql(ref errorMessage, entryCountQuery);
+    //            if (rc < 0)
+    //            {
+    //                //op.returnValue = rc;
+    //                //op.returnMessage = errorMessage;
+    //                //return rc;
+    //            }
+    //        }
+    //        #endregion
+
+    //        #region UnderBody Process
+    //        if (!string.IsNullOrEmpty(ip.vehicleInfoCode))
+    //        {
+    //            TB_M_UNDERBODY_PROCESS tmpUnderBodyProcesses = new TB_M_UNDERBODY_PROCESS();
+    //            whereCondition = " where PROCESS_CODE = '" + ip.tbmProcessDtls.PROCESS_CODE + "'";
+    //            rc = dbc.Select(ref errorMessage, whereCondition, ref tmpUnderBodyProcesses);
+    //            if (rc < 0)
+    //            {
+    //                //op.returnMessage = errorMessage;
+    //                //op.returnValue = rc;
+    //                //return rc;
+    //            }
+    //            if (tmpUnderBodyProcesses != null && tmpUnderBodyProcesses.PK_ID != 0)
+    //            {
+    //                string UnderProcessQuery = string.Empty;
+
+    //                if (tmpUnderBodyProcesses.IS_PREVIOUS_SCAN == true)
+    //                {
+    //                    TB_M_UNDERBODY_PROCESS_VEHICLES UnderBodyProcessesVehicle = new TB_M_UNDERBODY_PROCESS_VEHICLES();
+    //                    whereCondition = " WHERE PROCESS_CODE = '" + ip.tbmProcessDtls.PROCESS_CODE + "' AND LINE_CODE = '" + ip.lineCode + "' AND NEXT_VEHICLE_INFO_CODE = '" + ip.vehicleInfoCode + "'";
+    //                    rc = dbc.Select(ref errorMessage, whereCondition, ref UnderBodyProcessesVehicle);
+    //                    if (rc < 0)
+    //                    {
+    //                        //op.returnMessage = errorMessage;
+    //                        //op.returnValue = rc;
+    //                        //return rc;
+    //                    }
+    //                    if (UnderBodyProcessesVehicle == null || UnderBodyProcessesVehicle.PK_ID == 0)
+    //                    {
+    //                        UnderProcessQuery = @"
+    //                                IF NOT EXISTS(SELECT 1 FROM TB_M_UNDERBODY_PROCESS_VEHICLES WITH (NOLOCK) WHERE PROCESS_CODE = '{0}' AND LINE_CODE = '{1}')
+    //                                BEGIN
+    //                                    INSERT INTO TB_M_UNDERBODY_PROCESS_VEHICLES(PROCESS_CODE,LINE_CODE,NEXT_VEHICLE_INFO_CODE) VALUES('{0}','{1}','{2}')
+    //                                END
+    //                                ELSE
+    //                                BEGIN
+    //                                   UPDATE TB_M_UNDERBODY_PROCESS_VEHICLES SET VEHICLE_INFO_CODE = NEXT_VEHICLE_INFO_CODE,NEXT_VEHICLE_INFO_CODE = '{2}' WHERE PROCESS_CODE = '{0}' AND LINE_CODE = '{1}'
+    //                                END";
+    //                    }
+    //                }
+    //                else
+    //                {
+    //                    UnderProcessQuery = @"
+    //                        IF NOT EXISTS(SELECT 1 FROM TB_M_UNDERBODY_PROCESS_VEHICLES WITH (NOLOCK) WHERE PROCESS_CODE = '{0}' AND LINE_CODE = '{1}')
+    //                        BEGIN
+    //                            INSERT INTO TB_M_UNDERBODY_PROCESS_VEHICLES(PROCESS_CODE,LINE_CODE,VEHICLE_INFO_CODE) VALUES('{0}','{1}','{2}')
+    //                        END
+    //                        ELSE
+    //                        BEGIN
+    //                           UPDATE TB_M_UNDERBODY_PROCESS_VEHICLES SET VEHICLE_INFO_CODE = '{2}' WHERE PROCESS_CODE = '{0}' AND LINE_CODE = '{1}'
+    //                        END";
+    //                }
+    //                if (!string.IsNullOrEmpty(UnderProcessQuery))
+    //                {
+    //                    sParams = new List<string>();
+    //                    sParams.Add(ip.tbmProcessDtls.PROCESS_CODE);
+    //                    sParams.Add(ip.lineCode);
+    //                    sParams.Add(ip.vehicleInfoCode);
+    //                    string sqlQuery = string.Format(UnderProcessQuery, sParams.ToArray());
+    //                    rc = dbc.ExecuteSql(ref errorMessage, sqlQuery);
+    //                }
+    //            }
+    //        }
+    //        #endregion
+
+    //        if (ip.tbLineDtl.IS_MANDATORY == true)
+    //        {
+    //            tbLineLists = new List<TB_M_LINE_MASTER>();
+    //            whereCondition = " WHERE ISNULL(IS_MANDATORY,0) = 0";
+    //            rc = dbc.Select(ref errorMessage, whereCondition, ref tbLineLists);
+    //            if (rc < 0)
+    //            {
+    //                //op.returnValue = -2;
+    //                //op.returnMessage = errorMessage;
+    //                //return -2;
+    //            }
+
+    //            #region Entry Count for Mandatory Lines
+    //            //reEntryCountupdtInDefectStatusChngLine = @"
+    //            //        IF NOT EXISTS(SELECT 1 FROM TB_R_VEH_ENTRY_COUNT WITH (NOLOCK) WHERE PK_ID_VEHICLE = {0} AND PK_ID_LINE = {1})
+    //            //        BEGIN
+    //            //            INSERT INTO TB_R_VEH_ENTRY_COUNT(PK_ID_VEHICLE,PK_ID_LINE,ENTRY_COUNT,IS_RE_ENTRY_CONFIRMED) VALUES({0},{1},0,1)
+    //            //        END
+    //            //        ELSE
+    //            //        BEGIN
+    //            //         UPDATE TB_R_VEH_ENTRY_COUNT SET IS_RE_ENTRY_CONFIRMED = 1 WHERE PK_ID_VEHICLE = {0} AND PK_ID_LINE = {1}
+    //            //        END";
+
+    //            string reEntryCountupdtInDefectStatusChngLine = @"INSERT INTO TB_R_VEH_ENTRY_COUNT(PK_ID_VEHICLE,PK_ID_LINE,ENTRY_COUNT,IS_RE_ENTRY_CONFIRMED) VALUES({0},{1},0,1)";
+
+    //            foreach (TB_M_LINE_MASTER lm in tbLineLists)
+    //            {
+    //                var LineEntryCount = ip.EntryCountLists.Where(x => x.PK_ID_LINE == lm.PK_ID).ToList();
+    //                if (LineEntryCount == null || LineEntryCount.Count == 0)
+    //                {
+    //                    sParams = new List<string>();
+    //                    sParams.Add(ip.tbrVehDtls.PK_ID.ToString());
+    //                    sParams.Add(lm.PK_ID.ToString());
+    //                    string sqlQuery = string.Format(reEntryCountupdtInDefectStatusChngLine, sParams.ToArray());
+    //                    rc = dbc.ExecuteSql(ref errorMessage, sqlQuery);
+
+    //                    TB_R_VEH_ENTRY_COUNT oTempEntryCount = new TB_R_VEH_ENTRY_COUNT();
+    //                    oTempEntryCount.PK_ID_LINE = lm.PK_ID;
+    //                    oTempEntryCount.PK_ID_VEHICLE = ip.tbrVehDtls.PK_ID;
+    //                    ip.EntryCountLists.Add(oTempEntryCount);
+    //                }
+    //            }
+    //            if (tbLineLists != null && tbLineLists.Count > 0)
+    //            {
+    //                reEntryCountupdtInDefectStatusChngLine = @"UPDATE TB_R_VEH_ENTRY_COUNT SET IS_RE_ENTRY_CONFIRMED = 1 WHERE PK_ID_VEHICLE = {0} AND PK_ID_LINE in ({1})";
+    //                string PkIdLines = string.Join(",", tbLineLists.Select(b => b.PK_ID).ToArray());
+
+    //                sParams = new List<string>();
+    //                sParams.Add(ip.tbrVehDtls.PK_ID.ToString());
+    //                sParams.Add(PkIdLines);
+    //                string sqlQuery = string.Format(reEntryCountupdtInDefectStatusChngLine, sParams.ToArray());
+    //                rc = dbc.ExecuteSql(ref errorMessage, sqlQuery);
+    //            }
+
+    //            #endregion
+
+    //            tbLineLists = new List<TB_M_LINE_MASTER>();
+    //            whereCondition = " WHERE IS_DEFECT_STATUS_CHANGED = 1";
+    //            rc = dbc.Select(ref errorMessage, whereCondition, ref tbLineLists);
+    //            if (rc < 0)
+    //            {
+    //                //op.returnValue = -2;
+    //                //op.returnMessage = errorMessage;
+    //                //return -2;
+    //            }
+
+    //            #region Change defect status
+
+    //            if (ip.isReEntryConfirmed == true && ip.tbmProcessDtls != null && ip.tbmProcessDtls.PK_ID != 0 && ip.tbrVehDtls != null && ip.tbrVehDtls.PK_ID != 0)
+    //            {
+    //                List<TB_R_VEH_DEFECT_H> tmpDefects = new List<TB_R_VEH_DEFECT_H>();
+    //                whereCondition = " Where PK_ID_VEHICLE = '" + ip.tbrVehDtls.PK_ID + "' and DECLARATION_TYPE in (1,2,3,4)";
+    //                rc = dbc.Select(ref errorMessage, whereCondition, ref tmpDefects);
+    //                if (rc < 0)
+    //                {
+    //                    //op.returnMessage = errorMessage;
+    //                    //op.returnValue = rc;
+    //                    //return -2;
+    //                }
+    //                PutTransactionEntryStatusIP ipdc = new PutTransactionEntryStatusIP();
+    //                PutTransactionEntryStatusOP opdc = new PutTransactionEntryStatusOP();
+    //                ipdc.linePkId = ip.tbmProcessDtls.PK_ID_LINE.ToString();
+    //                ipdc.vehDefects = tmpDefects;
+    //                ipdc.VehPkId = ip.tbrVehDtls.PK_ID.ToString();
+    //                ipdc.DefectStatusChangeTo = ip.DefectStatusChangeTo;
+    //                PutTransactionEntryStatusBL BL = new PutTransactionEntryStatusBL(ref dbc);
+    //                BL.PutTransactionEntryStatus(ref ipdc, ref opdc);
+    //            }
+
+    //            #endregion
+
+    //            #region ReEntry Count updation for IS_DEFECT_STATUS_CHANGED = 1 lines
+    //            if (ip.tbmProcessDtls != null && ip.tbmProcessDtls.PK_ID != 0 && ip.tbrVehDtls != null && ip.tbrVehDtls.PK_ID != 0)
+    //            {
+    //                var updateFlag = tbLineLists.Where(x => x.PK_ID == ip.tbmProcessDtls.PK_ID_LINE).ToList();
+    //                if (updateFlag != null && updateFlag.Count == 0)
+    //                {
+
+    //                    //reEntryCountupdtInDefectStatusChngLine = @"
+    //                    //    IF NOT EXISTS(SELECT 1 FROM TB_R_VEH_ENTRY_COUNT WITH (NOLOCK) WHERE PK_ID_VEHICLE = {0} AND PK_ID_LINE = {1})
+    //                    //    BEGIN
+    //                    //        INSERT INTO TB_R_VEH_ENTRY_COUNT(PK_ID_VEHICLE,PK_ID_LINE,ENTRY_COUNT,IS_RE_ENTRY_CONFIRMED) VALUES({0},{1},0,1)
+    //                    //    END
+    //                    //    ELSE
+    //                    //    BEGIN
+    //                    //     UPDATE TB_R_VEH_ENTRY_COUNT SET IS_RE_ENTRY_CONFIRMED = 1 WHERE PK_ID_VEHICLE = {0} AND PK_ID_LINE = {1}
+    //                    //    END";
+
+    //                    reEntryCountupdtInDefectStatusChngLine = @"INSERT INTO TB_R_VEH_ENTRY_COUNT(PK_ID_VEHICLE,PK_ID_LINE,ENTRY_COUNT,IS_RE_ENTRY_CONFIRMED) VALUES({0},{1},0,1)";
+    //                    foreach (TB_M_LINE_MASTER lm in tbLineLists)
+    //                    {
+    //                        var LineEntryCount = ip.EntryCountLists.Where(x => x.PK_ID_LINE == lm.PK_ID).ToList();
+    //                        if (LineEntryCount == null || LineEntryCount.Count == 0)
+    //                        {
+    //                            sParams = new List<string>();
+    //                            sParams.Add(ip.tbrVehDtls.PK_ID.ToString());
+    //                            sParams.Add(lm.PK_ID.ToString());
+    //                            string sqlQuery = string.Format(reEntryCountupdtInDefectStatusChngLine, sParams.ToArray());
+    //                            //QueryLists.Add(sqlQuery);
+    //                            rc = dbc.ExecuteSql(ref errorMessage, sqlQuery);
+    //                        }
+    //                    }
+    //                    if (tbLineLists != null && tbLineLists.Count > 0)
+    //                    {
+    //                        reEntryCountupdtInDefectStatusChngLine = @"UPDATE TB_R_VEH_ENTRY_COUNT SET IS_RE_ENTRY_CONFIRMED = 1 WHERE PK_ID_VEHICLE = {0} AND PK_ID_LINE in ({1})";
+    //                        string PkIdLines = string.Join(",", tbLineLists.Select(b => b.PK_ID).ToArray());
+
+    //                        sParams = new List<string>();
+    //                        sParams.Add(ip.tbrVehDtls.PK_ID.ToString());
+    //                        sParams.Add(PkIdLines);
+    //                        string sqlQuery = string.Format(reEntryCountupdtInDefectStatusChngLine, sParams.ToArray());
+    //                        rc = dbc.ExecuteSql(ref errorMessage, sqlQuery);
+    //                    }
+    //                }
+    //            }
+    //            #endregion
+
+    //            //return 1;
+    //        }
+    //    }
+
+        #endregion
+    }
+}

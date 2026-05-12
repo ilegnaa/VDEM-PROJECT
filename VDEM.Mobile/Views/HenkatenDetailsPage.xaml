@@ -1,0 +1,642 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:viewmodels="clr-namespace:VDEM.Mobile.ViewModels"
+             x:DataType="viewmodels:HenkatenDetailsViewModel"
+             x:Class="VDEM.Mobile.Views.HenkatenDetailsPage"
+             NavigationPage.HasNavigationBar="True"
+             NavigationPage.HasBackButton="False"
+             BackgroundColor="White">
+
+    <NavigationPage.TitleView>
+        <Label Text="Henkaten Declaration Information"
+               FontSize="17"
+               FontAttributes="Bold"
+               HorizontalOptions="StartAndExpand"
+               VerticalOptions="Center"
+               TextColor="White" />
+    </NavigationPage.TitleView>
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Order="Primary"
+                     Command="{Binding CancelCommand}"
+                     IconImageSource="CancelIcon.png" />
+    </ContentPage.ToolbarItems>
+
+    <ContentPage.Content>
+        <StackLayout VerticalOptions="FillAndExpand"
+                     HorizontalOptions="FillAndExpand"
+                     Orientation="Vertical"
+                     BackgroundColor="{StaticResource WhiteColor}"
+                     Margin="0"
+                     Padding="0"
+                     Spacing="0">
+
+            <ScrollView>
+                <StackLayout Spacing="0">
+
+                    <Frame Margin="4,4" Padding="0" VerticalOptions="FillAndExpand" BorderColor="Black" CornerRadius="10">
+                        <Grid Padding="0" RowSpacing="5" ColumnSpacing="4">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="0.7*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Row 0 -->
+                            <Label Grid.Row="0" Grid.Column="0"
+               Text="Henkaten Name"
+               FontAttributes="Bold"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               Margin="10,5"/>
+                            <Label Grid.Row="0" Grid.Column="1"
+               Text=":"
+               FontSize="15"
+               HorizontalOptions="Center"
+               VerticalOptions="Center"
+               TextColor="Black"/>
+                            <Label Grid.Row="0" Grid.Column="2"
+               Text="{Binding HENKATEN_NAME}"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               Margin="0,5"/>
+
+                            <!-- Row 1 : Henkaten Reg No with pink background -->
+                            <BoxView Grid.Row="1" Grid.ColumnSpan="3"
+                 BackgroundColor="#FDE3D9" Margin="5" />
+
+                            <Label Grid.Row="1" Grid.Column="0"
+               Text="Henkaten Reg No"
+               FontAttributes="Bold"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               Margin="10,13"/>
+                            <Label Grid.Row="1" Grid.Column="1"
+               Text=":"
+               FontSize="15"
+               HorizontalOptions="Center"
+               VerticalOptions="Center"
+               TextColor="Black"/>
+                            <Label Grid.Row="1" Grid.Column="2"
+               Text="{Binding HENKATEN_REG_NO}"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               Margin="0,13"/>
+
+                            <!-- Row 2 -->
+                            <Label Grid.Row="2" Grid.Column="0"
+               Text="Line/Process"
+               FontAttributes="Bold"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               Margin="10,5"/>
+                            <Label Grid.Row="2" Grid.Column="1"
+               Text=":"
+               FontSize="15"
+               HorizontalOptions="Center"
+               VerticalOptions="Center"
+               TextColor="Black"/>
+                            <Label Grid.Row="2" Grid.Column="2"
+               Text="{Binding LINE_PROCESS_NAME}"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               Margin="0,5"/>
+
+                            <!-- Row 3 -->
+                            <Label Grid.Row="3" Grid.Column="0"
+               Text="Registered by"
+               FontAttributes="Bold"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               Margin="10,5"/>
+                            <Label Grid.Row="3" Grid.Column="1"
+               Text=":"
+               FontSize="15"
+               HorizontalOptions="Center"
+               VerticalOptions="Center"
+               TextColor="Black"/>
+                            <Label Grid.Row="3" Grid.Column="2"
+               Text="{Binding REGISTERED_BY}"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               Margin="0,5"/>
+
+                            <!-- Row 4 -->
+                            <Label Grid.Row="4" Grid.Column="0"
+               Text="Date/Time"
+               FontAttributes="Bold"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               Margin="10,5"/>
+                            <Label Grid.Row="4" Grid.Column="1"
+               Text=":"
+               FontSize="15"
+               HorizontalOptions="Center"
+               VerticalOptions="Center"
+               TextColor="Black"/>
+                            <Label Grid.Row="4" Grid.Column="2"
+               Text="{Binding DATE_TIME}"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               Margin="0,5"/>
+                        </Grid>
+                    </Frame>
+
+                    <Frame Margin="4,4" Padding="0" VerticalOptions="FillAndExpand" BorderColor="Black" CornerRadius="10">
+                        <Grid Padding="0" RowSpacing="5" ColumnSpacing="4">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="0.7*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Row 0 -->
+                            <Label Grid.Row="0" Grid.Column="0"
+               FontAttributes="Bold"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               Margin="10,5">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding IS_SUBLINE}" Value="1">
+                                        <Setter Property="Text" Value="Start Sub Assembly"/>
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Label" Binding="{Binding IS_SUBLINE}" Value="0">
+                                        <Setter Property="Text" Value="Start Body"/>
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+                            <Label Grid.Row="0" Grid.Column="1"
+               Text=":"
+               FontSize="15"
+               HorizontalOptions="Center"
+               VerticalOptions="Center"
+               TextColor="Black"/>
+                            <Label Grid.Row="0" Grid.Column="2"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               Margin="0,5"
+               Text="{Binding START_BODY_ASSY_NO}">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding IS_SUBLINE}" Value="1">
+                                        <Setter Property="Text" Value="{Binding SUB_ASSEMBLY_PART_NUMBER}"/>
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+
+                            <!-- Row 1 : Start Vin No with pink background -->
+                            <BoxView Grid.Row="1" Grid.ColumnSpan="3"
+                 BackgroundColor="#FDE3D9" Margin="5"/>
+
+                            <Label Grid.Row="1" Grid.Column="0"
+               Text="Start Vin No"
+               FontAttributes="Bold"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               Margin="10,13">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding IS_SUBLINE}" Value="1">
+                                        <Setter Property="IsVisible" Value="False"/>
+                                        <Setter Property="Grid.RowSpan" Value="2"/>
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+                            <Label Grid.Row="1" Grid.Column="1"
+               Text=":"
+               FontSize="15"
+               HorizontalOptions="Center"
+               VerticalOptions="Center"
+               TextColor="Black">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding IS_SUBLINE}" Value="1">
+                                        <Setter Property="IsVisible" Value="False"/>
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+                            <Label Grid.Row="1" Grid.Column="2"
+               Text="{Binding START_VIN_NO}"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               Margin="0,13">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding IS_SUBLINE}" Value="1">
+                                        <Setter Property="HeightRequest" Value="0"/>
+                                        <Setter Property="Opacity" Value="0"/>
+                                        <Setter Property="IsEnabled" Value="False"/>
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+
+                            <!-- Row 2 -->
+                            <Label Grid.Row="2" Grid.Column="0"
+               Text="Model/Brand"
+               FontAttributes="Bold"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               Margin="10,5"/>
+                            <Label Grid.Row="2" Grid.Column="1"
+               Text=":"
+               FontSize="15"
+               HorizontalOptions="Center"
+               VerticalOptions="Center"
+               TextColor="Black"/>
+                            <Label Grid.Row="2" Grid.Column="2"
+               Text="{Binding MODEL_BRAND}"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               Margin="0,5"/>
+                            <!-- Row 3 -->
+                            <Label Grid.Row="3" Grid.Column="0"
+               Text="Suffix/Colour"
+               FontAttributes="Bold"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               Margin="10,5"/>
+                            <Label Grid.Row="3" Grid.Column="1"
+               Text=":"
+               FontSize="15"
+               HorizontalOptions="Center"
+               VerticalOptions="Center"
+               TextColor="Black"/>
+                            <Label Grid.Row="3" Grid.Column="2"
+               Text="{Binding SUFFIX_COLOR}"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               Margin="0,5"/>
+
+                            <!-- Row 4 -->
+                            <Label Grid.Row="4" Grid.Column="0"
+               FontAttributes="Bold"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               Margin="10,15">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding IS_SUBLINE}" Value="1">
+                                        <Setter Property="Text" Value="Affected Part"/>
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Label" Binding="{Binding IS_SUBLINE}" Value="0">
+                                        <Setter Property="Text" Value="Affected Vehicles"/>
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+                            <Label Grid.Row="4" Grid.Column="1"
+               Text=":"
+               FontSize="15"
+                                   Margin="0,5"
+               HorizontalOptions="Center"
+               VerticalOptions="Center"
+               TextColor="Black"/>
+                            <Image Grid.Row="4" Grid.Column="2"
+                                   HeightRequest="60"
+                                   WidthRequest="60"
+                                   Source="Car_Click.png"
+                                   HorizontalOptions="Start"
+                                   BackgroundColor="Transparent"
+                                   Margin="0">
+                                <Image.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding IconClick}"/>
+                                </Image.GestureRecognizers>
+                            </Image>
+                        </Grid>
+                    </Frame>
+
+                    <Frame Margin="4,4" Padding="0" VerticalOptions="FillAndExpand" BorderColor="Black" CornerRadius="10">
+                        <Grid Padding="0" RowSpacing="5" ColumnSpacing="4">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="auto"/>
+                                <RowDefinition Height="auto"/>
+                                <RowDefinition Height="auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="0.7*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Pink background only for row 0 -->
+                            <BoxView Grid.Row="0" Grid.ColumnSpan="3"
+                 BackgroundColor="#FDE3D9" Margin="5"/>
+
+                            <!-- Row 0 : Henkaten Description -->
+                            <Label Grid.Row="0" Grid.Column="0"
+               Text="Henkaten Description"
+               FontAttributes="Bold"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               Margin="10,5"/>
+                            <Label Grid.Row="0" Grid.Column="1"
+               Text=":"
+               FontSize="15"
+               HorizontalOptions="Center"
+               VerticalOptions="Center"
+               TextColor="Black"/>
+                            <Label Grid.Row="0" Grid.Column="2"
+               Text="{Binding HENKATEN_DESCRIPTION}"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               VerticalOptions="Center"
+               Margin="5,5"/>
+
+                            <!-- Row 1 : Henkaten Category -->
+                            <Label Grid.Row="1" Grid.Column="0"
+               Text="Henkaten Category"
+               FontAttributes="Bold"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               Margin="10,5"/>
+                            <Label Grid.Row="1" Grid.Column="1"
+               Text=":"
+               FontSize="15"
+               HorizontalOptions="Center"
+               VerticalOptions="Center"
+               TextColor="Black"/>
+                            <Label Grid.Row="1" Grid.Column="2"
+               Text="{Binding HENKATEN_CATEGORY}"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               VerticalOptions="Center"
+               Margin="0,5"/>
+
+                            <!-- Row 2 : Henkaten Condition -->
+                            <Label Grid.Row="2" Grid.Column="0"
+               Text="Henkaten Condition"
+               FontAttributes="Bold"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               Margin="10,5"/>
+                            <Label Grid.Row="2" Grid.Column="1"
+               Text=":"
+               FontSize="15"
+               HorizontalOptions="Center"
+               VerticalOptions="Center"
+               TextColor="Black"/>
+                            <Label Grid.Row="2" Grid.Column="2"
+               Text="{Binding HENKATEN_CONDITION}"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               VerticalOptions="Center"
+               Margin="0,5"/>
+                        </Grid>
+                    </Frame>
+
+                    <Frame Margin="4,4" Padding="0" VerticalOptions="FillAndExpand" BorderColor="Black" CornerRadius="10">
+                        <Grid Padding="0" RowSpacing="5" ColumnSpacing="4">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="0.7*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Row 0 : Henkaten Status with pink background -->
+                            <BoxView Grid.Row="0" Grid.ColumnSpan="3"
+                 BackgroundColor="#FDE3D9" Margin="5" />
+
+                            <Label Grid.Row="0" Grid.Column="0"
+               Text="Henkaten Status"
+               FontAttributes="Bold"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               Margin="10,13"/>
+                            <Label Grid.Row="0" Grid.Column="1"
+               Text=":"
+               FontSize="15"
+               HorizontalOptions="Center"
+               VerticalOptions="Center"
+               TextColor="Black"/>
+                            <Label Grid.Row="0" Grid.Column="2"
+               Text="{Binding HENKATEN_STATUS}"
+               FontSize="15"
+               HorizontalOptions="Start"
+               Margin="0,13">
+                                <Label.Style>
+                                    <Style TargetType="Label">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HENKATEN_STATUS}" Value="NOT MANAGED" TargetType="Label">
+                                                <Setter Property="TextColor" Value="Red"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding HENKATEN_STATUS}" Value="FULLY MANAGED" TargetType="Label">
+                                                <Setter Property="TextColor" Value="Green"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding HENKATEN_STATUS}" Value="PENDING PROCESS" TargetType="Label">
+                                                <Setter Property="TextColor" Value="Green"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Label.Style>
+                            </Label>
+
+                            <!-- Row 1 : Risk Rank -->
+                            <Label Grid.Row="1" Grid.Column="0"
+               Text="Risk Rank"
+               FontAttributes="Bold"
+               FontSize="15"
+               TextColor="Black"
+               HorizontalOptions="Start"
+               Margin="13,5"/>
+                            <Label Grid.Row="1" Grid.Column="1"
+               Text=":"
+               FontSize="15"
+               HorizontalOptions="Center"
+               VerticalOptions="Center"
+               TextColor="Black"/>
+                            <Label Grid.Row="1" Grid.Column="2"
+               Text="{Binding RISK}"
+               FontSize="15"
+               HorizontalOptions="Start"
+               Margin="0,5">
+                                <Label.Style>
+                                    <Style TargetType="Label">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding RISK}" Value="Risk" TargetType="Label">
+                                                <Setter Property="TextColor" Value="Red"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding RISK}" Value="No Risk" TargetType="Label">
+                                                <Setter Property="TextColor" Value="Green"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Label.Style>
+                            </Label>
+                        </Grid>
+                    </Frame>
+
+                    <Frame Margin="4" Padding="0" BackgroundColor="{StaticResource WhiteColor}" VerticalOptions="FillAndExpand" BorderColor="{StaticResource BlackColor}" CornerRadius="10">
+                        <StackLayout>
+                            <Frame Margin="4" Padding="10" BackgroundColor="#FDE3D9" HasShadow="False" BorderColor="LightGray">
+                                <Label Text="PHOTO" FontAttributes="Bold" FontSize="16" HorizontalOptions="Center" TextColor="Black" />
+                            </Frame>
+
+                            <StackLayout HorizontalOptions="Center"
+                                         VerticalOptions="Start">
+
+                                <ContentView IsVisible="{Binding NoImageVisible}">
+                                    <Label Text="No Image Available"
+                                           FontSize="16"
+                                           TextColor="Black"
+                                           HorizontalTextAlignment="Center"
+                                           Margin="0,20"/>
+                                </ContentView>
+
+                                <ContentView IsVisible="False">
+                                    <ContentView.Triggers>
+                                        <DataTrigger TargetType="ContentView"
+                                                     Binding="{Binding NoImageVisible}"
+                                                     Value="False">
+                                            <Setter Property="IsVisible" Value="True" />
+                                        </DataTrigger>
+                                    </ContentView.Triggers>
+
+                                    <Image Source="{Binding PHOTO_PATH}"
+                                           HeightRequest="200"
+                                           Aspect="AspectFit"
+                                           HorizontalOptions="Center"
+                                           Margin="0,10">
+                                        <Image.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding ImageTapped}" />
+                                        </Image.GestureRecognizers>
+                                    </Image>
+                                </ContentView>
+                            </StackLayout>
+
+                        </StackLayout>
+                    </Frame>
+                </StackLayout>
+            </ScrollView>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackLayout Orientation="Horizontal"
+                             Grid.Row="0"
+                             HorizontalOptions="FillAndExpand"
+                             VerticalOptions="EndAndExpand"
+                             Margin="10"
+                             Padding="0">
+
+                    <Button Text="Previous&#x0a;Actions"
+                            FontSize="18"
+                            TextColor="White"
+                            FontAttributes="Bold"
+                            HorizontalOptions="FillAndExpand"
+                            VerticalOptions="End"
+                            Style="{StaticResource BlueButton}"
+                            Command="{Binding PreviousAction}"/>
+
+                    <Button Text="{Binding SelectionCriteria}"
+                            FontSize="18"
+                            TextColor="White"
+                            FontAttributes="Bold"
+                            HorizontalOptions="FillAndExpand"
+                            VerticalOptions="End"
+                            IsEnabled="{Binding IS_ADD_VEHICLE_ENABLED}"
+                            Style="{Binding SubmitStyles}"
+                            Command="{Binding AddVehicle}">
+
+                    </Button>
+
+                    <Button Text="Update&#x0a;Actions"
+                            FontSize="18"
+                            TextColor="White"
+                            FontAttributes="Bold"
+                            HorizontalOptions="FillAndExpand"
+                            VerticalOptions="End"
+                            IsEnabled="{Binding IS_UPDATE_BTN_ENABLED}"
+                            Style="{Binding SubmitStyle}"
+                            Command="{Binding UpdateAction}"/>
+
+
+                </StackLayout>
+
+
+
+            </Grid>
+            <StackLayout HorizontalOptions="CenterAndExpand" Margin="10,10">
+                <Frame BackgroundColor="LightGray"
+           CornerRadius="30"
+           Padding="10"
+           HasShadow="True"
+           VerticalOptions="Center"
+           IsVisible="{Binding IS_UPDATE_BTN_ENABLED}"
+           BorderColor="gray"
+           HorizontalOptions="Center"
+           WidthRequest="400">
+
+                    <Frame.GestureRecognizers>
+                        <SwipeGestureRecognizer Direction="Right"
+                                    Swiped="OnSwipeRight" 
+                                                />
+                    </Frame.GestureRecognizers>
+
+                    <StackLayout Orientation="Horizontal"
+                     HorizontalOptions="FillAndExpand"
+                     VerticalOptions="Center"
+                                 BackgroundColor="LightGray">
+                        <Image x:Name="SwipeIcon"
+HeightRequest="40"
+WidthRequest="60"
+Source="swipe.png"
+HorizontalOptions="Start"
+BackgroundColor="Transparent"
+Margin="0"/>
+                        <Label Text="Swipe to close Henkaten"
+                   TextColor="Black"
+                   FontSize="20"
+                   VerticalOptions="Center"
+                   HorizontalOptions="Center"/>
+
+
+                    </StackLayout>
+                </Frame>
+            </StackLayout>
+
+
+
+
+        </StackLayout>
+    </ContentPage.Content>
+</ContentPage>

@@ -1,0 +1,58 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<popupPage:PopupPage xmlns:popupPage="clr-namespace:Rg.Plugins.Popup.Pages;assembly=Rg.Plugins.Popup" 
+                      xmlns="http://xamarin.com/schemas/2014/forms"
+                      xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                     x:Class="VDEM.Mobile.Views.Popup.HenkatenConfirmationPopup">
+    <Frame BackgroundColor="White"
+     HasShadow="False"
+     VerticalOptions="CenterAndExpand"
+     HorizontalOptions="CenterAndExpand"
+     CornerRadius="10"
+     Margin="10"  >
+
+        <StackLayout>
+            <Label Text="Henkathen not" TextColor="Red" FontAttributes="Bold" HorizontalOptions="Center" VerticalOptions="Center" FontSize="30"/>
+            <Label Text="declared for certain" TextColor="Red" FontAttributes="Bold" HorizontalOptions="CenterAndExpand" VerticalOptions="Center" FontSize="30"/>
+            <Label Text="processes" TextColor="Red" FontAttributes="Bold" HorizontalOptions="Center" VerticalOptions="Center" FontSize="30"/>
+
+
+            <Label Text="Would you like to declare"
+                   FontAttributes="Bold"
+                   FontSize="28"
+                   HorizontalOptions="StartAndExpand"
+                   VerticalOptions="Center"
+                   TextColor="Black"
+                   Margin="0,10,0,0"/>
+            <Label Text="Henkathen now?"
+                   FontAttributes="Bold"
+                   FontSize="30"
+                   HorizontalOptions="CenterAndExpand"
+                   VerticalOptions="Center"
+                   TextColor="Black"
+                   Margin="0,0,0,10"/>
+
+
+
+            <StackLayout Orientation="Vertical" HorizontalOptions="FillAndExpand">
+                <Button Text="Yes"
+                        TextColor="Black"
+                        FontAttributes="Bold"
+                        FontSize="30"
+                        BorderColor="#3B6EC8"
+                        BorderWidth="1"
+                        CornerRadius="10"
+                        BackgroundColor="#9AACDA"
+                        Margin="10"/>
+                <Button Text="No"
+                        TextColor="Black"
+                        FontAttributes="Bold"
+                        FontSize="30"
+                        CornerRadius="10"
+                        BorderWidth="1"
+                        BorderColor="#3B6EC8"
+                        BackgroundColor="#9AACDA"
+                        Margin="10" />
+            </StackLayout>
+        </StackLayout>
+    </Frame>
+</popupPage:PopupPage>

@@ -1,0 +1,232 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="VDEM.Mobile.Views.HenkatenVehicleDetailsPage"
+             NavigationPage.HasNavigationBar="True"
+             NavigationPage.HasBackButton="False"
+             BackgroundColor="White">
+
+    <NavigationPage.TitleView>
+        <Label Text="{Binding PageTitle}"
+               FontSize="17"
+               FontAttributes="Bold"
+               HorizontalOptions="StartAndExpand"
+               VerticalOptions="Center"
+               TextColor="White" />
+    </NavigationPage.TitleView>
+
+    <ContentPage.Content>
+        <Grid RowDefinitions="*,Auto"
+          BackgroundColor="{StaticResource WhiteColor}"
+          Padding="0"
+          Margin="0">
+
+            <!-- Scrollable Content -->
+            <ScrollView Grid.Row="0"
+                    VerticalOptions="FillAndExpand">
+                <StackLayout Spacing="10"
+                         Padding="10"
+                         VerticalOptions="FillAndExpand">
+
+                    <!-- Henkaten Reg No -->
+                    <StackLayout Orientation="Horizontal"
+                             Margin="0,10,0,0">
+                        <Label Text="Henkaten Reg. No"
+                           FontAttributes="Bold"
+                           FontSize="16"
+                           TextColor="Black"
+                           VerticalOptions="Center" />
+                        <Label Text=" : "
+                           FontSize="16"
+                           FontAttributes="Bold"
+                           TextColor="Black"
+                           VerticalOptions="Center"
+                           HorizontalOptions="Center" />
+                        <Label Text="{Binding RegNo}"
+                           FontSize="16"
+                           TextColor="Black"
+                           VerticalOptions="Center"
+                           HorizontalOptions="StartAndExpand" />
+                    </StackLayout>
+
+                    <!-- CollectionView for dynamic items -->
+                    <CollectionView ItemsSource="{Binding HenkatenVehicleList}"
+                                Margin="0,10"
+                                BackgroundColor="Transparent"
+                                IsVisible="{Binding IsHenkatenVehicleDetailsVisible}">
+                        <CollectionView.ItemsLayout>
+                            <LinearItemsLayout Orientation="Vertical"
+                           ItemSpacing="15" />
+                           
+                        </CollectionView.ItemsLayout>
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Frame BackgroundColor="#F2F2F2"
+                                   Margin="6"
+                                   Padding="0"
+                                   CornerRadius="10"
+                                   HasShadow="True">
+                                    <Grid ColumnDefinitions="Auto, Auto, *"
+                                      RowSpacing="0.5"
+                                      ColumnSpacing="10">
+
+                                        <!-- Serial Number -->
+                                        <Label Text="{Binding SerialNo, StringFormat='{0})'}"
+                                           FontAttributes="Bold"
+                                           FontSize="15"
+                                           TextColor="Black"
+                                           Grid.ColumnSpan="3"
+                                           HorizontalOptions="Start" />
+
+                                        <!-- VIN -->
+                                        <Label Text="VIN"
+                                           FontAttributes="Bold"
+                                           FontSize="15"
+                                           TextColor="Black"
+                                           Grid.Row="1"
+                                           Grid.Column="0"
+                                           VerticalOptions="Center" />
+                                        <Label Text=":"
+                                           FontAttributes="Bold"
+                                           FontSize="15"
+                                           TextColor="Black"
+                                           Grid.Row="1"
+                                           Grid.Column="1"
+                                           VerticalOptions="Center"
+                                           HorizontalOptions="Center" />
+                                        <Label Text="{Binding VIN}"
+                                           FontSize="15"
+                                           TextColor="Black"
+                                           Grid.Row="1"
+                                           Grid.Column="2"
+                                           VerticalOptions="Center"
+                                           HorizontalOptions="StartAndExpand" />
+
+                                        <!-- Body #/Assy # -->
+                                        <Label Text="Body #/Assy #"
+                                           FontAttributes="Bold"
+                                           FontSize="15"
+                                           TextColor="Black"
+                                           Grid.Row="2"
+                                           Grid.Column="0"
+                                           VerticalOptions="Center" />
+                                        <Label Text=":"
+                                           FontAttributes="Bold"
+                                           FontSize="15"
+                                           TextColor="Black"
+                                           Grid.Row="2"
+                                           Grid.Column="1"
+                                           VerticalOptions="Center"
+                                           HorizontalOptions="Center" />
+                                        <Label Text="{Binding Body_Assy_No}"
+                                           FontSize="15"
+                                           TextColor="Black"
+                                           Grid.Row="2"
+                                           Grid.Column="2"
+                                           VerticalOptions="Center"
+                                           HorizontalOptions="StartAndExpand" />
+
+                                        <!-- Model/Brand -->
+                                        <Label Text="Model/Brand"
+                                           FontAttributes="Bold"
+                                           FontSize="15"
+                                           TextColor="Black"
+                                           Grid.Row="3"
+                                           Grid.Column="0"
+                                           VerticalOptions="Center" />
+                                        <Label Text=":"
+                                           FontAttributes="Bold"
+                                           FontSize="15"
+                                           TextColor="Black"
+                                           Grid.Row="3"
+                                           Grid.Column="1"
+                                           VerticalOptions="Center"
+                                           HorizontalOptions="Center" />
+                                        <Label Text="{Binding Model_Brand}"
+                                           FontSize="15"
+                                           TextColor="Black"
+                                           Grid.Row="3"
+                                           Grid.Column="2"
+                                           VerticalOptions="Center"
+                                           HorizontalOptions="StartAndExpand" />
+
+                                        <!-- Suffix/Color -->
+                                        <Label Text="Suffix/Color"
+                                           FontAttributes="Bold"
+                                           FontSize="15"
+                                           TextColor="Black"
+                                           Grid.Row="4"
+                                           Grid.Column="0"
+                                           VerticalOptions="Center" />
+                                        <Label Text=":"
+                                           FontAttributes="Bold"
+                                           FontSize="15"
+                                           TextColor="Black"
+                                           Grid.Row="4"
+                                           Grid.Column="1"
+                                           VerticalOptions="Center"
+                                           HorizontalOptions="Center" />
+                                        <Label Text="{Binding Suffix_Color}"
+                                           FontSize="15"
+                                           TextColor="Black"
+                                           Grid.Row="4"
+                                           Grid.Column="2"
+                                           VerticalOptions="Center"
+                                           HorizontalOptions="StartAndExpand" />
+
+                                        <!-- Created Date & Time -->
+                                        <Label Text="Created Date &amp; Time"
+                                           FontAttributes="Bold"
+                                           FontSize="15"
+                                           TextColor="Black"
+                                           Grid.Row="5"
+                                           Grid.Column="0"
+                                           VerticalOptions="Center" />
+                                        <Label Text=":"
+                                           FontAttributes="Bold"
+                                           FontSize="15"
+                                           TextColor="Black"
+                                           Grid.Row="5"
+                                           Grid.Column="1"
+                                           VerticalOptions="Center"
+                                           HorizontalOptions="Center" />
+                                        <Label Text="{Binding CreatedDate}"
+                                           FontSize="15"
+                                           TextColor="Black"
+                                           Grid.Row="5"
+                                           Grid.Column="2"
+                                           VerticalOptions="Center"
+                                           HorizontalOptions="StartAndExpand" />
+                                    </Grid>
+                                </Frame>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+
+                    <!-- Error Message -->
+                    <Label Text="No Henkaten vehicle details available."
+                       IsVisible="{Binding IsHenkatenErrorMsgVisible}"
+                       VerticalOptions="CenterAndExpand"
+                       HorizontalOptions="Center"
+                       FontSize="18"
+                       TextColor="Gray" />
+                </StackLayout>
+            </ScrollView>
+
+            <!-- Fixed Close Button at bottom -->
+            <Grid Grid.Row="1"
+              Padding="0,5,0,10"
+              BackgroundColor="White">
+                <Button Text="Close"
+                    FontSize="20"
+                    TextColor="White"
+                    FontAttributes="Bold"
+                    WidthRequest="150"
+                    HorizontalOptions="Center"
+                    Style="{StaticResource BlueButton}"
+                    Command="{Binding CancelCommand}" />
+            </Grid>
+
+        </Grid>
+    </ContentPage.Content>
+</ContentPage>

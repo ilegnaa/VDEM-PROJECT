@@ -1,0 +1,77 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<!--<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="VDEM.Mobile.Views.Popup.AddDefectDescription">-->
+<popupPage:PopupPage xmlns="http://xamarin.com/schemas/2014/forms"
+                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                     xmlns:popupPage="clr-namespace:Rg.Plugins.Popup.Pages;assembly=Rg.Plugins.Popup"
+                     x:Class="VDEM.Mobile.Views.Popup.AddDefectDescription"
+                     xmlns:helpers="clr-namespace:VDEM.Mobile.Helpers">
+    <ContentPage.Content>
+        <StackLayout BackgroundColor="White"
+                     Padding="10"
+                     HeightRequest="300"
+                     VerticalOptions="CenterAndExpand"
+                     HorizontalOptions="FillAndExpand">
+            <Frame CornerRadius="10"
+                   Padding="0"
+                   HorizontalOptions="End">
+                <StackLayout Orientation="Horizontal"
+                             HorizontalOptions="FillAndExpand"
+                             BackgroundColor="black"
+                             Margin="0"
+                             Padding="8">
+
+                    <Label Text="Close"
+                           FontSize="15"
+                           TextColor="White" />
+                    <!--<ImageButton Source="CancelIcon.png" />-->
+                    <StackLayout.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="Cancel_Clicked" />
+                    </StackLayout.GestureRecognizers>
+                </StackLayout>
+            </Frame>
+
+
+
+            <Label Margin="5,0" x:Name="DescriptionText"
+                  
+                   TextColor="{StaticResource BlackColor}"
+                   HorizontalOptions="Start" />
+            <Frame CornerRadius="0"
+                   HasShadow="False"
+                   Padding="5"
+                   IsClippedToBounds="True"
+                   HorizontalOptions="FillAndExpand"
+                   Margin="10,5,10,10"
+                   BorderColor="{OnPlatform Android='Gray', UWP='Transparent'}">
+
+                <Editor x:Name="editorField"
+                        Margin="0,0,0,-15"
+                        HeightRequest="150"
+                        VerticalOptions="FillAndExpand"
+                        HorizontalOptions="FillAndExpand"
+                        Text=""
+                        MaxLength="250" >
+                    <Editor.Behaviors>
+                        <helpers:EditorBehavior />
+                    </Editor.Behaviors>
+                </Editor>
+
+            </Frame>
+            <StackLayout Orientation="Horizontal">
+                <Button Style="{StaticResource RedButton}"
+                        Text="Reset"
+                        Clicked="Reset_Clicked"
+                        HorizontalOptions="FillAndExpand" />
+                <Button Style="{StaticResource BlueButton}"
+                        Text="Confirm"
+                        Clicked="Confirm_Clicked"
+                        HorizontalOptions="FillAndExpand" />
+            </StackLayout>
+
+        </StackLayout>
+
+    </ContentPage.Content>
+</popupPage:PopupPage>
+<!--</ContentPage>-->

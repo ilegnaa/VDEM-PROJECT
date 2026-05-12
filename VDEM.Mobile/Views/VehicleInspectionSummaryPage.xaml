@@ -1,0 +1,227 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ViewModels="clr-namespace:VDEM.Mobile.ViewModels"
+             x:Class="VDEM.Mobile.Views.VehicleInspectionSummaryPage"
+             xmlns:resource="clr-namespace:VDEM.Mobile.Resources.AppResources"
+             xmlns:xct="http://xamarin.com/schemas/2020/toolkit"
+             x:DataType="ViewModels:VehicleInspectionSummaryViewModel"
+             NavigationPage.HasNavigationBar="True"
+             NavigationPage.HasBackButton="False"
+            >
+    <NavigationPage.TitleView>
+        <Label   Text="{Binding ProcessCode}"
+ FontSize="17" 
+ LineBreakMode="TailTruncation"
+ VerticalOptions="FillAndExpand"
+MaxLines="3"
+FontAttributes="Bold"
+HorizontalOptions="StartAndExpand"
+TextColor="White" />
+    </NavigationPage.TitleView>
+
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Order="Primary"
+                     Command="{Binding VehicleInfoCommand}"
+                     IconImageSource="vehInfoIcon.png" />
+      <ToolbarItem Order="Primary"
+                     Command="{Binding CancelCommand}"
+                     IconImageSource="CancelIcon.png" />
+    </ContentPage.ToolbarItems>
+
+    <ContentPage.Content>
+
+        <AbsoluteLayout>
+            <StackLayout VerticalOptions="FillAndExpand"
+                         Padding="5"
+                         Spacing="0" AbsoluteLayout.LayoutFlags="All" AbsoluteLayout.LayoutBounds="0,0,1,1">
+
+                <!--Date Shift User data-->
+                <StackLayout Orientation="Horizontal"
+                             Margin="10,0">
+                    <Label Text="{Binding Date,StringFormat='{0:dd MMM yyyy}'}"
+                           Style="{StaticResource BlackSmallBold}"
+                           HorizontalOptions="StartAndExpand" />
+                    <Label Text="{Binding ShiftName}"
+                           Style="{StaticResource BlackSmallBold}"
+                           HorizontalOptions="CenterAndExpand" />
+                    <Label Text="{Binding UserID}"
+                           Style="{StaticResource BlackSmallBold}"
+                           HorizontalOptions="EndAndExpand" />
+                </StackLayout>
+                <BoxView Style="{StaticResource GrayLine}" />
+
+                <!--Vehicle Inspection Summary heading-->
+                <Frame Style="{StaticResource BlueHeadFrame}">
+                    <Label Text="Vehicle Inspection Summary"
+                           HorizontalOptions="CenterAndExpand"
+                           VerticalOptions="Center"
+                           HorizontalTextAlignment="Center"
+                           Style="{StaticResource WhiteLargeBold}" />
+
+                </Frame>
+                <!--Previous Vehicle-->
+                <StackLayout IsVisible="{Binding IsPreviousVisible,Mode=TwoWay}"
+                             Orientation="Horizontal"
+                             HorizontalOptions="Start"
+                             Margin="10,5,0,5">
+                    <Grid>
+
+                        <Label Text="Previous Vehicle:"
+                               Style="{StaticResource BlackMediumBold}"
+                               Margin="0"
+                               HorizontalOptions="Fill" />
+                        <BoxView HeightRequest="2"
+                                 Margin="0,20,0,0"
+                                 HorizontalOptions="Fill"
+                                 Color="Red"
+                                 VerticalOptions="End"
+                                  />
+
+                    </Grid>
+
+
+                    <Label Text="{Binding PreviousVehicle}"
+                           Style="{StaticResource RedMediumBold}"
+                           HorizontalOptions="Start"
+                           Margin="0,0" />
+
+
+                </StackLayout>
+                <StackLayout HorizontalOptions="FillAndExpand"
+                             VerticalOptions="StartAndExpand"
+                             Padding="10,0,15,0">
+
+                    <StackLayout Orientation="Horizontal"
+                                 HorizontalOptions="FillAndExpand"
+                                 VerticalOptions="FillAndExpand"
+                                 Margin="0,10,0,0">
+                        <Label Text="Total Vehicles Inspected"
+                               Style="{StaticResource BlackTitleBold}" 
+                               HorizontalOptions="Start" FontSize="20"
+                               TextColor="{StaticResource TextBlueColor}" />
+                        <Label Text="(No's)"
+                               Style="{StaticResource BlackSmall}"
+                               HorizontalOptions="StartAndExpand" />
+                        <Label Text="{Binding TotalVehicleInspected}"
+                               Style="{StaticResource RedTitleBold}"
+                               HorizontalOptions="End" FontSize="22"/>
+                    </StackLayout>
+                    <StackLayout Orientation="Horizontal"
+                                 HorizontalOptions="FillAndExpand">
+                        <Label Text="&#x2022; Fresh Vehicles"
+                               Style="{StaticResource BlackMedium}"
+                               Margin="20,0,0,0"
+                               HorizontalOptions="StartAndExpand" />
+                        <Label Text="{Binding FreshVehicles}"
+                               Style="{StaticResource BlackMedium}"
+                               HorizontalOptions="End" />
+                    </StackLayout>
+                    <StackLayout Orientation="Horizontal"
+                                 HorizontalOptions="FillAndExpand">
+                        <Label Text="&#x2022; Re-Inspected Vehicles"
+                               Style="{StaticResource BlackMedium}"
+                               Margin="20,0,0,0"
+                               HorizontalOptions="StartAndExpand" />
+                        <Label Text="{Binding ReInspectionVehicles}"
+                               Style="{StaticResource BlackMedium}"
+                               HorizontalOptions="End" />
+                    </StackLayout>
+                    <StackLayout Orientation="Horizontal"
+                                 HorizontalOptions="FillAndExpand">
+                        <Label Text="&#x2022; Pending Vehicles[Check Miss]"
+                               Style="{StaticResource BlackMedium}"
+                               Margin="20,0,0,0"
+                               HorizontalOptions="StartAndExpand" />
+
+
+                        <Label Text="{Binding PendingVehicles}"
+                               Style="{StaticResource BlackMedium}" />
+                    </StackLayout>
+
+
+                    <StackLayout Orientation="Horizontal"
+                                 HorizontalOptions="FillAndExpand"
+                                 VerticalOptions="FillAndExpand"
+                                 Margin="0,10,0,0">
+                        <Label Text="Total Issues Registered" 
+                               Style="{StaticResource BlackTitleBold}"
+                               TextColor="{StaticResource TextBlueColor}"
+                               HorizontalOptions="Start" FontSize="20"/>
+                        <Label Text="(No's)"
+                               Style="{StaticResource BlackSmall}"
+                               HorizontalOptions="StartAndExpand" />
+                        <Label Text="{Binding TotalDefectsIdentified}"
+                               Style="{StaticResource RedTitleBold}"
+                               HorizontalOptions="End" FontSize="22"/>
+                    </StackLayout>
+                    <StackLayout Orientation="Horizontal"
+                                 HorizontalOptions="FillAndExpand">
+                        <Label Text="&#x2022; Check Item Defects"
+                               Style="{StaticResource BlackMedium}"
+                               Margin="20,0,0,0"
+                               HorizontalOptions="StartAndExpand" />
+                        <Label Text="{Binding ItemsChecked}"
+                               Style="{StaticResource BlackMedium}"
+                               HorizontalOptions="End" />
+                    </StackLayout>
+                    <StackLayout Orientation="Horizontal"
+                                 HorizontalOptions="FillAndExpand">
+                        <Label Text="&#x2022; Spec Item Defects"
+                               Style="{StaticResource BlackMedium}"
+                               Margin="20,0,0,0"
+                               HorizontalOptions="StartAndExpand" />
+                        <Label Text="{Binding SpecItems}"
+                               Style="{StaticResource BlackMedium}"
+                               HorizontalOptions="End" />
+                    </StackLayout>
+
+                    <StackLayout Orientation="Horizontal"
+                                 HorizontalOptions="FillAndExpand">
+                        <Label Text="&#x2022; Add a Defect"
+                               Style="{StaticResource BlackMedium}"
+                               Margin="20,0,0,0"
+                               HorizontalOptions="StartAndExpand" />
+                        <Label Text="{Binding DefectAdded}"
+                               Style="{StaticResource BlackMedium}"
+                               HorizontalOptions="End" />
+                    </StackLayout>
+                    <StackLayout Orientation="Horizontal"
+                                 HorizontalOptions="FillAndExpand">
+                        <Label Text="&#x2022; Add a Declaration"
+                               Style="{StaticResource BlackMedium}"
+                               Margin="20,0,0,0"
+                               HorizontalOptions="StartAndExpand" />
+                        <Label Text="{Binding DeclarationAdded}"
+                               Style="{StaticResource BlackMedium}"
+                               HorizontalOptions="End" />
+                    </StackLayout>
+
+                </StackLayout>
+                <StackLayout Orientation="Horizontal"
+                             Padding="0"
+                             VerticalOptions="End"
+                             HorizontalOptions="FillAndExpand"
+                             Margin="0">
+
+                    <Button Text="{x:Static resource:StringResource.AddDefectText}"
+                            HorizontalOptions="FillAndExpand"
+                            VerticalOptions="End"
+                            Margin="0,0,0,10"
+                            Style="{StaticResource AddDefectButton}"
+                            Command="{Binding AddDefectCommand}" />
+
+                    <Button Text="Start Inspection"
+                            HorizontalOptions="FillAndExpand"
+                            VerticalOptions="End"
+                            Margin="0,0,0,10"
+                            Style="{StaticResource BlueButton}"
+                            Command="{Binding StartInspectionCommand}" />
+
+                </StackLayout>
+            </StackLayout>
+        </AbsoluteLayout>
+
+    </ContentPage.Content>
+</ContentPage>

@@ -1,0 +1,127 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:viewmodels="clr-namespace:VDEM.Mobile.ViewModels"
+             x:Class="VDEM.Mobile.Views.ProcessListPage"
+             xmlns:resource="clr-namespace:VDEM.Mobile.Resources.AppResources"
+             xmlns:xct="http://xamarin.com/schemas/2020/toolkit"
+             xmlns:customrenderers="clr-namespace:VDEM.Mobile.CustomRenderers"
+             NavigationPage.HasNavigationBar="True"
+             NavigationPage.HasBackButton="False"
+             Title="Process List">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Order="Primary"
+                     Command="{Binding CancelCommand}"
+                     IconImageSource="CancelIcon.png" />
+    </ContentPage.ToolbarItems>
+
+    <StackLayout VerticalOptions="FillAndExpand"
+                 BackgroundColor="{StaticResource WhiteColor}"
+                 Padding="5"
+                 Spacing="0"
+                 AbsoluteLayout.LayoutFlags="All"
+                 AbsoluteLayout.LayoutBounds="0,0,1,1">
+
+        <!-- Date Shift User data -->
+        <StackLayout Orientation="Horizontal"
+                     Margin="10,0">
+            <Label Text="{Binding Date, StringFormat='{0:dd MMM yyyy}'}"
+                   Style="{StaticResource BlackSmallBold}"
+                   HorizontalOptions="StartAndExpand" />
+            <Label Text="{Binding ShiftName}"
+                   Style="{StaticResource BlackSmallBold}"
+                   HorizontalOptions="CenterAndExpand" />
+            <Label Text="{Binding UserID}"
+                   Style="{StaticResource BlackSmallBold}"
+                   HorizontalOptions="EndAndExpand" />
+        </StackLayout>
+
+        <BoxView Style="{StaticResource GrayLine}" />
+
+        <StackLayout Orientation="Horizontal" Margin="10">
+            <!-- Select All checkbox -->
+            <CheckBox IsChecked="{Binding IsSelectAllChecked, Mode=TwoWay}" CheckedChanged="CheckBox_CheckedChanged"
+                      VerticalOptions="Center"
+                      HorizontalOptions="Start"
+                      Margin="5,10"
+                      Color="#e74c3c"/>
+            <Label Text="Select All"
+                    FontSize="23"  
+                   VerticalOptions="Center"
+                   HorizontalOptions="Start"
+                   TextColor="{StaticResource BlackColor}"/>
+        </StackLayout>
+
+        <!-- CollectionView for displaying process items -->
+        <CollectionView x:Name="InspectionProcessList" ItemsSource="{Binding Lists}" Margin="15,10" VerticalOptions="FillAndExpand">
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+                    <Grid RowSpacing="10">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- CheckBox for individual selection -->
+                        <CheckBox Grid.Row="0" Grid.Column="0" 
+                                  IsChecked="{Binding IsSelected, Mode=TwoWay}"  
+                                  CheckedChanged="ProcessCheckBox_CheckedChanged"
+                                  VerticalOptions="Center" 
+                                  HorizontalOptions="Start"
+                                   Color="#e74c3c"/>
+
+                        <!-- Frame for Vehicle Details -->
+                        <Frame Grid.Row="0" Grid.Column="1"
+                               BorderColor="{Binding BordercolorCode}"
+                               BackgroundColor="{Binding ColorCode}"
+                               CornerRadius="10"
+                               HasShadow="True">
+                            <Frame.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnFrameTapped" />
+                            </Frame.GestureRecognizers>
+
+                            <StackLayout>
+                                <Label Text="{Binding Process}"
+                                       FontSize="18"
+                                       TextColor="{Binding BordercolorCode}"
+                                       VerticalOptions="CenterAndExpand"
+                                       HorizontalOptions="StartAndExpand" />
+                            </StackLayout>
+                        </Frame>
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <StackLayout Orientation="Horizontal"
+                     
+                     VerticalOptions="End"
+                     HeightRequest="60"
+                     Margin="0"
+                     Padding="0">
+            <Button Text="Add Henkathen"
+                    CornerRadius="10"
+                    FontSize="20"
+                    FontAttributes="Bold"
+                    VerticalOptions="End"
+                    HorizontalOptions="FillAndExpand"
+                    Margin="0,2,0,10"
+                    IsVisible="{Binding IsAddHenkatenVisible}"
+                    Style="{StaticResource AddDefectButton}" 
+                    Command="{Binding AddHenkatenCommand}" />
+            <Button Text="Declare No Change"
+                    CornerRadius="10"
+                    FontSize="20"
+                    FontAttributes="Bold"
+                    HorizontalOptions="CenterAndExpand"
+                    Margin="0,2,0,10"
+                    Style="{StaticResource BlueButton}"
+                    Command="{Binding DeclareNoChangeCommand}" />
+        </StackLayout>
+    </StackLayout>
+</ContentPage>

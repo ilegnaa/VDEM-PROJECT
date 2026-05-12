@@ -1,0 +1,53 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<popup:PopupPage xmlns="http://xamarin.com/schemas/2014/forms"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                 xmlns:popup="clr-namespace:Rg.Plugins.Popup.Pages;assembly=Rg.Plugins.Popup"
+                 x:Class="VDEM.Mobile.Views.Popup.VehicleMovedAlertPopup"
+                 BackgroundColor="#80000000">
+
+    <StackLayout VerticalOptions="Center" HorizontalOptions="Center" Padding="20">
+
+        <Frame CornerRadius="12"
+               HasShadow="True"
+               Padding="20"
+               WidthRequest="300"
+               BackgroundColor="White"
+               BorderColor="#CCCCCC">
+
+            <StackLayout Spacing="20">
+
+                <Label Text="The selected vehicle has moved beyond the current process."
+                       TextColor="Red"
+                       FontAttributes="Bold"
+                       FontSize="Medium"
+                       HorizontalTextAlignment="Center" />
+
+                <Label Text="As per Changepoint Declared,&#10;critical quality checks will be&#10;marked as pending inspection&#10;for applicable vehicles"
+                       TextColor="Black"
+                       FontSize="Small"
+                       HorizontalTextAlignment="Center" />
+
+                <StackLayout Spacing="10">
+
+                    <Button Text="Yes"
+                            BackgroundColor="#D3D3D3"
+                            TextColor="Black"
+                            BorderColor="Black"
+                            BorderWidth="1"
+                            CornerRadius="6"
+                            Clicked="OnClickOfYes"/>
+
+                    <Button Text="No"
+                            BackgroundColor="#D3D3D3"
+                            TextColor="Black"
+                            BorderColor="Black"
+                            BorderWidth="1"
+                            CornerRadius="6"
+                            Clicked="OnClickOfNo"/>
+
+                </StackLayout>
+
+            </StackLayout>
+        </Frame>
+    </StackLayout>
+</popup:PopupPage>

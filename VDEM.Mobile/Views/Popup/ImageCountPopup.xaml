@@ -1,0 +1,59 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<popupPage:PopupPage 
+    xmlns="http://xamarin.com/schemas/2014/forms"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:popupPage="clr-namespace:Rg.Plugins.Popup.Pages;assembly=Rg.Plugins.Popup"
+    x:Class="VDEM.Mobile.Views.Popup.ImageCountPopup"
+    BackgroundColor="#80000000">
+
+    <StackLayout VerticalOptions="Center"
+                 HorizontalOptions="Center"
+                 Padding="20">
+
+        <Frame BackgroundColor="White"
+               CornerRadius="20"
+               HasShadow="True"
+               Padding="20"
+               WidthRequest="320">
+
+            <StackLayout Spacing="15">
+
+                <Label Text="Folder Image Count"
+                       FontSize="20"
+                       FontAttributes="Bold"
+                       HorizontalOptions="Center" 
+                       TextColor="Black"/>
+
+                <!-- List of Folders -->
+                <CollectionView ItemsSource="{Binding FolderList}"
+                                HeightRequest="300">
+
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Padding="10"
+                                  ColumnDefinitions="*,Auto">
+
+                                <Label Text="{Binding FolderName}"
+                                       FontSize="16"
+                                       VerticalOptions="Center" />
+
+                                <Label Text="{Binding ImageCount}"
+                                       FontSize="16"
+                                       VerticalOptions="Center"
+                                       Grid.Column="1" />
+                            </Grid>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+
+                <Button Text="Close"
+                        BackgroundColor="#007AFF"
+                        TextColor="White"
+                        CornerRadius="10"
+                        Clicked="ClosePopup_Clicked"/>
+            </StackLayout>
+        </Frame>
+    </StackLayout>
+</popupPage:PopupPage>
+
+ 

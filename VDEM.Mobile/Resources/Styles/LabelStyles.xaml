@@ -1,0 +1,611 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ResourceDictionary xmlns="http://xamarin.com/schemas/2014/forms" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" x:Class="VDEM.Mobile.Resources.Styles.LabelStyles">
+    <ResourceDictionary Source="/Resources/Styles/Colors.xaml" />
+
+
+    <Style x:Key="BlueSmallBold" TargetType="Label">
+
+        <Setter Property="FontSize"
+                Value="Small" />
+        <Setter Property="TextColor"
+                Value="{StaticResource TextBlueColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+        <Setter Property="HorizontalTextAlignment"
+                Value="Center" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+    </Style>
+
+    
+    <Style x:Key="BlueMedium"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="18" />
+        <Setter Property="TextColor"
+                Value="{StaticResource TextBlueColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+        <Setter Property="HorizontalTextAlignment"
+                Value="Center" />
+        <Setter Property="FontAttributes"
+                Value="None" />
+    </Style>
+    <Style x:Key="BlueMediumBold"
+           TargetType="Label">
+
+        <Setter Property="FontSize"
+                Value="18" />
+        <Setter Property="TextColor"
+                Value="{StaticResource TextBlueColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+        <Setter Property="HorizontalTextAlignment"
+                Value="Center" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+    </Style>
+
+    
+    
+    
+    <Style x:Key="RedSmallBold"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="Small" />
+        <Setter Property="TextColor"
+                Value="{StaticResource RedColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+    </Style>
+    
+    <Style x:Key="RedMedium"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="18" />
+        <Setter Property="TextColor"
+                Value="{StaticResource RedColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+    </Style>
+    <Style x:Key="RedMediumBold"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="18" />
+        <Setter Property="TextColor"
+                Value="{StaticResource RedColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+    </Style>
+
+    
+    <Style x:Key="RedLarge"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="22" />
+        <Setter Property="TextColor"
+                Value="{StaticResource RedColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+    </Style>
+    <Style x:Key="RedLargeBold"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="22" />
+        <Setter Property="TextColor"
+                Value="{StaticResource RedColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+    </Style>
+
+    <Style x:Key="RedTitleBold"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="25" />
+        <Setter Property="TextColor"
+                Value="{StaticResource RedColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+    </Style>
+    <Style x:Key="RedTitleBold2"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="30" />
+        <Setter Property="TextColor"
+                Value="{StaticResource RedColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+    </Style>
+    <Style x:Key="RedTitleBold3"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="32" />
+        <Setter Property="TextColor"
+                Value="{StaticResource RedColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+    </Style>
+    
+    
+    
+    
+    <Style x:Key="WhiteMicro"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="Micro" />
+        <Setter Property="TextColor"
+                Value="{StaticResource WhiteColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+    </Style>
+
+    <Style x:Key="WhiteMicroBold"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="Micro" />
+        <Setter Property="TextColor"
+                Value="{StaticResource WhiteColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+    </Style>
+
+    <Style x:Key="WhiteSmall"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="Small" />
+        <Setter Property="TextColor"
+                Value="{StaticResource WhiteColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+    </Style>
+    <Style x:Key="WhiteSmallBold"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="Small" />
+        <Setter Property="TextColor"
+                Value="{StaticResource WhiteColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+    </Style>
+
+    <Style x:Key="WhiteMedium"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="18" />
+        <Setter Property="TextColor"
+                Value="{StaticResource WhiteColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+    </Style>
+    <Style x:Key="WhiteMediumBold"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="18" />
+        <Setter Property="TextColor"
+                Value="{StaticResource WhiteColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+    </Style>
+
+    <Style x:Key="WhiteLarge"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="22" />
+        <Setter Property="TextColor"
+                Value="{StaticResource WhiteColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+    </Style>
+    <Style x:Key="WhiteLargeBold"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="22" />
+        <Setter Property="TextColor"
+                Value="{StaticResource WhiteColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+    </Style>
+
+
+
+    
+    <Style x:Key="BlackMicro"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="Micro" />
+        <Setter Property="TextColor"
+                Value="{StaticResource BlackColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+    </Style>
+    <Style x:Key="BlackMicroBold"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="Micro" />
+        <Setter Property="TextColor"
+                Value="{StaticResource BlackColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+    </Style>
+
+    <Style x:Key="BlackSmall"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="Small" />
+        <Setter Property="TextColor"
+                Value="{StaticResource BlackColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+    </Style>
+    <Style x:Key="BlackSmallBold"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="Small" />
+        <Setter Property="TextColor"
+                Value="{StaticResource BlackColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+    </Style>
+
+    <Style x:Key="BlackMedium"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="18" />
+        <Setter Property="TextColor"
+                Value="{StaticResource BlackColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+    </Style>
+    <Style x:Key="BlackMediumBold"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="18" />
+        <Setter Property="TextColor"
+                Value="{StaticResource BlackColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+
+    </Style>
+
+    <Style x:Key="BlackLarge"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="22" />
+        <Setter Property="TextColor"
+                Value="{StaticResource BlackColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+    </Style>
+    <Style x:Key="BlackLarge1"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="25" />
+        <Setter Property="TextColor"
+                Value="{StaticResource BlackColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+    </Style>
+    <Style x:Key="BlackLargeBold"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="22" />
+        <Setter Property="TextColor"
+                Value="{StaticResource BlackColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+    </Style>
+
+    <Style x:Key="BlackTitleBold"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="22" />
+        <Setter Property="TextColor"
+                Value="{StaticResource BlackColor}" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+    </Style>
+
+
+
+
+    <Style x:Key="WhiteLabel16"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="16" />
+        <Setter Property="TextColor"
+                Value="{StaticResource WhiteColor}" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+    </Style>
+    
+    <Style x:Key="Font14_label_WhiteBold"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="14" />
+        <Setter Property="TextColor"
+                Value="{StaticResource WhiteColor}" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+    </Style>
+    
+    <Style x:Key="Font20_label_WhiteBold"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="20" />
+        <Setter Property="TextColor"
+                Value="{StaticResource WhiteColor}" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+    </Style>
+
+    <!--PS-->
+    <Style x:Key="LabelMedStart"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="Medium" />
+        <Setter Property="HorizontalTextAlignment"
+                Value="Start" />
+        <Setter Property="TextColor"
+                Value="{StaticResource TextBlueColor}" />
+        <Setter Property="FontFamily"
+                Value="Poppins" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+    </Style>
+    
+    <Style x:Key="Label16Bold"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="16" />
+        <Setter Property="FontAttributes" Value="Bold"/>
+        <Setter Property="HorizontalTextAlignment"
+                Value="Start" />
+        <Setter Property="TextColor"
+                Value="{StaticResource TextBlueColor}" />
+        <Setter Property="FontFamily"
+                Value="Poppins" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+    </Style>
+
+    <Style x:Key="LabelMedCenter"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="Medium" />
+        <Setter Property="HorizontalTextAlignment"
+                Value="Center" />
+        <Setter Property="TextColor"
+                Value="{StaticResource TextBlueColor}" />
+        <Setter Property="FontFamily"
+                Value="Poppins" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+        <Setter Property="VerticalOptions"
+                Value="Center" />
+    </Style>
+    
+    <Style x:Key="LabelSmlCenter"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="15" />
+        <Setter Property="HorizontalTextAlignment"
+                Value="Center" />
+        <Setter Property="TextColor"
+                Value="{StaticResource TextBlueColor}" />
+        <Setter Property="FontFamily"
+                Value="Poppins" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+    </Style>
+
+    <Style x:Key="BlackBold_20"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="20" />
+        <Setter Property="TextColor"
+                Value="{StaticResource BlackColor}" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+    </Style>
+    
+    <Style x:Key="BlackBold_18"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="18" />
+        <Setter Property="TextColor"
+                Value="{StaticResource BlackColor}" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+    </Style>
+    <Style x:Key="Black_18"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="18" />
+        <Setter Property="TextColor"
+                Value="{StaticResource BlackColor}" />
+    </Style>
+    <Style x:Key="Black_16"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="16" />
+        <Setter Property="TextColor"
+                Value="{StaticResource BlackColor}" />
+    </Style>
+
+    <Style x:Key="BlackBold_22"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="22" />
+        <Setter Property="TextColor"
+                Value="{StaticResource BlackColor}" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+    </Style>
+    <Style x:Key="RedBold_22"
+           TargetType="Label">
+        <Setter Property="FontSize"
+                Value="22" />
+        <Setter Property="TextColor"
+                Value="{StaticResource RedColor}" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+    </Style>
+    <Style x:Key="Label_smed" TargetType="Label">
+        <Setter Property="TextColor"
+                Value="{StaticResource WhiteColor}" />
+        <Setter Property="FontSize"
+                Value="17" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+        <Setter Property="HorizontalTextAlignment"
+                Value="Center" />
+        <Setter Property="VerticalTextAlignment"
+                Value="Center" />
+        <Setter Property="VerticalOptions"
+                Value="FillAndExpand" />
+    </Style>
+    
+    
+    
+    <!-- Button Styles -->
+    <Style x:Key="Button_default"
+           TargetType="Button">
+        <Setter Property="CornerRadius"
+                Value="10" />
+        <Setter Property="BorderColor"
+                Value="{StaticResource TransparentColor}" />
+        <Setter Property="BorderWidth"
+                Value="1.5" />
+        <Setter Property="FontSize"
+                Value="Medium" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+        <Setter Property="TextColor"
+                Value="{StaticResource WhiteColor}" />
+        <Setter Property="Background">
+            <LinearGradientBrush EndPoint="0,1">
+                <GradientStop Color="{StaticResource ThemeBlueStart}"
+                              Offset="0.1" />
+                <GradientStop Color="{StaticResource BottomLightBlue}"
+                              Offset="1.0" />
+            </LinearGradientBrush>
+        </Setter>
+    </Style>
+    
+    <!--<Style x:Key="BlueBgButton"
+           TargetType="Button">
+        <Setter Property="HeightRequest"
+                Value="45" />
+        <Setter Property="CornerRadius"
+                Value="10" />
+        <Setter Property="BorderColor"
+                Value="{StaticResource DimGrayColor}" />
+        <Setter Property="BorderWidth"
+                Value="1" />
+        <Setter Property="FontSize"
+                Value="16" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+        <Setter Property="TextColor"
+                Value="{StaticResource WhiteColor}" />
+        <Setter Property="Background">
+            <LinearGradientBrush EndPoint="0,1">
+                <GradientStop Color="{StaticResource ThemeBlueStart}"
+                              Offset="0.1" />
+                <GradientStop Color="{StaticResource BottomLightBlue}"
+                              Offset="1.0" />
+            </LinearGradientBrush>
+        </Setter>
+    </Style>-->
+    
+    <Style x:Key="GrayBgButton"
+           TargetType="Button">
+        <Setter Property="CornerRadius"
+                Value="10" />
+        <Setter Property="BorderColor"
+                Value="{StaticResource DimGrayColor}" />
+        <Setter Property="BorderWidth"
+                Value="1.5" />
+        <Setter Property="FontSize"
+                Value="16" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+        <Setter Property="TextColor"
+                Value="{StaticResource BlackColor}" />
+        <Setter Property="BackgroundColor"
+                Value="{StaticResource LightGray}" />
+    </Style>
+
+
+    
+        <!--Frames Styles-->
+    <Style x:Key="Frame_default"
+           TargetType="Frame">
+        <!--<Setter Property="HeightRequest" 
+                Value="60"/>-->
+        <Setter Property="WidthRequest"
+                Value="200" />
+        <Setter Property="CornerRadius"
+                Value="30" />
+        <Setter Property="Margin"
+                Value="5" />
+        <Setter Property="Padding"
+                Value="5" />
+        <Setter Property="HasShadow"
+                Value="True" />
+        
+    </Style>
+
+    <Style x:Key="Frame_label"
+           TargetType="Frame">
+        <Setter Property="CornerRadius"
+                Value="22" />
+        <Setter Property="Padding"
+                Value="0" />
+        <Setter Property="Margin"
+                Value="0" />
+        <Setter Property="WidthRequest"
+                Value="130" />
+        <Setter Property="VerticalOptions"
+                Value="FillAndExpand" />
+        <Setter Property="Background">
+            <LinearGradientBrush EndPoint="0,1">
+                <GradientStop Color="{StaticResource ThemeBlueStart}"
+                              Offset="0.1" />
+                <GradientStop Color="{StaticResource BottomLightBlue}"
+                              Offset="1.0" />
+            </LinearGradientBrush>
+        </Setter>
+    </Style>
+    
+</ResourceDictionary>

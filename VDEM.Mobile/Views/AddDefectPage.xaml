@@ -1,0 +1,69 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="VDEM.Mobile.Views.AddDefectPage"
+             xmlns:skiaSharp ="clr-namespace:SkiaSharp.Views.Forms;assembly=SkiaSharp.Views.Forms"
+             xmlns:tt="clr-namespace:TouchTracking.Forms;assembly=TouchTracking.Forms"
+             xmlns:xct ="http://xamarin.com/schemas/2020/toolkit"
+             NavigationPage.HasBackButton="False"
+             Title="Camera">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Order="Primary"
+                     IconImageSource="Home_Icon.png"
+                     Command="{Binding HomeCommand}" />
+    </ContentPage.ToolbarItems>
+    <ContentPage.Content>
+        <AbsoluteLayout AbsoluteLayout.LayoutBounds="0,0,1,1" AbsoluteLayout.LayoutFlags="All">
+            <StackLayout AbsoluteLayout.LayoutBounds="0,0,1,1" AbsoluteLayout.LayoutFlags="All" VerticalOptions="FillAndExpand" Spacing="0">
+                <skiaSharp:SKCanvasView x:Name="canvasView"
+                                     Margin="0"
+                                    HorizontalOptions="FillAndExpand" Touch="canvasView_Touch"
+                                    VerticalOptions="FillAndExpand" EnableTouchEvents="True"
+                                    PaintSurface="SKCanvasView_PaintSurface">
+                </skiaSharp:SKCanvasView>
+                <StackLayout x:Name="camStack"
+                         VerticalOptions="FillAndExpand"
+                         HorizontalOptions="FillAndExpand">
+                    <xct:CameraView x:Name="camView"
+                                CameraOptions="Back"
+                                CaptureMode="Photo"
+                                HorizontalOptions="FillAndExpand"
+                                VerticalOptions="FillAndExpand"
+                                Margin="0" 
+                                MediaCaptured="camView_MediaCaptured">
+                    </xct:CameraView>
+
+                </StackLayout>
+                <StackLayout Orientation="Horizontal"
+                         Padding="0"
+                         VerticalOptions="End"
+                         HorizontalOptions="FillAndExpand"
+                         Margin="0">
+                    <Button x:Name="clickAgainButton"
+                        Text="Click Again"
+                        Clicked="ClickAgainButton_Clicked"
+                        HorizontalOptions="FillAndExpand"
+                        VerticalOptions="End"
+                        Margin="0,0,0,10"
+                        Style="{StaticResource RedButton}" />
+                    <Button x:Name="OkButton"
+                        Text="Ok"
+                        Clicked="Button_Clicked"
+                        HorizontalOptions="FillAndExpand"
+                        VerticalOptions="End"
+                        Margin="0,0,0,10"
+                        Style="{StaticResource BlueButton}" />
+
+                </StackLayout>
+            </StackLayout>
+            <ImageButton x:Name="FlashButton" Source="{Binding FlashButtonIcon}" AbsoluteLayout.LayoutBounds="0,0,1,1" AbsoluteLayout.LayoutFlags="All" 
+                    VerticalOptions="EndAndExpand" Clicked="FlashButton_Clicked" HorizontalOptions="EndAndExpand" Margin="0,0,10,80" HeightRequest="45" WidthRequest="45" CornerRadius="30" Aspect="AspectFit" BackgroundColor="White">
+                <ImageButton.Triggers>
+                    <DataTrigger TargetType="ImageButton" Binding="{Binding Source={x:Reference camStack},Path=IsVisible}" Value="False">
+                        <Setter Property="IsVisible" Value="False"/>
+                    </DataTrigger>
+                </ImageButton.Triggers>
+            </ImageButton>
+        </AbsoluteLayout>
+    </ContentPage.Content>
+</ContentPage>

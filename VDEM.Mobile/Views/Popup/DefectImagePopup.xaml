@@ -1,0 +1,91 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<popupPage:PopupPage 
+    xmlns:popupPage="clr-namespace:Rg.Plugins.Popup.Pages;assembly=Rg.Plugins.Popup" 
+    xmlns="http://xamarin.com/schemas/2014/forms" 
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" 
+    xmlns:local="clr-namespace:VDEM.Mobile.Helpers" 
+    x:Class="VDEM.Mobile.Views.Popup.DefectImagePopup"
+    CloseWhenBackgroundIsClicked="False">
+
+    <ContentPage.Content>
+        <Frame BackgroundColor="White"
+               HasShadow="False"
+               VerticalOptions="CenterAndExpand"
+               HorizontalOptions="CenterAndExpand"
+               Padding="10">
+
+            <StackLayout Spacing="10">
+
+                <!-- Header Grid: Label + Close Button -->
+                <Grid RowSpacing="0" ColumnSpacing="0" VerticalOptions="Start">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <!-- Spacer column to push X further right -->
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Defect Label -->
+                    <Label x:Name="defectLabel"
+                           FontSize="20"
+                           HorizontalTextAlignment="Start"
+                           VerticalOptions="Center"
+                           TextColor="Black"
+                           LineBreakMode="TailTruncation"
+                           MaxLines="3"
+                           Grid.Row="0"
+                           Grid.Column="0" />
+
+                    <!-- Close Button -->
+                    <Button x:Name="closeButton"
+                            Text="X"
+                            FontSize="25"
+                            FontAttributes="Bold"
+                            TextColor="Red"
+                            Clicked="Button_Clicked"
+                            WidthRequest="40"
+                            HeightRequest="40"
+                            Padding="0"
+                            Grid.Row="0"
+                            Grid.Column="1"
+                            HorizontalOptions="End"
+                            VerticalOptions="Start"
+                            BackgroundColor="Transparent"/>
+                    
+                </Grid>
+
+                <!-- Image Frame -->
+                <Frame x:Name="borderFrame"
+                       HeightRequest="500"
+                       WidthRequest="500"
+                       BackgroundColor="Transparent"
+                       HasShadow="False"
+                       BorderColor="Black"
+                       HorizontalOptions="Center"
+                       VerticalOptions="Center">
+                    <Grid>
+                        <!-- Invisible BoxView to ensure frame size -->
+                        <BoxView HeightRequest="500" 
+                                 WidthRequest="500" 
+                                 BackgroundColor="Transparent" />
+
+                        <!-- Zoomable Image -->
+                        <local:PinchToZoomContainer>
+                            <local:PinchToZoomContainer.Content>
+                                <Image x:Name="popup"
+                                       HeightRequest="400"
+                                       WidthRequest="400"
+                                       Aspect="AspectFit"
+                                       VerticalOptions="Center"
+                                       HorizontalOptions="Center" />
+                            </local:PinchToZoomContainer.Content>
+                        </local:PinchToZoomContainer>
+                    </Grid>
+                </Frame>
+
+            </StackLayout>
+        </Frame>
+    </ContentPage.Content>
+</popupPage:PopupPage>

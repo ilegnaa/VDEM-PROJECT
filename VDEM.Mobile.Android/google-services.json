@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "17852538880",
+    "project_id": "vdem-4a920",
+    "storage_bucket": "vdem-4a920.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:17852538880:android:da64dc662e0912bf0eb8e5",
+        "android_client_info": {
+          "package_name": "com.companyname.vdem.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAnDMjpUCIYzU--sGSnBLjT8reCSJ996Hw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

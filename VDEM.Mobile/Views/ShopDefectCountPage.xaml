@@ -1,0 +1,259 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:viewmodels="clr-namespace:VDEM.Mobile.ViewModels"
+             x:Class="VDEM.Mobile.Views.ShopDefectCountPage"
+             xmlns:resource="clr-namespace:VDEM.Mobile.Resources.AppResources"
+              x:Name="shopDefectPage"
+             NavigationPage.HasNavigationBar="True"
+             NavigationPage.HasBackButton="False"
+             >
+    <NavigationPage.TitleView>
+        <Label   Text="{Binding Title}"
+ FontSize="17" 
+ LineBreakMode="TailTruncation"
+ VerticalOptions="FillAndExpand"
+MaxLines="3"
+FontAttributes="Bold"
+HorizontalOptions="StartAndExpand"
+TextColor="White" />
+    </NavigationPage.TitleView>
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Order="Primary"
+                     Command="{Binding CancelCommand}"
+                     IconImageSource="CancelIcon.png" />
+    </ContentPage.ToolbarItems>
+
+    <ContentPage.Content>
+        <AbsoluteLayout>
+            <StackLayout VerticalOptions="FillAndExpand"
+                         Padding="5"
+                         Spacing="0"
+                         BackgroundColor="{StaticResource WhiteColor}"
+                         AbsoluteLayout.LayoutFlags="All"
+                         AbsoluteLayout.LayoutBounds="0,0,1,1">
+
+                <!-- Date Shift User data -->
+                <StackLayout Orientation="Horizontal"
+                             Margin="10,0">
+                    <Label Text="{Binding Date, StringFormat='{0:dd MMM yyyy}'}"
+                           Style="{StaticResource BlackSmallBold}"
+                           HorizontalOptions="StartAndExpand" />
+                    <Label Text="{Binding ShiftName}"
+                           Style="{StaticResource BlackSmallBold}"
+                           HorizontalOptions="CenterAndExpand" />
+                    <Label Text="{Binding UserID}"
+                           Style="{StaticResource BlackSmallBold}"
+                           HorizontalOptions="EndAndExpand" />
+                </StackLayout>
+
+                <BoxView Style="{StaticResource GrayLine}" />
+                <Label Text="(Defects or Declaration)"
+                       Style="{StaticResource RedTitleBold}"
+                       HorizontalTextAlignment="Center">
+                </Label>
+
+
+                <StackLayout Margin="10,10">
+                    <Grid RowSpacing="10" ColumnSpacing="10">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+
+                        </Grid.RowDefinitions>
+
+                        <!-- Buttons Section -->
+                        <Button Grid.Row="1"
+                                Grid.Column="0"
+                                WidthRequest="200"
+                                HeightRequest="70"
+                                BorderWidth="2"
+                                CornerRadius="10"
+                                Text="{Binding DeclaredOnShopText}"
+                                Style="{StaticResource BlueButton}"
+                                FontSize="22"
+                                HorizontalOptions="FillAndExpand"
+                                IsEnabled="{Binding IsDeclaredOnShopEnabled}"
+                                VerticalOptions="CenterAndExpand"
+                                Command="{Binding OnShopClicked}" >
+                            <Button.Triggers>
+                                <DataTrigger TargetType="Button" 
+                                             Binding="{Binding IsDeclaredOnShopEnabled}" 
+                                             Value="True">
+                                    <Setter Property="Style"
+                                            Value="{StaticResource BlueBgButton}" />
+                                </DataTrigger>
+                                <DataTrigger TargetType="Button" 
+                                             Binding="{Binding IsDeclaredOnShopEnabled}"
+                                             Value="False">
+                                    <Setter Property="Style"
+                                            Value="{StaticResource GrayBgButton}" />
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+
+                        <Button Grid.Row="1"
+                                Grid.Column="1"
+                                WidthRequest="200"
+                                HeightRequest="70"
+                                BorderWidth="2"
+                                CornerRadius="10"
+                                Text="{Binding DeclaredByShopText}"
+                                Style="{StaticResource GrayBgButton}"
+                                FontSize="22"
+                                IsEnabled="{Binding IsDeclaredByShopEnabled}"
+                                HorizontalOptions="FillAndExpand"
+                                VerticalOptions="CenterAndExpand"
+                                Command="{Binding ByShopClicked}" >
+                            <Button.Triggers>
+                                <DataTrigger TargetType="Button" 
+                                             Binding="{Binding IsDeclaredByShopEnabled}" 
+                                             Value="True">
+                                    <Setter Property="Style"
+                                            Value="{StaticResource BlueBgButton}" />
+                                </DataTrigger>
+                                <DataTrigger TargetType="Button" 
+                                             Binding="{Binding IsDeclaredByShopEnabled}" 
+                                             Value="False">
+                                    <Setter Property="Style"
+                                            Value="{StaticResource GrayBgButton}" />
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+                    </Grid>
+
+                    <StackLayout>
+                        <Grid VerticalOptions="FillAndExpand"
+                              HeightRequest="60">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="90" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="60" />
+                            </Grid.RowDefinitions>
+
+                            <Label Grid.Column="0"
+       Padding="10"
+       HorizontalOptions="FillAndExpand"
+       HorizontalTextAlignment="Start"
+       VerticalTextAlignment="Center"
+       Style="{StaticResource BlackLargeBold}">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label"
+                     Binding="{Binding IsDeclaredByShopEnabled}"
+                     Value="True">
+                                        <Setter Property="Text" Value="Registered ON" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Label"
+                     Binding="{Binding IsDeclaredOnShopEnabled}"
+                     Value="True">
+                                        <Setter Property="Text" Value="Registered BY" />
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+
+
+
+                            <Label Grid.Column="1"
+                                   Text="Defect Count"
+                                   Style="{StaticResource RedLargeBold}"
+                                   VerticalTextAlignment="Center"
+                                   HorizontalTextAlignment="Center"
+                                   HorizontalOptions="Center"
+                                   />
+                        </Grid>
+                    </StackLayout>
+
+                    <CollectionView x:Name="CheckPendingList"
+                                    ItemsSource="{Binding ShopDefectCountCollection}"
+                                    Margin="10,0">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid VerticalOptions="FillAndExpand">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="90" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="60" />
+                                    </Grid.RowDefinitions>
+
+                                    <Frame Grid.Column="0"
+                                           Grid.Row="0"
+                                           BorderColor="{StaticResource BlackColor}"
+                                           CornerRadius="10"
+                                           Padding="10,5"
+                                           Margin="2"
+                                           BackgroundColor="#94DCF8"
+                                           HorizontalOptions="FillAndExpand">
+                                        <StackLayout Orientation="Horizontal">
+                                            <Label Text="{Binding SHOP_NAME}"
+                                                   HorizontalTextAlignment="Center"
+                                                   Padding="10"
+                                                   VerticalTextAlignment="Center"
+                                                   TextColor="{StaticResource BlackColor}"
+                                                   FontSize="18"
+                                                   HorizontalOptions="FillAndExpand"
+                                                   BackgroundColor="#94DCF8"
+                                                   FontAttributes="Bold" />
+                                            <StackLayout.GestureRecognizers>
+                                                <TapGestureRecognizer Command="{Binding BindingContext.ItemTapped, Source={x:Reference shopDefectPage}}"
+                                                                      CommandParameter="{Binding .}" />
+                                            </StackLayout.GestureRecognizers>
+                                        </StackLayout>
+                                    </Frame>
+                                    <Frame Grid.Column="1"
+                                           Grid.Row="0"
+                                           CornerRadius="10"
+                                           Padding="0"
+                                           Margin="2"
+                                           HasShadow="True"
+                                           BorderColor="Red"
+                                           HorizontalOptions="FillAndExpand"
+                                           >
+                                        <Frame.Triggers>
+                                            <DataTrigger TargetType="Frame" Binding="{Binding DEFECT_COUNT}" Value="0">
+                                                <Setter Property="BorderColor" Value="Green" />
+                                            </DataTrigger>
+                                        </Frame.Triggers>
+                                        <StackLayout Orientation="Horizontal">
+                                            <Label Text="{Binding DEFECT_COUNT}"
+                                               HorizontalTextAlignment="Center"
+                                               VerticalTextAlignment="Center"
+                                               Style="{StaticResource RedLarge}"
+                                               FontSize="20"
+                                               HorizontalOptions="FillAndExpand"
+                                               >
+                                                <Label.Triggers>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding DEFECT_COUNT}" Value="0">
+                                                        <Setter Property="TextColor" Value="Green" />
+                                                    </DataTrigger>
+                                                </Label.Triggers>
+                                            </Label>
+                                            <StackLayout.GestureRecognizers>
+                                                <TapGestureRecognizer Command="{Binding BindingContext.ItemTapped, Source={x:Reference shopDefectPage}}"
+                                                                  CommandParameter="{Binding .}" />
+                                            </StackLayout.GestureRecognizers>
+                                        </StackLayout>
+                                    </Frame>
+                                </Grid>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+
+                    <!-- Cancel Button -->
+                    <Button Text="{x:Static resource:StringResource.CancelText}"
+                            Style="{StaticResource BlueButton}"
+                            Command="{Binding CancelCommand}"
+                            HorizontalOptions="FillAndExpand"
+                            VerticalOptions="End"
+                            Margin="0,0,0,10" />
+                </StackLayout>
+            </StackLayout>
+        </AbsoluteLayout>
+    </ContentPage.Content>
+</ContentPage>

@@ -1,0 +1,436 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:GradientColor="clr-namespace:VDEM.Mobile.CustomRenderers"
+              xmlns:xct="http://xamarin.com/schemas/2020/toolkit"
+             x:Class="VDEM.Mobile.Views.SubAssemblyMarriagePage"
+             x:Name="InspecPage">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Order="Primary"
+             Command="{Binding HomeCommand}"
+             IconImageSource="Home_Icon.png" />
+    </ContentPage.ToolbarItems>
+    <ContentPage.Content>
+        <AbsoluteLayout>
+            <StackLayout VerticalOptions="FillAndExpand"
+                     Spacing="0"
+                     Padding="5"
+                     AbsoluteLayout.LayoutFlags="All"
+                     AbsoluteLayout.LayoutBounds="0,0,1,1">
+
+                <!--Date Shift UserID -->
+                <StackLayout Orientation="Horizontal"
+                         Margin="10,0">
+                    <Label Text="{Binding Date,StringFormat='{0:dd MMM yyyy}'}"
+                       Style="{StaticResource BlackSmallBold}"
+                       HorizontalOptions="StartAndExpand" />
+                    <Label Text="{Binding ShiftName}"
+                       Style="{StaticResource BlackSmallBold}"
+                       HorizontalOptions="CenterAndExpand" />
+                    <Label Text="{Binding UserID}"
+                       Style="{StaticResource BlackSmallBold}"
+                       HorizontalOptions="EndAndExpand" />
+                </StackLayout>
+                <BoxView Style="{StaticResource GrayLine}" />
+
+                <StackLayout Orientation="Horizontal"
+                         HorizontalOptions="StartAndExpand"
+                         Spacing="0">
+                    <Label Text="{Binding VehicleNumber}"
+                       HorizontalOptions="Start"
+                       VerticalOptions="Center"
+                       Padding="10,5,0,5"
+                       Style="{StaticResource BlueMediumBold}" />
+                    <Label Text="{Binding EntryCount}"
+                       VerticalOptions="Center"
+                       HorizontalOptions="Start"
+                       Padding="0,5,5,5"
+                       Margin="0"
+                       Style="{StaticResource RedMediumBold}" />
+                </StackLayout>
+
+                <!-- Inspection Pages-->
+                <Frame VerticalOptions="FillAndExpand" Padding="5"  CornerRadius="5" Margin="0,5,0,0" BorderColor="Black">
+                    <StackLayout Spacing="5">
+                        <Frame  BackgroundColor="AliceBlue" VerticalOptions="Start" Padding="15" >
+                            <Label Text="Sub Assembly Docking" HorizontalTextAlignment="Center"  Style="{StaticResource RedLargeBold}"></Label>
+                        </Frame>
+                        <StackLayout x:Name="InspecStack" 
+VerticalOptions="FillAndExpand">
+                            <!--Spec Page Content-->
+                            <StackLayout x:Name="specStack"
+    VerticalOptions="FillAndExpand">
+
+                                <StackLayout Orientation="Vertical"
+        VerticalOptions="Start"
+        HorizontalOptions="FillAndExpand"
+        Margin="20,0">
+                                    <Label  Margin="0,5,0,0"
+      HorizontalOptions="StartAndExpand"
+      VerticalTextAlignment="Start"
+      FontSize="16"
+      FontAttributes="Bold">
+                                        <Label.FormattedText>
+                                            <FormattedString>
+                                                <Span x:Name="currentSpecNoLabel"
+                 Text="{Binding CurrentSpecNo}"
+                 TextColor="Red" />
+                                                <Span x:Name="currentSpecNameLabel"
+                 Text="{Binding CurrentSpecName}"
+                 TextColor="Black" />
+                                            </FormattedString>
+                                        </Label.FormattedText>
+                                    </Label>
+
+
+                                </StackLayout>
+
+                                <StackLayout x:Name="FrameEngineStack"
+       
+        Margin="10,0"
+        VerticalOptions="FillAndExpand">
+                                    <Frame x:Name="ImageFrame"
+      Padding="0"
+      HorizontalOptions="FillAndExpand"
+      VerticalOptions="FillAndExpand"
+      HeightRequest="70"
+      WidthRequest="70"
+      BackgroundColor="{Binding BindingContext.FrameEngineBackgroundColor, Source={x:Reference InspecPage}, Mode=TwoWay}"
+      IsClippedToBounds="True"
+      CornerRadius="20"
+      BorderColor="{StaticResource TopDarkBlue}">
+                                        <StackLayout VerticalOptions="FillAndExpand" HorizontalOptions="FillAndExpand">
+
+                                            <Image Source="{Binding FrameEngineImage, Mode=TwoWay}"
+              Aspect="AspectFit"
+              Margin="0,2,0,2"
+              VerticalOptions="FillAndExpand"
+              HorizontalOptions="FillAndExpand" />
+                                        </StackLayout>
+                                    </Frame>
+                                    <Frame VerticalOptions="Fill"
+      HorizontalOptions="FillAndExpand"
+      HeightRequest="40"
+      Padding="0,2" IsVisible="{Binding DefDescVisible, Mode=TwoWay}"
+      CornerRadius="10">
+                                        <Label
+              IsVisible="True"
+              VerticalOptions="Center"
+              HorizontalOptions="CenterAndExpand" Padding="0" Margin="5,0" FontSize="13" FontAttributes="Bold" TextColor="Black">
+                                            <Label.FormattedText>
+                                                <FormattedString>
+                                                    <Span
+                 Text="Actual: "
+                 TextColor="Black" FontAttributes="Bold" />
+                                                    <Span
+                 Text="{Binding DefDescription,Mode=TwoWay}"
+                 TextColor="Black" />
+                                                </FormattedString>
+                                            </Label.FormattedText>
+                                        </Label>
+                                    </Frame>
+                                    <Frame VerticalOptions="End"
+      HorizontalOptions="FillAndExpand"
+      BackgroundColor="#FFF9A6"
+      HeightRequest="40"
+      Padding="5"
+      CornerRadius="10">
+                                        <StackLayout Orientation="Horizontal"
+                Padding="0"
+                BackgroundColor="Transparent"
+                HorizontalOptions="FillAndExpand"
+                VerticalOptions="FillAndExpand">
+
+
+                                            <Frame VerticalOptions="StartAndExpand"
+              BackgroundColor="Transparent"
+              BorderColor="{StaticResource BlackColor}"
+              Margin="0"
+              Padding="10,0"
+              HorizontalOptions="FillAndExpand"
+              CornerRadius="50">
+                                                <Grid Margin="0" Padding="0">
+                                                    <GradientColor:BorderlessWithoutFocus x:Name="entryField" Text="{Binding EnteredValue,Mode=TwoWay}"
+                                              Placeholder="{Binding PlaceHolderValue}"
+                                              PlaceholderColor="{StaticResource TextBlueColor}"
+                                              TextColor="{StaticResource BlackColor}"
+                                              FontAttributes="None" FontSize="16"
+                                              HorizontalOptions="FillAndExpand"
+                                              Margin="0" 
+                                               Unfocused="entryField_Unfocused"
+                                              Keyboard="Default" ReturnType="Go"
+                                              WidthRequest="130">
+                                                        <GradientColor:BorderlessWithoutFocus.Behaviors>
+                                                            <xct:EventToCommandBehavior EventName="TextChanged"
+                                                   Command="{Binding BindingContext.SpecGALCTappedCommand, Source={x:Reference InspecPage}}" />
+                                                        </GradientColor:BorderlessWithoutFocus.Behaviors>
+                                                        <!--<GradientColor:BorderlessWithoutFocus.Triggers>
+                       <DataTrigger TargetType="GradientColor:BorderlessWithoutFocus"  
+                                    Binding="{Binding Source={x:Reference entryField2},Path=IsVisible}"
+                                    Value="True">
+                           <Setter Property="IsVisible" Value="False"/>
+                       </DataTrigger>
+                       <DataTrigger TargetType="GradientColor:BorderlessWithoutFocus"  
+                                    Binding="{Binding Source={x:Reference entryField2},Path=IsVisible}"
+                                    Value="False">
+                           <Setter Property="IsVisible" Value="True"/>
+                       </DataTrigger>
+                   </GradientColor:BorderlessWithoutFocus.Triggers>-->
+                                                    </GradientColor:BorderlessWithoutFocus>
+                                                    <!--<GradientColor:BorderlessEntry x:Name="entryField2"
+                                              Placeholder="{Binding PlaceHolderValue}"
+                                              PlaceholderColor="{StaticResource TextBlueColor}"
+                                              TextColor="{StaticResource BlackColor}"
+                                              FontAttributes="None" FontSize="16"
+                                              HorizontalOptions="FillAndExpand"
+                                              Margin="0"
+                                              ReturnType="Next" PropertyChanged="entryField_PropertyChanged"
+                                              Keyboard="Default" Unfocused="entryField2_Unfocused"
+                                              WidthRequest="130">
+                   <GradientColor:BorderlessEntry.Behaviors>
+                       <xct:EventToCommandBehavior EventName="TextChanged"
+                                                   Command="{Binding BindingContext.SpecGALCTappedCommand, Source={x:Reference InspecPage}}" />
+                   </GradientColor:BorderlessEntry.Behaviors>
+                   <GradientColor:BorderlessEntry.Triggers>
+                       <DataTrigger TargetType="GradientColor:BorderlessEntry"  
+                                    Binding="{Binding Source={x:Reference entryField},Path=IsVisible}"
+                                    Value="True">
+                           <Setter Property="IsVisible" Value="False"/>
+                       </DataTrigger>
+                       <DataTrigger TargetType="GradientColor:BorderlessEntry"  
+                                    Binding="{Binding Source={x:Reference entryField},Path=IsVisible}"
+                                    Value="False">
+                           <Setter Property="IsVisible" Value="True"/>
+                       </DataTrigger>
+                   </GradientColor:BorderlessEntry.Triggers>
+               </GradientColor:BorderlessEntry>-->
+
+                                                    <ImageButton x:Name="TickButton" IsVisible="{Binding VinmsOkVisible, Mode=TwoWay}"
+                    Source="Tick_Icon.png" BackgroundColor="Transparent"
+                   HorizontalOptions="End" VerticalOptions="Center"
+                   CornerRadius="30" Command="{Binding BindingContext.SpecGALCOkCommand, Source={x:Reference InspecPage}}"
+                   Padding="5" WidthRequest="30"
+                   Margin="0">
+                                                        <ImageButton.Triggers>
+                                                            <DataTrigger TargetType="ImageButton" Binding="{Binding Source=entryField, Path=Text}" Value="">
+                                                                <Setter Property="IsVisible" Value="False"/>
+                                                            </DataTrigger>
+                                                        </ImageButton.Triggers>
+                                                    </ImageButton>
+
+                                                </Grid>
+                                            </Frame>
+                                            <ImageButton x:Name="ManualEntryField"
+                    Source="Keyboard.jpg" BackgroundColor="Transparent"
+                   HorizontalOptions="CenterAndExpand"
+                   Clicked="Button_Pressed"
+                   CornerRadius="30"
+                   Padding="5" WidthRequest="40"
+                   Margin="0"/>
+                                            <ImageButton Source="qrIcon.png" 
+                    Clicked="ImageButton_Clicked"
+                    BackgroundColor="Transparent"
+                    xct:ShadowEffect.Color="{StaticResource TopDarkBlue}"
+                    BorderColor="{StaticResource TopDarkBlue}"
+                    BorderWidth="1" Margin="0"
+                    CornerRadius="10"
+                    Padding="5">
+                                            </ImageButton>
+
+                                        </StackLayout>
+                                    </Frame>
+
+
+                                </StackLayout>
+
+
+
+
+
+
+                                <StackLayout HorizontalOptions="FillAndExpand"
+        VerticalOptions="End"
+        Margin="0,0,0,0"
+        BackgroundColor="White">
+                                    <StackLayout Orientation="Horizontal" Padding="0" Spacing="0" Margin="0">
+
+                                        <Image Source="left_pointer.png"
+          Aspect="AspectFit" 
+          HeightRequest="25"
+          WidthRequest="25" 
+          VerticalOptions="Center" 
+          HorizontalOptions="Start" 
+          Margin="10,0,0,0" 
+          IsVisible="{Binding IsPreviousIconVisible}"></Image>
+
+                                        <BoxView  x:Name="BoxViewStatus" Margin="0,0,10,0"
+             HeightRequest="10"
+             BackgroundColor="{Binding SliderColor,Mode=TwoWay}"
+             VerticalOptions="Center"
+             HorizontalOptions="FillAndExpand" />
+                                    </StackLayout>
+
+                                    <StackLayout Margin="10,0,10,10"
+            Orientation="Horizontal"
+            HorizontalOptions="FillAndExpand"
+            BackgroundColor="White">
+                                        <ImageButton Source="Left_Arrow.png"
+                HorizontalOptions="Start"
+                VerticalOptions="Center"
+                BackgroundColor="White"
+                HeightRequest="30"
+                WidthRequest="35"
+                Aspect="AspectFit"
+                Command="{Binding SpecLeftArrowCommand}" />
+                                        <StackLayout HorizontalOptions="FillAndExpand">
+                                            <Label Margin="20,0"
+              LineBreakMode="TailTruncation"
+              VerticalTextAlignment="Center"
+              FontSize="18">
+                                                <Label.FormattedText>
+                                                    <FormattedString>
+                                                        <Span x:Name="lblText"
+                         TextColor="Red" />
+                                                        <Span x:Name="lblTitle"
+                         TextColor="#0067ee" />
+                                                    </FormattedString>
+                                                </Label.FormattedText>
+                                            </Label>
+                                            <!--<StackLayout Orientation="Horizontal"
+                    Margin="20,0"
+                    HorizontalOptions="FillAndExpand">
+           <Label x:Name="lblText"
+                  Text="1"
+                  MinimumWidthRequest="20"
+                  HorizontalOptions="StartAndExpand"
+                  Style="{StaticResource RedMedium}"
+                  VerticalOptions="End" />
+           <Label x:Name="lblTitle"
+                  LineBreakMode="TailTruncation"
+                  HorizontalOptions="CenterAndExpand"
+                  Style="{StaticResource BlueMedium}"
+                  VerticalOptions="End" />
+       </StackLayout>-->
+                                            <Slider HorizontalOptions="FillAndExpand"
+               x:Name="SpecSlider"
+               IsEnabled="True"
+               Minimum="0"
+               Maximum="{Binding SpecListCount, Mode=OneWay}"
+               ScaleY="2"
+               ThumbColor="Black"
+               MinimumTrackColor="{StaticResource TopDarkBlue}"
+               MaximumTrackColor="{StaticResource TopDarkBlue}"
+               HeightRequest="10"
+               Value="{Binding SpecSlider, Mode=TwoWay}"
+               DragCompletedCommand="{Binding SpecDraggedCommand}"
+               ValueChanged="SpecSlider_ValueChanged"
+               Margin="0,0,0,0">
+
+                                            </Slider>
+                                        </StackLayout>
+
+                                        <ImageButton Source="Right_Arrow.png"
+                VerticalOptions="Center"
+                HorizontalOptions="End"
+                BackgroundColor="White"
+                HeightRequest="30"
+                WidthRequest="35"
+                Aspect="AspectFit"
+                Command="{Binding SpecRightArrowCommand}" />
+
+                                    </StackLayout>
+
+                                    <Button x:Name="exitButton"
+                                            IsVisible="{Binding IsExitVisible}"
+                                            Text="{Binding SpecInspecCompleteButton}"
+                                            Style="{StaticResource ExitButton}"
+                                            Command="{Binding SpecExitCommand}"
+                                            HorizontalOptions="FillAndExpand"
+                                            Margin="0"
+                                            FontSize="20">           
+                                            <Button.Triggers>
+
+                                            <!--<DataTrigger TargetType="Button"
+                    Binding="{Binding Source={x:Reference exitButton},Path=Text}"
+                    Value="Exit">
+           <Setter Property="Style"
+                   Value="{StaticResource ExitButton}" />
+       </DataTrigger>-->
+                                            <DataTrigger TargetType="Button"
+                    Binding="{Binding Source={x:Reference exitButton},Path=Text}"
+                    Value="Complete Inspection(Docking)">
+                                                <Setter Property="Style"
+                   Value="{StaticResource GreenButton}" />
+                                            </DataTrigger>
+                                            <DataTrigger TargetType="Button"
+                Binding="{Binding IsMrgDefect}" Value="True">
+                                                <Setter Property="BorderColor" Value="Red"/>
+                                                <Setter Property="BorderWidth" Value="2"/>
+                                            </DataTrigger>
+                                            <DataTrigger TargetType="Button"
+                Binding="{Binding IsMrgDefect}" Value="False">
+                                                <Setter Property="BorderColor" Value="{StaticResource TopDarkBlue}"/>
+                                            </DataTrigger>
+                                        </Button.Triggers>
+                                    </Button>
+
+                                    <StackLayout IsVisible="{Binding IsSubmitVisible}" 
+                             HorizontalOptions="FillAndExpand"
+                             Margin="5">
+                                        <Grid ColumnSpacing="10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Button x:Name="ConfirmButton"
+									Text="Confirm"
+									
+									Command="{Binding SpecConfirmCommand}" IsEnabled="{Binding IsConfirmButtonEnabled}" FontAttributes="Bold"
+									FontSize="24"
+									Grid.Column="1"
+									HorizontalOptions="FillAndExpand">
+                                                <Button.Triggers>
+                                                    <DataTrigger TargetType="Button" Binding="{Binding IsConfirmButtonEnabled}" Value="True">
+                                                        <Setter Property="BackgroundColor" Value="{StaticResource GreenColor}"></Setter>
+                                                        <Setter Property="TextColor" Value="{StaticResource WhiteColor}"></Setter>
+                                              
+                                                    </DataTrigger>
+                                                    <DataTrigger TargetType="Button" Binding="{Binding IsConfirmButtonEnabled}" Value="False">
+                                                        <Setter Property="BackgroundColor" Value="{StaticResource DimGrayColor}"></Setter>
+                                                        <Setter Property="TextColor" Value="{StaticResource BlackColor}"></Setter>
+
+                                                    </DataTrigger>
+                                                </Button.Triggers>
+                                            </Button>
+                                            <Button x:Name="CancelButtons"
+									Text="Cancel"
+									Style="{StaticResource ExitButton}"
+									Command="{Binding SpecCancelCommand}"
+									FontSize="24"
+									Grid.Column="0"
+									HorizontalOptions="FillAndExpand"/>
+
+
+                                        </Grid>
+
+                                    </StackLayout>
+                                </StackLayout>
+
+                            </StackLayout>
+
+
+
+
+                        </StackLayout>
+
+                    </StackLayout>
+
+
+                </Frame>
+
+
+
+            </StackLayout>
+        </AbsoluteLayout>
+    </ContentPage.Content>
+</ContentPage>

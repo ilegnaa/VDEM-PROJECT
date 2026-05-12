@@ -1,0 +1,41 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<popup:PopupPage xmlns="http://xamarin.com/schemas/2014/forms"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                 xmlns:popup="clr-namespace:Rg.Plugins.Popup.Pages;assembly=Rg.Plugins.Popup"
+                x:Class="VDEM.Mobile.Views.Popup.HenkatenEndVehiclePopup"
+                 BackgroundColor="#80000000">
+    <StackLayout VerticalOptions="Center" HorizontalOptions="Center" Padding="30">
+        <Frame BackgroundColor="White" CornerRadius="10" Padding="20" HasShadow="True">
+            <StackLayout Spacing="15">
+                <Label  HorizontalOptions="Center"
+                        HorizontalTextAlignment="Center"
+                        FontSize="Medium">
+                    <Label.FormattedText>
+                        <FormattedString>
+                            <Span Text="Please Confirm You’ve Scanned the Vehicle to " TextColor="Black" />
+                            <Span Text="&#x0a;'" TextColor="Black" FontAttributes="Bold" FontSize="20" />
+                            <Span Text="End the Henkaten" TextColor="Red" FontAttributes="Bold" FontSize="18" />
+                            <Span Text="'" TextColor="Black" FontAttributes="Bold" FontSize="20" />
+                            <Span Text="&#x0a;This Action cannot be Reversed Once Saved.Are you Sure you want to Proceed?" TextColor="Black" />
+                        </FormattedString>
+                    </Label.FormattedText>
+                </Label>
+
+                <StackLayout Orientation="Horizontal" HorizontalOptions="Center" Spacing="10" Margin="0,10,0,10">
+                    <Button Text="Yes"
+                            BackgroundColor="LightGray"
+                            TextColor="Black"
+                            Clicked="OnYesClicked"
+                            WidthRequest="100" />
+
+                    <Button Text="No"
+                            BackgroundColor="Red"
+                            TextColor="White"
+                            Clicked="OnNoClicked"
+                            WidthRequest="100" />
+                </StackLayout>
+            </StackLayout>
+        </Frame>
+    </StackLayout>
+</popup:PopupPage>
+    

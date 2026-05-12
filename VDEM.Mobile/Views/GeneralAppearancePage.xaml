@@ -1,0 +1,274 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:flowList="clr-namespace:DLToolkit.Forms.Controls;assembly=DLToolkit.Forms.Controls.FlowListView"
+             xmlns:behaviors="clr-namespace:Prism.Behaviors;assembly=Prism.Forms"
+             xmlns:custom="clr-namespace:VDEM.Mobile.CustomRenderers"
+             x:Class="VDEM.Mobile.Views.GeneralAppearancePage"
+             x:Name="GenAppPage"
+             Title="{Binding ProcessName}"
+             NavigationPage.HasBackButton="False">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Order="Primary"
+                     Command="{Binding HomeCommand}"
+                     IconImageSource="Home_Icon.png" />
+    </ContentPage.ToolbarItems>
+    <ContentPage.Content>
+        <AbsoluteLayout>
+            <StackLayout VerticalOptions="FillAndExpand"
+                         Spacing="0"
+                         Padding="5"
+                         AbsoluteLayout.LayoutFlags="All"
+                         AbsoluteLayout.LayoutBounds="0,0,1,1">
+                <StackLayout Orientation="Horizontal"
+                             Margin="10,0">
+                    <Label Text="{Binding Date,StringFormat='{0:dd MMM yyyy}'}"
+                           Style="{StaticResource BlackSmallBold}"
+                           HorizontalOptions="StartAndExpand" />
+                    <Label Text="{Binding ShiftName}"
+                           Style="{StaticResource BlackSmallBold}"
+                           HorizontalOptions="CenterAndExpand" />
+                    <Label Text="{Binding UserID}"
+                           Style="{StaticResource BlackSmallBold}"
+                           HorizontalOptions="EndAndExpand" />
+                </StackLayout>
+                <BoxView Style="{StaticResource GrayLine}" />
+
+                <StackLayout Orientation="Horizontal"
+                             HorizontalOptions="StartAndExpand"
+                             Spacing="0">
+                    <Label Text="{Binding VehicleNumber}"
+                           HorizontalOptions="Start"
+                           VerticalOptions="Center"
+                           Padding="10,5,0,5"
+                           
+                           Style="{StaticResource BlueMediumBold}" />
+                    <Label Text="{Binding EntryCount}"
+                           VerticalOptions="Center"
+                           HorizontalOptions="Start"
+                           
+                           Padding="0,5,5,5"
+                           Margin="0"
+                           Style="{StaticResource RedMediumBold}" />
+                </StackLayout>
+                <Frame Style="{StaticResource BlueHeadFrame}">
+                    <Label Text="{Binding CheckItemName}"
+                           Style="{StaticResource WhiteMediumBold}"
+                           VerticalOptions="Center"
+                           HorizontalTextAlignment="Center"
+                           HorizontalOptions="FillAndExpand" />
+                </Frame>
+
+                <StackLayout Orientation="Horizontal"
+                             HorizontalOptions="FillAndExpand">
+                    <Label Text="{Binding CheckItemGroupName}"
+                           Margin="0"
+                           TextColor="Red"
+                           FontSize="18"
+                           VerticalOptions="Start"
+                           FontAttributes="Bold"
+                           HorizontalOptions="CenterAndExpand" />
+                    <Label Text="Actuals"
+                           IsVisible="{Binding IsActualLabelVisible}"
+                           TextColor="Black"
+                           VerticalOptions="End"
+                           HorizontalOptions="End"
+                           Margin="0,0,30,0" />
+                </StackLayout>
+
+                <ScrollView x:Name="conditionScroll" Scrolled="conditionScroll_Scrolled"
+                            VerticalOptions="FillAndExpand" VerticalScrollBarVisibility="Always">
+                    <StackLayout Margin="0"
+                                 VerticalOptions="FillAndExpand"
+                                 Spacing="5">
+                        <StackLayout BindableLayout.ItemsSource="{Binding GeneralListWithValue}"
+                                     Spacing="0">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid HorizontalOptions="FillAndExpand">
+
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="2*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Frame Grid.Column="0"
+                                               BorderColor="{StaticResource ThemeBlueStart}"
+                                               Padding="3"
+                                               Margin="10,5,5,5"
+                                               HorizontalOptions="FillAndExpand"
+                                               VerticalOptions="FillAndExpand"
+                                               IsClippedToBounds="True"
+                                               BackgroundColor="{Binding ItemBgColor}">
+                                            <Label Margin="0"
+                                                   Text="{Binding Ab_Con_Name}"
+                                                   Style="{StaticResource BlackSmallBold}"
+                                                   HorizontalTextAlignment="Center"
+                                                   VerticalOptions="Center"
+                                                   HorizontalOptions="FillAndExpand" />
+                                        </Frame>
+                                        <Frame Grid.Column="1"
+                                               BorderColor="{StaticResource ThemeBlueStart}"
+                                               Padding="0,0,5,0"
+                                               Margin="10,5"
+                                               WidthRequest="80"
+                                               HorizontalOptions="EndAndExpand"
+                                               VerticalOptions="FillAndExpand"
+                                               IsClippedToBounds="True"
+                                               BackgroundColor="#fce1ca">
+                                            <custom:BorderlessEntry Text="{Binding Ab_Con_ActualValue}"
+                                                                    HorizontalTextAlignment="End"
+                                                                    Margin="0,0,5,0" Focused="BorderlessEntry_Focused" Unfocused="BorderlessEntry_Unfocused"
+                                                                    TextColor="{StaticResource BlackColor}"
+                                                                    FontSize="16"
+                                                                    FontAttributes="Bold"
+                                                                    VerticalOptions="Center"
+                                                                    VerticalTextAlignment="Center"
+                                                                    HorizontalOptions="FillAndExpand">
+                                                <custom:BorderlessEntry.Behaviors>
+                                                    <behaviors:EventToCommandBehavior EventName="Unfocused"
+                                                                                      Command="{Binding BindingContext.ActualValueTypedCommand, Source={x:Reference GenAppPage}}"
+                                                                                      CommandParameter="{Binding .}" />
+                                                    <behaviors:EventToCommandBehavior EventName="Focused"
+                                                                                      Command="{Binding BindingContext.ActualValueFocusedCommand, Source={x:Reference GenAppPage}}"
+                                                                                      CommandParameter="{Binding .}"/>
+                                                </custom:BorderlessEntry.Behaviors>
+                                            </custom:BorderlessEntry>
+                                        </Frame>
+                                        <Grid.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding BindingContext.Ab_Con_TappedCommand, Source={x:Reference GenAppPage}}"
+                                                                  CommandParameter="{Binding .}" />
+                                        </Grid.GestureRecognizers>
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </StackLayout>
+
+                        <flowList:FlowListView FlowColumnCount="2"
+                                               SeparatorVisibility="Default"
+                                               HasUnevenRows="True"
+                                               HeightRequest="{Binding FlowListHeight}"
+                                               FlowItemTappedCommand="{Binding Ab_Con_TappedCommand}"
+                                               FlowItemsSource="{Binding GeneralListWOValue}">
+                            <flowList:FlowListView.FlowColumnTemplate>
+                                <DataTemplate>
+                                    <Frame BorderColor="{StaticResource ThemeBlueStart}"
+                                           Padding="5,5"
+                                           Margin="10,5"
+                                           HorizontalOptions="FillAndExpand"
+                                           VerticalOptions="FillAndExpand"
+                                           IsClippedToBounds="True"
+                                           BackgroundColor="{Binding ItemBgColor}"
+                                           HeightRequest="35">
+                                        <Label Text="{Binding Ab_Con_Name}"
+                                               VerticalOptions="FillAndExpand"
+                                               HorizontalOptions="FillAndExpand"
+                                               HorizontalTextAlignment="Center"
+                                               Style="{StaticResource BlackSmallBold}" />
+                                    </Frame>
+                                </DataTemplate>
+                            </flowList:FlowListView.FlowColumnTemplate>
+                        </flowList:FlowListView>
+                    </StackLayout>
+                </ScrollView>
+                <Label Text="No Conditions Available"
+                       TextColor="Black"
+                       IsVisible="{Binding IsNoData}"
+                       VerticalOptions="CenterAndExpand"
+                       HorizontalOptions="CenterAndExpand" />
+
+                <StackLayout Orientation="Horizontal"
+                             HorizontalOptions="FillAndExpand"
+                             VerticalOptions="End"
+                             Padding="5"
+                             Margin="0,0,0,0"
+                             IsVisible="{Binding IsCheckitem}">
+                    <Button Text="[Go] &#x0a; Area Screen"
+                            Padding="0"
+                            WidthRequest="100" 
+                            Command="{Binding OkAreaScreenCommand}"
+                            HorizontalOptions="FillAndExpand"
+                            Style="{StaticResource BlueButton}"
+                            FontSize="14"/>
+                    <Button Text="[Go] &#x0a; Check Screen"
+                            Padding="0"
+                            WidthRequest="100"
+                            Command="{Binding OkCheckScreenCommand}"
+                            HorizontalOptions="FillAndExpand"
+                            Style="{StaticResource BlueButton}"
+                            FontSize="14" />
+                    <Button Text="Complete Inspection"
+                            Padding="0"
+                            WidthRequest="100"
+                            Command="{Binding InspecCompleteCommand}"
+                            HorizontalOptions="FillAndExpand"
+                            Style="{StaticResource AreaCompleteButton}"
+                            FontSize="14" >
+                        <Button.Triggers>
+                            <DataTrigger TargetType="Button"
+                                             Binding="{Binding IsAreaDefect}" Value="True">
+                                <Setter Property="BorderColor" Value="Red"/>
+                                <Setter Property="BorderWidth" Value="2"/>
+                            </DataTrigger>
+                            <DataTrigger TargetType="Button"
+                                             Binding="{Binding IsAreaDefect}" Value="False">
+                                <Setter Property="Style" Value="{StaticResource AreaCompleteButton}"/>
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
+                </StackLayout>
+
+                <StackLayout Orientation="Horizontal"
+              HorizontalOptions="FillAndExpand"
+              VerticalOptions="End"
+              Padding="5"
+              Margin="0,0,0,0"
+              IsVisible="{Binding IsHenkaten}" >
+                   
+                    <Button Text="[Go] &#x0a; Henkaten Check Screen"
+             Padding="0"
+             WidthRequest="100"
+             Command="{Binding OkCheckScreenCommand}"
+             HorizontalOptions="FillAndExpand"
+             Style="{StaticResource BlueButton}"
+             FontSize="14" />
+                    <Button Text="Complete Inspection"
+             Padding="0"
+             WidthRequest="100"
+             Command="{Binding InspecCompleteCommand}"
+             HorizontalOptions="FillAndExpand"
+             Style="{StaticResource AreaCompleteButton}"
+             FontSize="14" >
+                        <Button.Triggers>
+                            <DataTrigger TargetType="Button"
+                              Binding="{Binding IsAreaDefect}" Value="True">
+                                <Setter Property="BorderColor" Value="Red"/>
+                                <Setter Property="BorderWidth" Value="2"/>
+                            </DataTrigger>
+                            <DataTrigger TargetType="Button"
+                              Binding="{Binding IsAreaDefect}" Value="False">
+                                <Setter Property="Style" Value="{StaticResource AreaCompleteButton}"/>
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
+                </StackLayout>
+
+            </StackLayout>
+            <Frame x:Name="floatingButton" IsVisible="{Binding FloatingVisibility}"
+                   Padding="5"
+                   Margin="0,0,10,50"
+                   VerticalOptions="End"
+                   HorizontalOptions="End"
+                   HeightRequest="25"
+                   WidthRequest="25"
+                   CornerRadius="30" HasShadow="False"
+                   AbsoluteLayout.LayoutFlags="All"
+                   AbsoluteLayout.LayoutBounds="0,0,1,1">
+                <Image x:Name="Float_Image" Source="Double_DownArrow.png"
+                        Aspect="AspectFit"
+                        HeightRequest="15"
+                        WidthRequest="15"
+                        VerticalOptions="CenterAndExpand" />
+            </Frame>
+        </AbsoluteLayout>
+    </ContentPage.Content>
+</ContentPage>

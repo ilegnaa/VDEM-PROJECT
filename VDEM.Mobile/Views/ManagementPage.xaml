@@ -1,0 +1,112 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" 
+             xmlns:viewmodels="clr-namespace:VDEM.Mobile.ViewModels"
+             x:DataType="viewmodels:ManagementViewModel"
+             x:Class="VDEM.Mobile.Views.ManagementPage"
+             NavigationPage.HasNavigationBar="True"
+            xmlns:resource="clr-namespace:VDEM.Mobile.Resources.AppResources"
+             NavigationPage.HasBackButton="False"
+              Title="{Binding PageTitle}">
+
+
+    <ContentPage.Content>
+        <!-- Two rows: content + bottom button -->
+        <Grid RowSpacing="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Scrollable main content -->
+            <ScrollView Grid.Row="0">
+                <StackLayout Padding="15" Spacing="10" BackgroundColor="{StaticResource WhiteColor}" >
+
+                    <!-- Top Info Row -->
+                    <StackLayout Orientation="Horizontal" Margin="10,0">
+                        <Label Text="{Binding Date, StringFormat='{0:dd MMM yyyy}'}"
+                               Style="{StaticResource BlackSmallBold}"
+                               HorizontalOptions="StartAndExpand" />
+                        <Label Text="{Binding ShiftName}"
+                               Style="{StaticResource BlackSmallBold}"
+                               HorizontalOptions="CenterAndExpand" />
+                        <Label Text="{Binding UserID}"
+                               Style="{StaticResource BlackSmallBold}"
+                               HorizontalOptions="EndAndExpand" />
+                    </StackLayout>
+
+                    <BoxView Style="{StaticResource GrayLine}" />
+
+                    <!-- Dashboard Grid -->
+                    <Grid RowSpacing="20" ColumnSpacing="20" Margin="0,20,0,0"  HorizontalOptions="CenterAndExpand">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- DEFECT SUMMARY -->
+                        <Frame Grid.Row="0" Grid.Column="0"
+                               CornerRadius="25"
+                               BackgroundColor="#f66200"
+                               HasShadow="True"
+                               Padding="20">
+                            <StackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="12">
+                                <Image Source="Defect.png" WidthRequest="60" HeightRequest="60" />
+                                <Label Text="DEFECTS SUMMARY"
+                                       FontSize="20"
+                                       FontAttributes="Bold"
+                                       TextColor="Black"
+                                       HorizontalOptions="Center" />
+                            </StackLayout>
+                            <Frame.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding defectSummary}" />
+                            </Frame.GestureRecognizers>
+                        </Frame>
+
+
+
+
+                        <!-- HENKATEN MANAGEMENT -->
+                        <Frame Grid.Row="1" Grid.Column="0"
+                               CornerRadius="25"
+                               BackgroundColor="#6698fe"
+                               HasShadow="True"
+                               Padding="20">
+                            <StackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="12">
+                                <Image Source="Henkaten.png" WidthRequest="60" HeightRequest="60" />
+                                <Label Text="HENKATEN MANAGEMENT"
+                                       FontSize="20"
+                                       FontAttributes="Bold"
+                                       TextColor="Black"
+                                       HorizontalOptions="Center" />
+                            </StackLayout>
+                            <Frame.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding Henkatenmanagement}" />
+                            </Frame.GestureRecognizers>
+                        </Frame>
+                    </Grid>
+                </StackLayout>
+            </ScrollView>
+
+            <!-- Cancel Button fixed at bottom with unique style -->
+            <StackLayout Grid.Row="1" Padding="20,10" BackgroundColor="{StaticResource WhiteColor}">
+                <Frame CornerRadius="30"
+                       Padding="0"
+                       HasShadow="False"
+                       BackgroundColor="Transparent">
+                    <Button Grid.Row="1"
+        Text="{x:Static resource:StringResource.CancelText}"
+        Style="{StaticResource BlueButton}"
+        Command="{Binding CancelCommand}"
+        HorizontalOptions="FillAndExpand"
+        Margin="20,10,20,20" />
+                </Frame>
+            </StackLayout>
+
+        </Grid>
+    </ContentPage.Content>
+</ContentPage>

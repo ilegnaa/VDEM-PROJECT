@@ -1,0 +1,47 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<popupPage:PopupPage xmlns:popupPage="clr-namespace:Rg.Plugins.Popup.Pages;assembly=Rg.Plugins.Popup"
+                     xmlns="http://xamarin.com/schemas/2014/forms" 
+                     xmlns:viewmodels="clr-namespace:VDEM.Mobile.ViewModels" 
+                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                     xmlns:GradientColor="clr-namespace:VDEM.Mobile.CustomRenderers"
+                     x:Class="VDEM.Mobile.Views.Popup.VehicleSchedulePopup"
+                     Padding="10">
+
+    <Frame Padding="20"
+           BackgroundColor="White"
+           CornerRadius="10"
+           HasShadow="True"
+           VerticalOptions="Center"
+           HorizontalOptions="Center">
+
+        <StackLayout Padding="10" Spacing="15">
+
+            <!-- Schedule Sequence -->
+            <StackLayout Spacing="2">
+                <Label Text="Schedule Sequence:"
+               FontSize="Medium"
+               TextColor="Red"
+               HorizontalTextAlignment="Center" />
+                <Label Text="{Binding VehicleSchedule}" 
+               FontSize="Medium"
+               TextColor="Red"
+               HorizontalTextAlignment="Center" />
+            </StackLayout>
+
+            <!-- Process Name -->
+            <StackLayout Spacing="2">
+                <Label Text="Process Name:" 
+               FontSize="Small"
+               TextColor="Black"
+               HorizontalTextAlignment="Center"/>
+                <Label Text="{Binding Process}" 
+               FontSize="Small"
+               TextColor="Black"
+               HorizontalTextAlignment="Center"/>
+            </StackLayout>
+
+        </StackLayout>
+
+    </Frame>
+
+</popupPage:PopupPage>

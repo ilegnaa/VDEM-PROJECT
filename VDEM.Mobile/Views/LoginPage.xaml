@@ -1,0 +1,232 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:VDEM.Mobile"
+             xmlns:ViewModels="clr-namespace:VDEM.Mobile.ViewModels"
+             x:Class="VDEM.Mobile.Views.LoginPage"
+             xmlns:resource="clr-namespace:VDEM.Mobile.Resources.AppResources"
+             xmlns:GradientColor="clr-namespace:VDEM.Mobile.CustomRenderers"
+             xmlns:xct="http://xamarin.com/schemas/2020/toolkit"
+             x:DataType="ViewModels:LoginPageViewModel"
+             xmlns:dlTool="clr-namespace:DLToolkit.Forms.Controls.Helpers.FlowListView;assembly=DLToolkit.Forms.Controls.FlowListView"
+             NavigationPage.HasNavigationBar="False"
+             NavigationPage.HasBackButton="False">
+
+    <ContentPage.Content>
+        <ScrollView>
+            <AbsoluteLayout>
+                <GradientColor:GradientColorStack StartColor="{StaticResource TopDarkBlue}"
+                                                  EndColor="{StaticResource BottomLightBlue}"
+                                                  VerticalOptions="FillAndExpand"
+                                                  AbsoluteLayout.LayoutFlags="All"
+                                                  AbsoluteLayout.LayoutBounds="0,0,1,1">
+                    <StackLayout Padding="20"
+                                 VerticalOptions="FillAndExpand">
+                        <StackLayout VerticalOptions="CenterAndExpand"
+                                     Spacing="20">
+                            <Image Source="logoT.png"
+                                   Aspect="AspectFit"
+                                   VerticalOptions="StartAndExpand"
+                                   HeightRequest="100" />
+                            <Label Text="{x:Static resource:StringResource.VDEMText}"
+                                   TextColor="{StaticResource WhiteColor}"
+                                   FontSize="40"
+                                   HorizontalOptions="Center"
+                                   VerticalOptions="StartAndExpand" />
+                            <Label Text="{x:Static resource:StringResource.ProjectName}"
+                                   TextColor="{StaticResource WhiteColor}"
+                                   FontSize="25"
+                                   HorizontalTextAlignment="Center"
+                                   HorizontalOptions="Center"
+                                   VerticalOptions="StartAndExpand" />
+                        </StackLayout>
+
+                        <StackLayout VerticalOptions="CenterAndExpand"
+                                     Spacing="10">
+                            <!--UserName Entry-->
+                            <Frame VerticalOptions="StartAndExpand"
+                                   BackgroundColor="Transparent"
+                                   BorderColor="{StaticResource WhiteColor}"
+                                   Margin="0"
+                                   Padding="20,0,20,0"
+                                   HorizontalOptions="FillAndExpand"
+                                   CornerRadius="50">
+                                <StackLayout Orientation="Horizontal">
+                                    <Frame BackgroundColor="Transparent"
+                                           HeightRequest="40"
+                                           WidthRequest="40"
+                                           CornerRadius="30"
+                                           Padding="0"
+                                           Margin="5">
+                                        <Image Source="user.png"
+                                               Aspect="AspectFit"
+                                               BackgroundColor="Transparent"
+                                               Margin="0" />
+                                    </Frame>
+
+                                    <GradientColor:BorderlessEntry x:Name="userEntry"
+                                                                   Placeholder="Username"
+                                                                   PlaceholderColor="{StaticResource WhiteColor}"
+                                                                   Text="{Binding UserName}"
+                                                                   TextColor="{StaticResource WhiteColor}"
+                                                                   FontAttributes="None"
+                                                                   HorizontalOptions="FillAndExpand"
+                                                                   Margin="0"
+                                                                   ReturnType="Next"
+                                                                   Keyboard="Default"
+                                                                   TextTransform="Uppercase" />
+                                </StackLayout>
+                            </Frame>
+
+                            <!--Password Entry-->
+                            <Frame VerticalOptions="StartAndExpand"
+                                   BackgroundColor="Transparent"
+                                   BorderColor="{StaticResource WhiteColor}"
+                                   Margin="0"
+                                   Padding="20,0,20,0"
+                                   HorizontalOptions="FillAndExpand"
+                                   CornerRadius="50">
+                                <StackLayout Orientation="Horizontal">
+                                    <Frame BackgroundColor="Transparent"
+                                           HeightRequest="40"
+                                           WidthRequest="40"
+                                           CornerRadius="30"
+                                           Padding="0"
+                                           Margin="5">
+                                        <Image Source="password.png"
+                                               Aspect="AspectFit"
+                                               BackgroundColor="Transparent"
+                                               Margin="0" />
+                                    </Frame>
+
+                                    <GradientColor:BorderlessEntry Placeholder="Password"
+                                                                   PlaceholderColor="{StaticResource WhiteColor}"
+                                                                   IsPassword="{Binding Source={x:Reference ShowPasswordActualTrigger}, Path=HidePassword}"
+                                                                   Text="{Binding Password}"
+                                                                   TextColor="{StaticResource WhiteColor}"
+                                                                   FontAttributes="None"
+                                                                   MaxLength="12"
+                                                                   HorizontalOptions="FillAndExpand"
+                                                                   Margin="0"
+                                                                   ReturnCommand="{Binding LoginCommand}"
+                                                                   Keyboard="Default" />
+                                    <Frame BackgroundColor="Transparent"
+                                           HeightRequest="40"
+                                           WidthRequest="60"
+                                           CornerRadius="30"
+                                           Padding="0"
+                                           Margin="5">
+                                        <ImageButton x:Name="ShowHidePassword"
+                                                     VerticalOptions="Center"
+                                                     Source="showPassword.png"
+                                                     BackgroundColor="Transparent"
+                                                     WidthRequest="40"
+                                                     HeightRequest="30">
+                                            <ImageButton.Triggers>
+                                                <EventTrigger Event="Clicked">
+                                                    <local:ShowPasswordTriggerAction ShowIcon="hidePassword.png"
+                                                                                     HideIcon="showPassword.png"
+                                                                                     x:Name="ShowPasswordActualTrigger" />
+                                                </EventTrigger>
+                                            </ImageButton.Triggers>
+                                        </ImageButton>
+                                    </Frame>
+                                </StackLayout>
+                            </Frame>
+
+                            <!--Sign In Button-->
+                            <Button VerticalOptions="End"
+                                    FontSize="22"
+                                    Text="SIGN IN"
+                                    Command="{Binding LoginCommand}"
+                                    TextColor="{StaticResource TopDarkBlue}"
+                                    BackgroundColor="{StaticResource WhiteColor}"
+                                    CornerRadius="40"
+                                    Padding="10,0,10,0"
+                                    Margin="0,20,0,0"
+                                    xct:ShadowEffect.Color="Black"
+                                    xct:ShadowEffect.Radius="10"
+                                    xct:ShadowEffect.OffsetX="10"
+                                    xct:ShadowEffect.OffsetY="12">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal">
+                                            <VisualState.Setters>
+                                                <Setter Property="Scale"
+                                                        Value="1" />
+                                                
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Property="Scale"
+                                                        Value="0.95" />
+                                                
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                            </Button>
+
+                        </StackLayout>
+
+
+
+
+                        <!--Version and Device ID-->
+                        <StackLayout VerticalOptions="CenterAndExpand">
+                            <Label Text="{Binding Version}"
+                                   VerticalOptions="FillAndExpand"
+                                   HorizontalOptions="StartAndExpand"
+                                   Style="{StaticResource BlackSmallBold}" />
+                            <Label Text="{Binding DeviceId}"
+                                   VerticalOptions="FillAndExpand"
+                                   HorizontalOptions="StartAndExpand"
+                                   Style="{StaticResource BlackSmallBold}" />
+                            <Button Text="Images Info"
+                                    FontSize="18"
+                                    TextColor="Black"
+                                    BackgroundColor="LightBlue"
+                                    Command="{Binding ShowInfoCommand}"
+                                    VerticalOptions="FillAndExpand"
+                                    HorizontalOptions="StartAndExpand"
+                                    FontAttributes="Bold"
+                                    CornerRadius="10"/>
+                        </StackLayout>
+
+
+                    </StackLayout>
+                </GradientColor:GradientColorStack>
+
+                <ContentView Padding="10"
+                             IsClippedToBounds="True"
+                             AbsoluteLayout.LayoutBounds="0.5,0.5,1,0.2"
+                             AbsoluteLayout.LayoutFlags="All"
+                             IsVisible="{Binding ProgressBarVisibility, Mode=TwoWay}">
+                    <Frame VerticalOptions="CenterAndExpand"
+                           HorizontalOptions="FillAndExpand"
+                           BackgroundColor="AliceBlue"
+                           CornerRadius="40">
+                        <StackLayout HorizontalOptions="FillAndExpand"
+                                     VerticalOptions="FillAndExpand"
+                                     Margin="10">
+                            <Label x:Name="ProgressMessage"
+                                   Text="Fetching Data..."
+                                   Style="{StaticResource BlackMediumBold}" />
+                            <ProgressBar ProgressColor="{StaticResource ParrotGreen}"
+                                         Progress="{Binding Progress,Mode=TwoWay}" />
+                            <Label x:Name="ProgressStatus"
+                                   Text="{Binding ProgressStatus,Mode=TwoWay}"
+                                   HorizontalOptions="End"
+                                   Style="{StaticResource BlackSmallBold}" />
+                        </StackLayout>
+                    </Frame>
+
+                </ContentView>
+            </AbsoluteLayout>
+        </ScrollView>
+
+    </ContentPage.Content>
+
+
+</ContentPage>

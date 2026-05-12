@@ -1,0 +1,17 @@
+﻿using System.Runtime.Serialization;
+using VDEM.Lib.Database;
+
+namespace VDEM.Lib.Interface.LineMaster
+{
+    [DataContract]
+    public class PutLineNewOP : OutputDto
+    {
+        [DataMember]
+        public TB_M_LINE_MASTER lineMaster { get; set; }
+
+        public PutLineNewOP()
+        {
+            lineMaster = new TB_M_LINE_MASTER();
+        }
+    }
+}

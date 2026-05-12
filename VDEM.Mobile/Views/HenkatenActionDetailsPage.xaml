@@ -1,0 +1,192 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="VDEM.Mobile.Views.HenkatenActionDetailsPage"
+             NavigationPage.HasNavigationBar="True"
+             NavigationPage.HasBackButton="False"
+             Title="Henkaten Action Details"
+             BackgroundColor="White">
+
+    <ContentPage.Content>
+        <StackLayout VerticalOptions="FillAndExpand"
+                     HorizontalOptions="FillAndExpand"
+                     Orientation="Vertical"
+                     BackgroundColor="{StaticResource WhiteColor}"
+                     Margin="0" Padding="0" Spacing="0">
+
+            <StackLayout Spacing="0">
+                <Frame Grid.Row="0" HorizontalOptions="StartAndExpand" BackgroundColor="#94DCF8" HasShadow="True" Margin="10" BorderColor="Black" CornerRadius="10">
+                    <StackLayout BackgroundColor="#94DCF8">
+                        <Grid Padding="10" RowSpacing="5">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="0.9*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Label Grid.Row="0" Grid.Column="0"
+                                   Text="Process Name"
+                                   FontAttributes="Bold" FontSize="18" TextColor="Black"
+                                   HorizontalOptions="Start" HorizontalTextAlignment="Start"
+                                   Margin="0,10,0,0"/>
+                            <Label Grid.Row="0" Grid.Column="1"
+                                   Text=":" FontAttributes="Bold" FontSize="18"
+                                   HorizontalOptions="Center" VerticalOptions="Center"
+                                   Margin="2,10,2,0" TextColor="Black"/>
+                            <Label Grid.Row="0" Grid.Column="2"
+                                   Text="{Binding ProcessName}"
+                                   FontSize="18" TextColor="Black"
+                                   Margin="0,10,0,0" VerticalOptions="Center" />
+                            
+                            
+                           
+                            
+                            <Label Grid.Row="1" Grid.Column="0"
+                                   Text="Henkaten Name"
+                                   FontAttributes="Bold" FontSize="18" TextColor="Black"
+                                   HorizontalOptions="Start" HorizontalTextAlignment="Start"
+                                   Margin="0,10,0,0"/>
+                            <Label Grid.Row="1" Grid.Column="1"
+                                   Text=":" FontAttributes="Bold" FontSize="18"
+                                   HorizontalOptions="Center" VerticalOptions="Center"
+                                   Margin="2,10,2,0" TextColor="Black"/>
+                            <Label Grid.Row="1" Grid.Column="2"
+                                   Text="{Binding HenkatenName}"
+                                   FontSize="18" TextColor="Black"
+                                   Margin="0,10,0,0" VerticalOptions="Center" />
+
+
+
+                            <Label Grid.Row="2" Grid.Column="0"
+                                    Text="Henkaten Reg No"
+                                    FontAttributes="Bold" FontSize="18" TextColor="Black"
+                                    HorizontalOptions="Start" HorizontalTextAlignment="Start"
+                                    Margin="0,10,0,0"/>
+                            <Label Grid.Row="2" Grid.Column="1"
+                                    Text=":" FontAttributes="Bold" FontSize="18"
+                                    HorizontalOptions="Center" VerticalOptions="Center"
+                                    Margin="2,10,2,0" TextColor="Black"/>   
+                            <Label Grid.Row="2" Grid.Column="2"
+                                    Text="{Binding Henkaten_RegNo}"
+                                    FontSize="18" TextColor="Black"
+                                    Margin="0,10,0,0" VerticalOptions="Center" />
+
+
+
+
+
+                        </Grid>
+                    </StackLayout>
+                </Frame>
+
+                <Frame Margin="5,0" BorderColor="LightGray" HasShadow="True" Padding="5,5"
+                       IsVisible="{Binding IsActionDescriptionVisible}" BackgroundColor="{StaticResource BottomDarkGray}" CornerRadius="10">
+                    <CollectionView ItemsSource="{Binding HenkatenActionList}"
+                                    BackgroundColor="Transparent"
+                                    VerticalOptions="FillAndExpand">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Frame Grid.Row="0" BackgroundColor="{StaticResource WhiteColor}" Margin="0,5" BorderColor="Black" CornerRadius="5">
+                                        <Grid Padding="10" RowSpacing="5">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/>
+                                            </Grid.RowDefinitions>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="0.9*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <Label Grid.Row="0" Grid.Column="0"
+                                                   Text="Action Description"
+                                                    FontSize="15" TextColor="Black" FontAttributes="Bold"
+                                                   HorizontalOptions="Start" HorizontalTextAlignment="Start"/>
+                                            <Label Grid.Row="0" Grid.Column="1"
+                                                   Text=":"  FontSize="15"
+                                                   HorizontalOptions="Center" VerticalOptions="Center" TextColor="Black"/>
+                                            <Label Grid.Row="0" Grid.Column="2"
+                                                   Text="{Binding ActionDescription}"
+                                                   FontSize="15" TextColor="Black"/>
+
+                                            <Label Grid.Row="1" Grid.Column="0"
+                                                   Text="Shift"
+                                                    FontSize="15" TextColor="Black" FontAttributes="Bold"
+                                                   HorizontalOptions="Start" HorizontalTextAlignment="Start"/>
+                                            <Label Grid.Row="1" Grid.Column="1"
+                                                   Text=":"  FontSize="15"
+                                                   HorizontalOptions="Center" VerticalOptions="Center" TextColor="Black"/>
+                                            <Label Grid.Row="1" Grid.Column="2"
+                                                   Text="{Binding ShiftName}"
+                                                   FontSize="15" TextColor="Black"/>
+
+                                            <Label Grid.Row="2" Grid.Column="0"
+                                                   Text="Updated By"
+                                                    FontSize="15" TextColor="Black" FontAttributes="Bold"
+                                                   HorizontalOptions="Start" HorizontalTextAlignment="Start"/>
+                                            <Label Grid.Row="2" Grid.Column="1"
+                                                   Text=":"  FontSize="15"
+                                                   HorizontalOptions="Center" VerticalOptions="Center" TextColor="Black"/>
+                                            <Label Grid.Row="2" Grid.Column="2"
+                                                   Text="{Binding CreatedBy}"
+                                                   FontSize="15" TextColor="Black"/>
+
+                                            <Label Grid.Row="3" Grid.Column="0"
+                                                   Text="Updated Date Time"
+                                                    FontSize="15" TextColor="Black" FontAttributes="Bold"
+                                                   HorizontalOptions="Start" HorizontalTextAlignment="Start"/>
+                                            <Label Grid.Row="3" Grid.Column="1"
+                                                   Text=":"  FontSize="15"
+                                                   HorizontalOptions="Center" VerticalOptions="Center" TextColor="Black"/>
+                                            <Label Grid.Row="3" Grid.Column="2"
+                                                   Text="{Binding CreatedDate}"
+                                                   FontSize="15" TextColor="Black"/>
+                                        </Grid>
+                                    </Frame>
+                                </Grid>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </Frame>
+
+                <Label Text="No Action description available."
+                       IsVisible="{Binding IsHenkatenErrorMsgVisible}"
+                       VerticalOptions="Center"
+                       HorizontalOptions="Center"
+                       FontSize="18" TextColor="Gray"/>
+            </StackLayout>
+
+            <!-- Button Section -->
+            <Grid VerticalOptions="End">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <StackLayout Orientation="Horizontal"
+                             Grid.Row="0"
+                             HorizontalOptions="Center"
+                             VerticalOptions="End"
+                             Margin="5"
+                             Padding="0">
+                    <Button Text="Close"
+                            FontSize="20"
+                            TextColor="White"
+                            FontAttributes="Bold"
+                            VerticalOptions="End"
+                            WidthRequest="150"
+                            Padding="10"
+                            HorizontalOptions="Center"
+                            Style="{StaticResource BlueButton}"
+                            Command="{Binding CancelCommand}"/>
+                </StackLayout>
+            </Grid>
+        </StackLayout>
+    </ContentPage.Content>
+</ContentPage>

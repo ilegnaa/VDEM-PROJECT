@@ -1,0 +1,485 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:custom="clr-namespace:VDEM.Mobile.CustomRenderers"
+             xmlns:helpers="clr-namespace:VDEM.Mobile.Helpers"
+             x:Class="VDEM.Mobile.Views.HenkatenSelectionCriteriaPage"
+             x:Name="HenkatenSelectionPage"
+             Title="Vehicle Selection Criteria">
+    
+    <ContentPage.Resources>
+        <ResourceDictionary>
+            <helpers:IsZeroToVisibleConverter x:Key="IsZeroToVisibleConverter" />
+            <helpers:IsNotZeroToVisibleConverter x:Key="IsNotZeroToVisibleConverter" />
+        </ResourceDictionary>
+      
+            <ResourceDictionary>
+                <helpers:SelectedIndexToColorConverter x:Key="SelectedIndexToColorConverter" />
+            </ResourceDictionary>
+       
+    </ContentPage.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="60" />
+        </Grid.RowDefinitions>
+        <ScrollView Grid.Row="0"
+            VerticalScrollBarVisibility="Default"
+            VerticalOptions="Fill"
+            HorizontalOptions="FillAndExpand">
+            <StackLayout VerticalOptions="FillAndExpand" BackgroundColor="White"
+             HorizontalOptions="FillAndExpand"
+             Margin="10,0">
+                <StackLayout Orientation="Horizontal" BackgroundColor="White"  IsEnabled="{Binding IsCheckBoxStackEnabled}"
+                                 HeightRequest="20"
+                                 Margin="5,30,15,0">
+                    <RadioButton IsChecked="{Binding IsRandomChecked}"  
+                                     VerticalOptions="Center"
+                                     HorizontalOptions="Start" />
+                    <Label Text="Random"
+                               VerticalOptions="Center"
+                               HorizontalOptions="StartAndExpand"
+                               FontAttributes="Bold"
+                               TextColor="{StaticResource BlackColor}" />
+                    <RadioButton IsChecked="{Binding IsCriteriaChecked}"
+                                     VerticalOptions="Center"
+                                     HorizontalOptions="EndAndExpand" />
+                    <Label Text="Criteria"
+                               VerticalOptions="Center"
+                               HorizontalOptions="End"
+                               FontAttributes="Bold"
+                               TextColor="{StaticResource BlackColor}" />
+                </StackLayout>
+                <StackLayout>
+                    <Label Text="{Binding AlertText}"
+             VerticalOptions="Center"
+             HorizontalOptions="StartAndExpand"
+             FontAttributes="Bold"
+            IsVisible="{Binding Alert}"
+             TextColor="{StaticResource RedColor}" 
+             Margin="5,20,15,20"/>
+                </StackLayout>
+                <StackLayout IsEnabled="{Binding IsCriteriaChecked}" >
+                    <Label Margin="5,0" 
+                            TextColor="{StaticResource BlackColor}"
+                            HorizontalOptions="Start"
+                            Text="Model">
+
+                    </Label>
+                    <Frame  CornerRadius="0"
+                            HasShadow="False"
+                            Padding="5"
+                            IsEnabled="{Binding IsModelEnabled}"
+                            HeightRequest="35"
+                            IsClippedToBounds="True"
+                            HorizontalOptions="FillAndExpand"
+                            Margin="10,5"
+                            BorderColor="{OnPlatform Android='Gray', UWP='Transparent'}">
+                        <custom:DropDown  x:Name="ModelDropdown" IsEnabled="{Binding IsModelEnabled}" 
+                                          Margin="0"
+                                          SelectedIndex="{Binding ModelIndex,Mode=TwoWay}"
+                                          ItemsSource="{Binding ModelStringList}"
+                                          HorizontalOptions="FillAndExpand"
+                                          VerticalOptions="FillAndExpand">
+                            <custom:DropDown.BackgroundColor>
+                                <MultiBinding Converter="{StaticResource SelectedIndexToColorConverter}">
+                                    <Binding Path="IsEnabled" Source="{x:Reference ModelDropdown}" />
+                                    <Binding Path="SelectedIndex" Source="{x:Reference ModelDropdown}" />
+                                </MultiBinding>
+                            </custom:DropDown.BackgroundColor>
+                        </custom:DropDown>
+                    </Frame>
+                    <Label  Margin="5,0"
+                            HorizontalOptions="Start">
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Type Masters" TextColor="Black"></Span>
+                                <Span Text="{Binding MandatoryAsterisk}" TextColor="Red" />
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                    <Frame  CornerRadius="0"
+                            HasShadow="False"
+                            Padding="5"
+                            HeightRequest="35"
+                            IsClippedToBounds="True"
+                            HorizontalOptions="FillAndExpand"
+                            IsEnabled="{Binding IsTypeEnabled}"
+                            Margin="10,5"
+                            BorderColor="{OnPlatform Android='Gray', UWP='Transparent'}">
+                        <custom:DropDown  x:Name="TypeDropdown"
+                                          IsEnabled="{Binding IsTypeEnabled}"
+                                          Margin="0"
+                                          SelectedIndex="{Binding TypeIndex,Mode=TwoWay}"
+                                          ItemsSource="{Binding TypeStringList}"
+                                          HorizontalOptions="FillAndExpand"
+                                          VerticalOptions="FillAndExpand">
+                            <custom:DropDown.BackgroundColor>
+                                <MultiBinding Converter="{StaticResource SelectedIndexToColorConverter}">
+                                    <Binding Path="IsEnabled" Source="{x:Reference TypeDropdown}" />
+                                    <Binding Path="SelectedIndex" Source="{x:Reference TypeDropdown}" />
+                                </MultiBinding>
+                            </custom:DropDown.BackgroundColor>
+                        </custom:DropDown>
+                    </Frame>
+                    <Label  Margin="5,0"
+                            HorizontalOptions="Start"
+                            >
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Respective Type" TextColor="Black"></Span>
+                                <Span Text="{Binding MandatoryAsterisk}" TextColor="Red" />
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                    <Frame  CornerRadius="0" x:Name="respectiveDropdown"
+                            IsEnabled="{Binding IsRespectiveDropdownEnabled}"
+                            HasShadow="False"
+                            Padding="5"
+                            IsClippedToBounds="True"
+                            HorizontalOptions="FillAndExpand"
+                            Margin="10,5"
+                            BorderColor="{OnPlatform Android='Gray', UWP='Transparent'}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"></RowDefinition>
+                            </Grid.RowDefinitions>
+                            <Label Text="Select one to choose suffix"  IsVisible="{Binding RespectiveTypeStringList.Count, Converter={StaticResource IsZeroToVisibleConverter}}"  Margin="5" TextColor="Black"></Label>
+                            <FlexLayout Direction="Row" Wrap="Wrap" JustifyContent="Start" AlignItems="Center" Grid.Row="0"  IsVisible="{Binding RespectiveTypeStringList.Count, Converter={StaticResource IsNotZeroToVisibleConverter}}"
+                             BindableLayout.ItemsSource="{Binding RespectiveTypeStringList}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate>
+                                        <Frame BackgroundColor="Transparent" CornerRadius="12" Padding="5" Margin="5" HasShadow="False">
+                                            <StackLayout Orientation="Horizontal" Spacing="5" VerticalOptions="Center">
+                                                <Label Text="{Binding}" FontSize='Small'  VerticalTextAlignment="Center" HorizontalTextAlignment="Center" />
+                                                <Button  Text="X" WidthRequest="30" HeightRequest="30" BackgroundColor="LightGray"  BorderColor="Gray" Padding="0" FontSize="Small"
+                                                         Command="{Binding Path=BindingContext.RemoveRespectiveTypeCommand, Source={x:Reference HenkatenSelectionPage}}"
+                                                         CommandParameter="{Binding .}"
+                                                         Margin="2, 0" />
+                                            </StackLayout>
+
+                                        </Frame>
+
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </FlexLayout>
+                        </Grid>
+                        <Frame.BackgroundColor>
+                            <MultiBinding Converter="{StaticResource SelectedIndexToColorConverter}">
+                                <Binding Path="IsEnabled" Source="{x:Reference respectiveDropdown}" />
+                                <Binding Path="RespectiveTypeStringList.Count" />
+                            </MultiBinding>
+                        </Frame.BackgroundColor>
+
+                        <Frame.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding ToggleRespectiveTypesDropdownCommand}" />
+                        </Frame.GestureRecognizers>
+
+                    </Frame>
+                    <Label  Margin="5,0"
+                            HorizontalOptions="Start" >
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Selected Types" TextColor="Black"></Span>
+                                <Span Text="{Binding MandatoryAsterisk}" TextColor="Red" />
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                    <Frame Padding="5" BorderColor="Gray" HasShadow="False" HorizontalOptions="FillAndExpand" Margin="10,5,10,0" MinimumHeightRequest="35" IsEnabled="{Binding IsSelectedTypeEnabled}" >
+                        <ScrollView>
+                            <Grid>
+                                <Label 
+                                    Text="No types selected" 
+                                    HorizontalOptions="Start" 
+                                    VerticalOptions="Center" 
+                                    Padding="5"
+                                    FontSize="Small"
+                                    IsVisible="{Binding SelectedTypes.Count, Converter={StaticResource IsZeroToVisibleConverter}}" 
+                                    TextColor="Black" />
+
+                                <FlexLayout 
+                                    Direction="Row" 
+                                    Wrap="Wrap" 
+                                    JustifyContent="Start" 
+                                    AlignItems="Center"
+                                    BindableLayout.ItemsSource="{Binding SelectedTypes}"
+                                    IsVisible="{Binding SelectedTypes.Count, Converter={StaticResource IsNotZeroToVisibleConverter}}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate>
+                                            <Frame Padding="2" Margin="3"  CornerRadius="10">
+                                                <Label 
+                                                    Text="{Binding}" 
+                                                    BackgroundColor="LightBlue" 
+                                                    Padding="8, 4" 
+                                                    VerticalTextAlignment="Center"  
+                                                    HorizontalTextAlignment="Center" />
+                                            </Frame>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </FlexLayout>
+                            </Grid>
+                        </ScrollView>
+                        <Frame.Triggers>
+                            <DataTrigger  TargetType="Frame" Binding="{Binding IsSelectedTypeEnabled}" Value="False">
+                                <Setter  Property="BackgroundColor" Value="LightGray" />
+                            </DataTrigger>
+
+
+                        </Frame.Triggers>
+                    </Frame>
+                    <Button Text="Clear" Command="{Binding ClearSelectedTypesCommand}" Margin="0,0,0,10" HorizontalOptions="End" IsEnabled="{Binding IsClearEnabled}" />
+                    <Label  Margin="5,0"
+                            HorizontalOptions="Start" >
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Suffix" TextColor="Black"></Span>
+                                <Span Text="{Binding MandatoryAsterisk}" TextColor="Red" />
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                    <Frame CornerRadius="0"
+                           IsEnabled="{Binding IsSuffixDropdownEnabled}"
+                           HasShadow="True"
+                           Padding="10"
+                           IsClippedToBounds="True"
+                           HorizontalOptions="FillAndExpand"
+                           Margin="10,10"
+                           x:Name="suffixDropDown"
+                           BorderColor="{OnPlatform Android='Gray', UWP='Transparent'}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="0.9*" />
+                                <ColumnDefinition Width="0.1*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Label Text="Select Suffix" 
+                                   IsVisible="{Binding IsSuffixPlaceHolderVisible}" 
+                                   Margin="5,0" 
+                                   FontSize="Small"
+                                   TextColor="Black"
+                                   VerticalTextAlignment="Center"
+                                   Grid.Row="0" 
+                                   Grid.Column="0"  />
+
+                            <ScrollView Grid.Row="0" Grid.Column="0" Orientation="Vertical" IsVisible="{Binding IsSuffixItemsVisible}">
+                                <FlexLayout Direction="Row"
+                                            Wrap="Wrap"
+                                            JustifyContent="Start"
+                                            AlignItems="Center"
+                                            Margin="0,5"
+                                            BindableLayout.ItemsSource="{Binding SelectedSuffixLists}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate>
+                                            <Frame BackgroundColor="#E0F7FA"
+                                                   CornerRadius="12"
+                                                   Padding="5"
+                                                   Margin="5"
+                                                   HasShadow="False">
+                                                <StackLayout  Orientation="Horizontal"
+                                                              Spacing="5"
+                                                              VerticalOptions="Center">
+                                                    <Label  Text="{Binding DisplayText}"
+                                                            FontSize="Small"
+                                                            VerticalTextAlignment="Center"
+                                                            HorizontalTextAlignment="Center"
+                                                            TextColor="Black" />
+
+                                                    <Button  WidthRequest="20"
+                                                             HeightRequest="20"
+                                                             BackgroundColor="Transparent"
+                                                             BorderWidth="0" IsEnabled="{Binding IsSuffixClearBtnEnabled}" 
+                                                             Command="{Binding Path=BindingContext.RemoveSuffixCommand, Source={x:Reference HenkatenSelectionPage}}"
+                                                             CommandParameter="{Binding .}">
+                                                        <Button.ImageSource>
+                                                            <FontImageSource  Glyph="✖" 
+                                                                              FontFamily="FontAwesome"
+                                                                              Color="Gray"
+                                                                              Size="12" />
+                                                        </Button.ImageSource>
+                                                    </Button>
+                                                </StackLayout>
+                                            </Frame>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </FlexLayout>
+                            </ScrollView>
+                            <Image Source="Drop_down_image"
+                                   Aspect="AspectFit"
+                                   BackgroundColor="LightGray"
+                                   IsEnabled="{Binding IsSuffixDropdownEnabled}"
+                                   Grid.Row="0" 
+                                   Grid.Column="1"
+                                   HeightRequest="30"
+                                   WidthRequest="30"
+                                   HorizontalOptions="End"
+                                   VerticalOptions="Center">
+                                <Image.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding ToggleSuffixCommand}" />
+                                </Image.GestureRecognizers>
+                            </Image>
+                        </Grid>
+
+                        <Frame.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding ToggleSuffixCommand}" />
+                        </Frame.GestureRecognizers>
+                        <Frame.BackgroundColor>
+                            <MultiBinding Converter="{StaticResource SelectedIndexToColorConverter}">
+                                <Binding Path="IsEnabled" Source="{x:Reference suffixDropDown}" />
+                                <Binding Path="SelectedSuffixLists.Count" />
+                            </MultiBinding>
+                        </Frame.BackgroundColor>
+                    </Frame>
+
+                    <Label  Margin="5,0"
+                            TextColor="{StaticResource BlackColor}"
+                            HorizontalOptions="Start" >
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Color" TextColor="Black"></Span>
+                                <Span Text="{Binding MandatoryAsterisk}" TextColor="Red" />
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                    <Frame CornerRadius="0" x:Name="colorDropdown"
+                           IsEnabled="{Binding IsColorDropdownEnabled}"
+                           BorderColor="{OnPlatform Android='Gray', UWP='Transparent'}"
+                           HasShadow="True"
+                           Padding="10"
+                           IsClippedToBounds="True"
+                           HorizontalOptions="FillAndExpand"
+                           Margin="10,10"
+               >
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="0.9*" />
+                                <ColumnDefinition Width="0.1*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Label Text="Select Color" 
+                                   IsVisible="{Binding IsColorPlaceHolderVisible}" 
+                                   Margin="5,0" 
+                                   FontSize="Small"
+                                   TextColor="Black"
+                                   VerticalTextAlignment="Center"
+                                   Grid.Row="0" 
+                                   Grid.Column="0" />
+
+                            <ScrollView Grid.Row="0" Grid.Column="0" Orientation="Vertical" IsVisible="{Binding IsColorItemsVisible}">
+                                <FlexLayout Direction="Row" 
+                                 Wrap="Wrap"
+                                 JustifyContent="Start"
+                                 AlignItems="Center"
+                                 Margin="0,5"
+                                 BindableLayout.ItemsSource="{Binding DisplayedColorItems}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate>
+                                            <Frame BackgroundColor="#E0F7FA"
+                                                   CornerRadius="12"
+                                                   Padding="5"
+                                                   Margin="5"
+                                                   HasShadow="False">
+                                                <StackLayout Orientation="Horizontal"
+                                                             Spacing="5"
+                                                             VerticalOptions="Center">
+                                                    <Label Text="{Binding DisplayText}"
+                                                           FontSize="Small"
+                                                           VerticalTextAlignment="Center"
+                                                           HorizontalTextAlignment="Center"
+                                                           TextColor="Black" />
+
+                                                    <Button WidthRequest="20"
+                                                            HeightRequest="20"
+                                                            BackgroundColor="Transparent"
+                                                            BorderWidth="0" IsEnabled="{Binding IsColorClearBtnEnabled}" 
+                                                            Command="{Binding Path=BindingContext.RemoveColorCommand, Source={x:Reference HenkatenSelectionPage}}"
+                                                            CommandParameter="{Binding .}">
+                                                        <Button.ImageSource>
+                                                            <FontImageSource Glyph="✖"
+                                                                             FontFamily="FontAwesome"
+                                                                             Color="Gray"
+                                                                             Size="12" />
+                                                        </Button.ImageSource>
+                                                    </Button>
+                                                </StackLayout>
+                                            </Frame>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </FlexLayout>
+                            </ScrollView>
+                            <Image Source="Drop_down_image"
+                                   Aspect="AspectFit"
+                                   BackgroundColor="LightGray"
+                                   Grid.Row="0" 
+                                   Grid.Column="1"
+                                   HeightRequest="30"
+                                   WidthRequest="30"
+                                   HorizontalOptions="End"
+                                   IsEnabled="{Binding IsColorDropdownEnabled}"
+                                   VerticalOptions="Center">
+                                <Image.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding ToggleColorCommand}" />
+                                </Image.GestureRecognizers>
+                            </Image>
+                        </Grid>
+
+                        <Frame.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding ToggleColorCommand}" />
+                        </Frame.GestureRecognizers>
+                        <Frame.BackgroundColor>
+                            <MultiBinding Converter="{StaticResource SelectedIndexToColorConverter}">
+                                <Binding Path="IsEnabled" Source="{x:Reference colorDropdown}" />
+                                <Binding Path="DisplayedColorItems.Count" />
+                            </MultiBinding>
+                        </Frame.BackgroundColor>
+                    </Frame>
+
+                </StackLayout>
+
+
+            </StackLayout>
+
+        </ScrollView>
+        <StackLayout Grid.Row="1"
+                     Orientation="Horizontal"
+                     HorizontalOptions="FillAndExpand"
+                     Padding="0"
+                     VerticalOptions="End"
+                     BackgroundColor="Transparent"
+                     IsVisible="{Binding IsSubmitVisible} ">
+
+            <Button Text="Cancel"
+                    HorizontalOptions="FillAndExpand"
+                    Margin="0,0,0,10"
+                    Style="{StaticResource BlueButton}"
+                    Command="{Binding CancelCommand}" />
+            <Button Text="Submit"
+                    HorizontalOptions="FillAndExpand"
+                    Margin="0,0,0,10"
+                    Style="{StaticResource BlueButton}"
+                    Command="{Binding SubmitCommand}" />
+        </StackLayout>
+
+        <StackLayout Orientation="Horizontal"
+                     Grid.Row="1"
+                     IsVisible="{Binding IsCloseVisible}"
+                     HorizontalOptions="Center"
+                     VerticalOptions="End"
+                     Padding="0,0,0,10">
+            <Button Text="Close" 
+                            FontSize="20"
+                            TextColor="White"
+                            FontAttributes="Bold"
+                            VerticalOptions="End"
+                            WidthRequest="150"
+                            HorizontalOptions="Center"
+                            Style="{StaticResource BlueButton}"
+                            Command="{Binding CancelCommand}"/>
+        </StackLayout>
+    </Grid>
+</ContentPage>

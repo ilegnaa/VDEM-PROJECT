@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<popupPage:PopupPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:popupPage="clr-namespace:Rg.Plugins.Popup.Pages;assembly=Rg.Plugins.Popup"
+             x:Class="VDEM.Mobile.Views.Popup.PendingReasonPopupPage"
+             CloseWhenBackgroundIsClicked="True">
+    <ContentPage.Content>
+        <StackLayout BackgroundColor="White" HeightRequest="200" WidthRequest="250" VerticalOptions="CenterAndExpand" HorizontalOptions="Center">
+            <Frame BorderColor="Black" Padding="10" CornerRadius="10">
+                <Label Text="Select Reason" TextColor="{StaticResource WhiteColor}" FontAttributes="Bold" FontSize="16" HorizontalOptions="Start"/>
+                <Frame.Background>
+                    <LinearGradientBrush EndPoint="0,1">
+                        <GradientStop Color="{StaticResource ThemeBlueStart}" Offset="0.1" />
+                        <GradientStop Color="{StaticResource ThemeBlueEnd}" Offset="1.0" />
+                    </LinearGradientBrush>
+                </Frame.Background>
+            </Frame>
+            <ListView x:Name="reasonList" SelectionMode="Single" HasUnevenRows="True" ItemSelected="reasonList_ItemSelected"  VerticalOptions="FillAndExpand">
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <ViewCell>
+                            <Frame Padding="10">
+                                <Label Text="{Binding REASON}" FontSize="14" TextColor="{StaticResource BlackColor}" VerticalOptions="Center" HorizontalOptions="StartAndExpand"/>
+                            </Frame>
+                        </ViewCell>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </StackLayout>
+    </ContentPage.Content>
+</popupPage:PopupPage>

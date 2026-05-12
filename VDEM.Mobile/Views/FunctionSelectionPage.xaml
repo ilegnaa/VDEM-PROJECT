@@ -1,0 +1,195 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:viewmodels="clr-namespace:VDEM.Mobile.ViewModels"
+             xmlns:resource="clr-namespace:VDEM.Mobile.Resources.AppResources"
+             x:DataType="viewmodels:FunctionSelectionViewModel"
+             x:Class="VDEM.Mobile.Views.FunctionSelectionPage"
+             NavigationPage.HasNavigationBar="True"
+             NavigationPage.HasBackButton="False">
+
+    <NavigationPage.TitleView>
+        <Label Text="{Binding PageTitle}"
+                FontSize="17"
+ FontAttributes="Bold"
+ HorizontalOptions="StartAndExpand"
+ VerticalOptions="Center"
+ TextColor="White" />
+    </NavigationPage.TitleView>
+
+    <ContentPage.Content>
+        <!-- Two rows: content + bottom button -->
+        <Grid RowSpacing="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Scrollable main content -->
+            <ScrollView Grid.Row="0">
+                <StackLayout Padding="15" Spacing="10" BackgroundColor="{StaticResource WhiteColor}">
+
+                    <!-- Top Info Row -->
+                    <StackLayout Orientation="Horizontal" Margin="10,0">
+                        <Label Text="{Binding Date, StringFormat='{0:dd MMM yyyy}'}"
+                               Style="{StaticResource BlackSmallBold}"
+                               HorizontalOptions="StartAndExpand" />
+                        <Label Text="{Binding ShiftName}"
+                               Style="{StaticResource BlackSmallBold}"
+                               HorizontalOptions="CenterAndExpand" />
+                        <Label Text="{Binding UserID}"
+                               Style="{StaticResource BlackSmallBold}"
+                               HorizontalOptions="EndAndExpand" />
+                    </StackLayout>
+
+                    <BoxView Style="{StaticResource GrayLine}" />
+
+                    <StackLayout Orientation="Horizontal" Margin="10,0">
+                        <Label Text="VDEM"
+                               FontAttributes="Bold"
+                               Style="{StaticResource RedTitleBold3}"
+                               FontSize="50"
+                               HorizontalOptions="CenterAndExpand"/>
+                    </StackLayout>
+                    <!-- Dashboard Grid -->
+                    <Grid RowSpacing="20" ColumnSpacing="20" Margin="0,20,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- DEFECT SUMMARY -->
+                        <Frame Grid.Row="0" Grid.Column="0"
+                               CornerRadius="25"
+                               BackgroundColor="#f66200"
+                               HasShadow="True"
+                               Padding="20">
+                            <StackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="12">
+                                <Image Source="Defect.png" WidthRequest="60" HeightRequest="60" />
+                                <Label
+                                       FontSize="18"
+                                       FontAttributes="Bold"
+                                       TextColor="Black"
+                                       HorizontalOptions="Center">
+                                    <Label.FormattedText>
+                                        <FormattedString>
+                                            <Span Text="DEFECTS&#x0a;" />
+                                            <Span Text="SUMMARY"></Span>
+                                        </FormattedString>
+                                    </Label.FormattedText>
+                                </Label>
+                            </StackLayout>
+                            <Frame.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding defectSummary}" />
+                            </Frame.GestureRecognizers>
+                        </Frame>
+
+                        <!-- VEHICLE INSPECTION -->
+                        <Frame Grid.Row="0" Grid.Column="1"
+                               CornerRadius="25"
+                               BackgroundColor="#00ffcc"
+                               HasShadow="True"
+                               Padding="20">
+                            <StackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="12">
+                                <Image Source="Inspection.png" WidthRequest="60" HeightRequest="60" />
+                                <Label
+                                       FontSize="18"
+                                       FontAttributes="Bold"
+                                       TextColor="Black"
+                                       HorizontalOptions="Center">
+                                    <Label.FormattedText>
+                                        <FormattedString>
+                                            <Span Text="VEHICLE&#x0a;" />
+                                            <Span Text="INSPECTION"></Span>
+                                        </FormattedString>
+                                    </Label.FormattedText>
+                                </Label>
+                            </StackLayout>
+                            <Frame.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding VehicleInspection}" />
+                            </Frame.GestureRecognizers>
+                        </Frame>
+
+                        <!-- PENDING INSPECTION -->
+                        <Frame Grid.Row="1" Grid.Column="0"
+                               CornerRadius="25"
+                               BackgroundColor="#fdd765"
+                               HasShadow="True"
+                               Padding="20">
+                            <StackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="8">
+                                <Image Source="Pending_Inspection.png" WidthRequest="60" HeightRequest="60" />
+                                <Label
+                                       FontSize="17"
+                                       FontAttributes="Bold"
+                                       TextColor="Black"
+                                       HorizontalOptions="Center">
+                                    <Label.FormattedText>
+                                        <FormattedString>
+                                            <Span Text="PENDING&#x0a;" />
+                                            <Span Text="INSPECTION"></Span>
+                                        </FormattedString>
+                                    </Label.FormattedText>
+
+                                </Label>
+                                <Label Text="{Binding DefectCount}"
+                                       FontSize="22"
+                                       FontAttributes="Bold"
+                                       TextColor="Red"
+                                       HorizontalOptions="Center"/>
+                            </StackLayout>
+                            <Frame.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding PendingSummary}" />
+                            </Frame.GestureRecognizers>
+                        </Frame>
+
+                        <!-- HENKATEN MANAGEMENT -->
+                        <Frame Grid.Row="1" Grid.Column="1"
+                               CornerRadius="25"
+                               BackgroundColor="#6698fe"
+                               HasShadow="True"
+                               Padding="20">
+                            <StackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="12">
+                                <Image Source="Henkaten.png" WidthRequest="100" HeightRequest="100" />
+                                <Label 
+                                       FontSize="16"
+                                       FontAttributes="Bold"
+                                       TextColor="Black"
+                                       HorizontalOptions="Center">
+                                    <Label.FormattedText>
+                                        <FormattedString>
+                                            <Span Text="HENKATEN&#x0a;" />
+                                            <Span Text="MANAGEMENT"></Span>
+                                        </FormattedString>
+                                    </Label.FormattedText>
+                                </Label>
+                            </StackLayout>
+                            <Frame.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding henkatenManagement}" />
+                            </Frame.GestureRecognizers>
+                        </Frame>
+                    </Grid>
+                </StackLayout>
+            </ScrollView>
+
+            <!-- Cancel Button fixed at bottom with unique style -->
+            <StackLayout Grid.Row="1" Padding="20,10" BackgroundColor="{StaticResource WhiteColor}">
+                <Frame CornerRadius="30"
+                       Padding="0"
+                       HasShadow="False"
+                       BackgroundColor="Transparent">
+                    <Button Grid.Row="1"
+        Text="{x:Static resource:StringResource.CancelText}"
+        Style="{StaticResource BlueButton}"
+        Command="{Binding CancelCommand}"
+        HorizontalOptions="FillAndExpand"
+        Margin="20,10,20,20" />
+                </Frame>
+            </StackLayout>
+
+        </Grid>
+    </ContentPage.Content>
+</ContentPage>

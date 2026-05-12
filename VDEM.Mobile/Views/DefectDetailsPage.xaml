@@ -1,0 +1,209 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" 
+             xmlns:viewmodels="clr-namespace:VDEM.Mobile.ViewModels" 
+             x:DataType="viewmodels:DefectDetailsViewModel"
+             x:Class="VDEM.Mobile.Views.DefectDetailsPage"
+             Title="Defects Details"
+             BackgroundColor="White"
+             NavigationPage.HasBackButton="False">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Order="Primary"
+             Command="{Binding CancelCommand}"
+             IconImageSource="CancelIcon.png" />
+    </ContentPage.ToolbarItems>
+
+    <ContentPage.Content>
+        <StackLayout VerticalOptions="FillAndExpand"
+                     HorizontalOptions="FillAndExpand"
+                     Orientation="Vertical"
+                     BackgroundColor="{StaticResource WhiteColor}" 
+                     Margin="0" Padding="0" Spacing="0">
+
+            <ScrollView>
+                <StackLayout Spacing="0">
+
+                    <!-- First Section -->
+                    <Frame Margin="4,4" Padding="0" BackgroundColor="{StaticResource WhiteColor}" VerticalOptions="FillAndExpand" BorderColor="LightGray">
+                        <Grid Padding="0" RowSpacing="5">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="0.5*"/>
+                                <RowDefinition Height="0.5*"/>
+                                <RowDefinition Height="0.5*"/>
+                                <RowDefinition Height="0.5*"/>
+                                <RowDefinition Height="0.5*"/>
+                                <RowDefinition Height="0.5*"/>
+                                <RowDefinition Height="0.5*"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="0.7*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Label Grid.Row="0" Grid.Column="0" Text="Defect No" FontAttributes="Bold" FontSize="15" HorizontalOptions="Start" Margin="10,10,0,10" TextColor="Black"/>
+                            <Label Grid.Row="0" Grid.Column="1" Text=":" FontSize="15" Margin="0,10,0,0" TextColor="Black"/>
+                            <Label Grid.Row="0" Grid.Column="2" Text="{Binding defect_no}" FontSize="15" HorizontalTextAlignment="Start" Margin="0,10,0,0" TextColor="Black"/>
+
+                            <Label Grid.Row="1" Grid.Column="0" Text="Body #/Assy#" FontAttributes="Bold" FontSize="15" HorizontalOptions="Start" TextColor="Black" Margin="10,0,0,0" />
+                            <Label Grid.Row="1" Grid.Column="1" Text=":" FontSize="15" TextColor="Black"/>
+                            <Label Grid.Row="1" Grid.Column="2" Text="{Binding body_No}" FontSize="15" HorizontalTextAlignment="Start" TextColor="Black"/>
+
+                            <Label Grid.Row="2" Grid.Column="0" Text="{Binding VINTEXT}" FontAttributes="Bold" FontSize="15" HorizontalOptions="Start" TextColor="Black" Margin="10,0,0,0"/>
+                            <Label Grid.Row="2" Grid.Column="1" Text=":" FontSize="15" TextColor="Black"/>
+                            <Label Grid.Row="2" Grid.Column="2" Text="{Binding vin}" FontSize="15" HorizontalTextAlignment="Start" TextColor="Black"/>
+
+                            <Label Grid.Row="3" Grid.Column="0" Text="Suffix/Color" FontAttributes="Bold" FontSize="15" HorizontalOptions="Start" TextColor="Black" Margin="10,0,0,0"/>
+                            <Label Grid.Row="3" Grid.Column="1" Text=":" FontSize="15" TextColor="Black"/>
+                            <Label Grid.Row="3" Grid.Column="2" Text="{Binding suffix_cd}" FontSize="15" HorizontalTextAlignment="Start" TextColor="Black"/>
+
+                            <Label Grid.Row="4" Grid.Column="0" Text="Declared Process" FontAttributes="Bold" FontSize="15" HorizontalOptions="Start" TextColor="Black" Margin="10,0,0,0"/>
+                            <Label Grid.Row="4" Grid.Column="1" Text=":" FontSize="15" TextColor="Black"/>
+                            <Label Grid.Row="4" Grid.Column="2" Text="{Binding process_name}" FontSize="15" HorizontalTextAlignment="Start" TextColor="Black"/>
+
+                            <Label Grid.Row="5" Grid.Column="0" Text="Registered By" FontAttributes="Bold" FontSize="15" HorizontalOptions="Start" TextColor="Black" Margin="10,0,0,0"/>
+                            <Label Grid.Row="5" Grid.Column="1" Text=":" FontSize="15" TextColor="Black"/>
+                            <Label Grid.Row="5" Grid.Column="2" Text="{Binding created_by}" FontSize="15" HorizontalTextAlignment="Start" TextColor="Black"/>
+
+                            <Label Grid.Row="6" Grid.Column="0" Text="DateTime" FontAttributes="Bold" FontSize="15" HorizontalOptions="Start" TextColor="Black" Margin="10,0,0,0"/>
+                            <Label Grid.Row="6" Grid.Column="1" Text=":" FontSize="15" TextColor="Black"/>
+                            <Label Grid.Row="6" Grid.Column="2" Text="{Binding created_date}" FontSize="15" HorizontalTextAlignment="Start" TextColor="Black"/>
+                        </Grid>
+                    </Frame>
+
+                    <!-- Second Section -->
+                    <Frame Margin="4,4" Padding="0" BackgroundColor="LightCyan" BorderColor="LightGray" VerticalOptions="FillAndExpand" >
+                        <Grid Padding="0" RowSpacing="5">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="0.5*"/>
+                                <RowDefinition Height="auto"/>
+                                <RowDefinition Height="auto"/>
+                                <RowDefinition Height="auto"/>
+                                <RowDefinition Height="auto"/>
+                                <RowDefinition Height="0.15*"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="0.7*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Label Grid.Row="0" Grid.Column="0" Text="Defect Description" FontAttributes="Bold" FontSize="15" HorizontalOptions="Start" Margin="10,10,0,0" TextColor="Black"/>
+                            <Label Grid.Row="0" Grid.Column="1" Text=":" FontSize="15" Margin="0,10,0,0" TextColor="Black"/>
+                            <Label Grid.Row="0" Grid.Column="2" Text="{Binding defect_description}" FontSize="15" HorizontalTextAlignment="Start" Padding="0,10,0,0" TextColor="Black"/>
+
+                            <Label Grid.Row="1" Grid.Column="0" Text="Std Suffix/Color" FontAttributes="Bold" FontSize="15" HorizontalOptions="Start" TextColor="Black" >
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding IsActualConditionVisible}" Value="False">
+                                        <Setter Property="IsVisible" Value="False"/>
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+                            <Label Grid.Row="1" Grid.Column="1" Text=":" FontSize="15" TextColor="Black">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding IsActualConditionVisible}" Value="False">
+                                        <Setter Property="IsVisible" Value="False"/>
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+                            <Label Grid.Row="1" Grid.Column="2" Text="{Binding StdSuffixColor}" FontSize="15" HorizontalTextAlignment="Start" TextColor="Black"> 
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding IsActualConditionVisible}" Value="False">
+                                        <Setter Property="IsVisible" Value="False"/>
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+
+                            <Label Grid.Row="2" Grid.Column="0" Text="Actual Suffix/Color" FontAttributes="Bold" FontSize="15" HorizontalOptions="Start" TextColor="Black">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding IsActualConditionVisible}" Value="False">
+                                        <Setter Property="IsVisible" Value="False"/>
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+                            <Label Grid.Row="2" Grid.Column="1" Text=":" FontSize="15" TextColor="Black">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding IsActualConditionVisible}" Value="False">
+                                        <Setter Property="IsVisible" Value="False"/>
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+                            <Label Grid.Row="2" Grid.Column="2" Text="{Binding ActualSuffixColor}" FontSize="15" HorizontalTextAlignment="Start" TextColor="Black">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding IsActualConditionVisible}" Value="False">
+                                        <Setter Property="IsVisible" Value="False"/>
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+
+                            <Label Grid.Row="3" Grid.Column="0" Text="Veh Area" FontAttributes="Bold" FontSize="15" HorizontalOptions="Start" TextColor="Black" Margin="10,0,0,0"/>
+                            <Label Grid.Row="3" Grid.Column="1" Text=":" FontSize="15" TextColor="Black"/>
+                            <Label Grid.Row="3" Grid.Column="2" Text="{Binding vehicle_area}" FontSize="15" HorizontalTextAlignment="Start" TextColor="Black"/>
+
+                            <Label Grid.Row="4" Grid.Column="0" Text="Rank/Resp" FontAttributes="Bold" FontSize="15" HorizontalOptions="Start" TextColor="Black" Margin="10,0,0,0"/>
+                            <Label Grid.Row="4" Grid.Column="1" Text=":" FontSize="15" TextColor="Black"/>
+                            <Label Grid.Row="4" Grid.Column="2" Text="{Binding defect_rank}" FontSize="15" HorizontalTextAlignment="Start" TextColor="Black"/>
+
+                            <Label Grid.Row="5" Grid.Column="0" Text="Defect Category" FontAttributes="Bold" FontSize="15" HorizontalOptions="Start" TextColor="Black" Margin="10,0,0,10"/>
+                            <Label Grid.Row="5" Grid.Column="1" Text=":" FontSize="15" TextColor="Black"/>
+                            <Label Grid.Row="5" Grid.Column="2" Text="{Binding defect_catagory}" FontSize="15" HorizontalTextAlignment="Start" TextColor="Black"/>
+                        </Grid>
+                    </Frame>
+
+                    <!-- Third Section -->
+                    <Frame Margin="4" Padding="0" BackgroundColor="{StaticResource WhiteColor}" VerticalOptions="FillAndExpand" BorderColor="{StaticResource WhiteColor}">
+                        <StackLayout>
+                            <StackLayout Orientation="Horizontal" Margin="0,20" IsVisible="{Binding IsSpecImageVisible}">
+                                <Label Text="Standard Condition" FontAttributes="Bold" FontSize="15" HorizontalOptions="Start" TextColor="Black"/>
+                                <Label Text=":" FontSize="15" TextColor="Black"/>
+                                <Button Text="{Binding spec_condition_label}" BackgroundColor="LightCyan" Command="{Binding SpecImageTapped}" HorizontalOptions="Start"/>
+                            </StackLayout>
+
+                            <Frame Margin="4" Padding="10" BackgroundColor="#FDE3D9" HasShadow="False" BorderColor="LightGray">
+                                <Label Text="PHOTO" FontAttributes="Bold" FontSize="16" HorizontalOptions="Center" TextColor="Black" />
+                            </Frame>
+
+                            <StackLayout Orientation="Horizontal" Margin="0,10" HorizontalOptions="Center">
+                                <StackLayout HorizontalOptions="Center">
+                                    <Image HeightRequest="200" WidthRequest="200" Source="{Binding DefectPhoto}" Aspect="AspectFit"
+                                           IsVisible="{Binding IsDefectImageVisible}" VerticalOptions="CenterAndExpand" HorizontalOptions="Start" Margin="0,10">
+                                        <Image.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding ImageTapped}"/>
+                                        </Image.GestureRecognizers>
+                                    </Image>
+
+                                    <!-- No Image Label -->
+                                    <Label Text="No Image Available" FontSize="16" TextColor="Black" IsVisible="{Binding NoImageVisible}"
+                                           HorizontalTextAlignment="Center" VerticalOptions="Center" Margin="0,20"/>
+                                </StackLayout>
+                            </StackLayout>
+                        </StackLayout>
+                    </Frame>
+
+
+
+                </StackLayout>
+            </ScrollView>
+
+            <!-- Start Repair Button -->
+            
+            <Button Text="Start Repair" 
+                    HorizontalOptions="Fill"
+                    VerticalOptions="EndAndExpand" 
+                    Margin="10"
+                    Padding="0"
+                    IsEnabled="{Binding IsVehicleInOtherShop}"
+                    Command="{Binding StartRepairCommand}">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsVehicleInOtherShop}" Value="False">
+                        <Setter Property="Style" Value="{StaticResource GrayBgButton}"/>
+                    </DataTrigger>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsVehicleInOtherShop}" Value="True">
+                        <Setter Property="Style" Value="{StaticResource BlueButton}"/>
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+
+        </StackLayout>
+    </ContentPage.Content>
+</ContentPage>

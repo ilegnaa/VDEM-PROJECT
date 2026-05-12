@@ -1,0 +1,197 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:viewmodels="clr-namespace:VDEM.Mobile.ViewModels"
+             xmlns:GradientColor="clr-namespace:VDEM.Mobile.CustomRenderers"
+             x:DataType="viewmodels:VehicleInfoViewModel"
+             x:Class="VDEM.Mobile.Views.VehicleInfoPage"
+             xmlns:resources ="clr-namespace:VDEM.Mobile.Resources.Styles"
+             NavigationPage.HasBackButton="False"
+             Title="Vehicle Info">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Order="Primary"
+                     Command="{Binding CancelCommand}"
+                     IconImageSource="CancelIcon.png" />
+    </ContentPage.ToolbarItems>
+    <ContentPage.Content>
+        <StackLayout VerticalOptions="FillAndExpand" Padding="0,5,0,0" Margin="0" Spacing="0">
+
+            <StackLayout Orientation="Horizontal"
+                     Margin="10,0">
+                <Label Text="{Binding Date,StringFormat='{0:dd MMM yyyy}'}"
+                   Style="{StaticResource BlackSmallBold}"
+                   HorizontalOptions="StartAndExpand" />
+                <Label Text="{Binding ShiftName}"
+                   Style="{StaticResource BlackSmallBold}"
+                   HorizontalOptions="CenterAndExpand" />
+                <Label Text="{Binding UserID}"
+                   Style="{StaticResource BlackSmallBold}"
+                   HorizontalOptions="EndAndExpand" />
+            </StackLayout>
+            <BoxView Style="{StaticResource GrayLine}" />
+
+            <StackLayout BackgroundColor="DimGray" HorizontalOptions="FillAndExpand"
+                     VerticalOptions="FillAndExpand"
+                     Margin="0" Padding="10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Label Grid.Column="0" Text="Vehicle ID: "
+                       Style="{StaticResource WhiteMediumBold}" />
+                    <Label Grid.Column="1" Text="{Binding VehicleID}"
+                       Style="{StaticResource WhiteMediumBold}"
+                       HorizontalOptions="StartAndExpand"
+                       FontAttributes="Bold" />
+                </Grid>
+                <BoxView HeightRequest="1"
+                     HorizontalOptions="FillAndExpand"
+                     Color="White"
+                     Margin="0" />
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Label Grid.Column="0" Text="Body No: "
+                       Style="{StaticResource WhiteMediumBold}" />
+                    <Label Grid.Column="1" Text="{Binding VehicleBodyNo}"
+                       Style="{StaticResource WhiteMediumBold}"
+                       HorizontalOptions="StartAndExpand"
+                       FontAttributes="Bold" />
+                </Grid>
+                <BoxView HeightRequest="1"
+                     HorizontalOptions="FillAndExpand"
+                     Color="White"
+                     Margin="0" />
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Label Grid.Column="0" Text="Suffix: "
+                       Style="{StaticResource WhiteMediumBold}" />
+                    <Label Grid.Column="1" Text="{Binding SuffixCode}"
+                       Style="{StaticResource WhiteMediumBold}"
+                       HorizontalOptions="StartAndExpand"
+                       FontAttributes="Bold" />
+                </Grid>
+                <BoxView HeightRequest="1"
+                     HorizontalOptions="FillAndExpand"
+                     Color="White"
+                     Margin="0" />
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Label Grid.Column="0" Text="Assembly No: "
+                       Style="{StaticResource WhiteMediumBold}" />
+                    <Label Grid.Column="1" Text="{Binding VehicleAssemblyNo}"
+                       Style="{StaticResource WhiteMediumBold}"
+                       HorizontalOptions="StartAndExpand"
+                       FontAttributes="Bold" />
+                </Grid>
+                <BoxView HeightRequest="1"
+                     HorizontalOptions="FillAndExpand"
+                     Color="White"
+                     Margin="0" />
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Label Grid.Column="0" Text="Katashiki: "
+                       Style="{StaticResource WhiteMediumBold}" />
+                    <Label Grid.Column="1" Text="{Binding VehicleKatashiki}"
+                       Style="{StaticResource WhiteMediumBold}"
+                       HorizontalOptions="StartAndExpand"
+                       FontAttributes="Bold" />
+                </Grid>
+                <BoxView HeightRequest="1"
+                     HorizontalOptions="FillAndExpand"
+                     Color="White"
+                     Margin="0" />
+
+
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Label Grid.Column="0" Text="VIN: "
+                       Style="{StaticResource WhiteMediumBold}" />
+                    <Label Grid.Column="1" Text="{Binding VehicleVIN}"
+                       Style="{StaticResource WhiteMediumBold}"
+                       HorizontalOptions="StartAndExpand"
+                       FontAttributes="Bold" />
+                </Grid>
+                <BoxView HeightRequest="1"
+                     HorizontalOptions="FillAndExpand"
+                     Color="White"
+                     Margin="0" />
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Label Grid.Column="0" Text="Color Code: "
+                       Style="{StaticResource WhiteMediumBold}" />
+                    <Label Grid.Column="1" Text="{Binding ColorCode}"
+                       Style="{StaticResource WhiteMediumBold}"
+                       HorizontalOptions="StartAndExpand"
+                       FontAttributes="Bold" />
+                </Grid>
+                <BoxView HeightRequest="1"
+                     HorizontalOptions="FillAndExpand"
+                     Color="White"
+                     Margin="0" />
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Label Grid.Column="0" Text="Engine Type: "
+                       Style="{StaticResource WhiteMediumBold}" />
+                    <Label Grid.Column="1" Text="{Binding VehicleEngine}"
+                       Style="{StaticResource WhiteMediumBold}"
+                       HorizontalOptions="StartAndExpand"
+                       FontAttributes="Bold" />
+                </Grid>
+                <BoxView HeightRequest="1"
+                     HorizontalOptions="FillAndExpand"
+                     Color="White"
+                     Margin="0" />
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Label Text="Grade: "
+                       Style="{StaticResource WhiteMediumBold}" />
+                    <Label Text="{Binding VehicleGrade}"
+                       Style="{StaticResource WhiteMediumBold}"
+                       HorizontalOptions="StartAndExpand"
+                       FontAttributes="Bold" />
+                </Grid>
+                <BoxView HeightRequest="1"
+                     HorizontalOptions="FillAndExpand"
+                     Color="White"
+                     Margin="0" />
+
+
+            </StackLayout>
+
+        </StackLayout>
+    </ContentPage.Content>
+
+</ContentPage>

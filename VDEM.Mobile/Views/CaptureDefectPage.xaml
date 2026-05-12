@@ -1,0 +1,332 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="VDEM.Mobile.Views.CaptureDefectPage"
+             xmlns:viewmodels="clr-namespace:VDEM.Mobile.ViewModels" 
+             x:DataType="viewmodels:CaptureDefectVM"
+             xmlns:custom="clr-namespace:VDEM.Mobile.CustomRenderers"
+             xmlns:xct="http://xamarin.com/schemas/2020/toolkit"
+              xmlns:helpers="clr-namespace:VDEM.Mobile.Helpers"
+             Title="{Binding PageTitle}"
+             
+             x:Name="captureDefect">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Order="Primary"
+                     Command="{Binding HomeCommand}"
+                     IconImageSource="Home_Icon.png" />
+    </ContentPage.ToolbarItems>
+    <ContentPage.Resources>
+        <ResourceDictionary>
+            <helpers:SelectedIndexToColorConverter x:Key="SelectedIndexToColorConverter" />
+        </ResourceDictionary>
+    </ContentPage.Resources>
+    <ContentPage.Content>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="60" />
+            </Grid.RowDefinitions>
+            <ScrollView Grid.Row="0"
+                        VerticalScrollBarVisibility="Default"
+                        VerticalOptions="Fill"
+                        HorizontalOptions="FillAndExpand">
+                <StackLayout VerticalOptions="FillAndExpand"
+                             HorizontalOptions="FillAndExpand"
+                             Margin="10,0">
+                    <StackLayout Orientation="Horizontal"
+                                 HorizontalOptions="StartAndExpand"
+                                 Spacing="0">
+                        <Label Text="{Binding VehicleNumber}"
+                               HorizontalOptions="Start"
+                               VerticalOptions="Center"
+                               Padding="10,5,0,5"
+                               Style="{StaticResource BlueMediumBold}" />
+                        <Label Text="{Binding EntryCount}"
+                               VerticalOptions="Center"
+                               HorizontalOptions="Start"
+                               Padding="0,5,5,5"
+                               Margin="0"
+                               Style="{StaticResource RedMediumBold}" />
+                    </StackLayout>
+                    <BoxView Style="{StaticResource GrayLine}"
+                             Margin="0" />
+                    <StackLayout Orientation="Horizontal"
+                                     HeightRequest="20"
+                                     Margin="10,0">
+
+                        <!-- DEFECT RadioButton, Visible only if Functionality_Access is not "InLine Repair" -->
+                        <RadioButton  IsChecked="{Binding IsDefectChecked}"
+                                      IsVisible="{Binding IsDefectVisible}" 
+                                      VerticalOptions="Center"
+                                      HorizontalOptions="Start" />
+                        <Label  Text="DEFECT"
+                                IsVisible="{Binding IsDefectVisible}"
+                                VerticalOptions="Center"
+                                HorizontalOptions="StartAndExpand"
+                                FontAttributes="Bold"
+                                TextColor="{StaticResource BlackColor}" />
+
+                        <!-- DECLARATION RadioButton, Always Visible -->
+                        <RadioButton  IsChecked="{Binding IsDeclarationChecked}"
+                                      VerticalOptions="Center"
+                                      HorizontalOptions="EndAndExpand" />
+                        <Label  Text="DECLARATION"
+                                VerticalOptions="Center"
+                                HorizontalOptions="End"
+                                FontAttributes="Bold"
+                                TextColor="{StaticResource BlackColor}" />
+                    </StackLayout>
+                    <Label Margin="5,0"
+                           TextColor="{StaticResource BlackColor}"
+                           HorizontalOptions="Start" >
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Shop"></Span>
+                                <Span Text="*" TextColor="Red"></Span>
+                                <Span Text=" (Responsibility)"></Span>
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                    <Frame CornerRadius="0"
+                           HasShadow="False"
+                           Padding="5"
+                           HeightRequest="35"
+                           IsClippedToBounds="True"
+                           HorizontalOptions="FillAndExpand"
+                           Margin="10,5"
+                           BorderColor="{OnPlatform Android='Gray', UWP='Transparent'}">
+                        <custom:DropDown x:Name="ShopDropdown"
+                                         Margin="0"
+                                         SelectedIndex="{Binding ShopIndex,Mode=TwoWay}"
+                                         ItemsSource="{Binding ShopStringList}"
+                                         HorizontalOptions="FillAndExpand"
+                                         VerticalOptions="FillAndExpand">
+                            <custom:DropDown.Triggers>
+                                <DataTrigger TargetType="custom:DropDown"
+                                             Binding="{Binding Source={x:Reference ShopDropdown}, Path = SelectedIndex}"
+                                             Value="0">
+                                    <Setter Property="BackgroundColor"
+                                            Value="LightYellow" />
+                                </DataTrigger>
+                            </custom:DropDown.Triggers>
+                        </custom:DropDown>
+                    </Frame>
+                    <Label Margin="5,0"
+                           TextColor="{StaticResource BlackColor}"
+                           HorizontalOptions="Start" >
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Defect Rank"></Span>
+                                <Span Text="*" TextColor="Red"></Span>
+                            </FormattedString>
+                        </Label.FormattedText>
+
+                    </Label>
+                    <Frame CornerRadius="0"
+                           HasShadow="False"
+                           Padding="5"
+                           HeightRequest="35"
+                           IsClippedToBounds="True"
+                           HorizontalOptions="FillAndExpand"
+                           Margin="10,5"
+                           BorderColor="{OnPlatform Android='Gray', UWP='Transparent'}">
+                        <custom:DropDown x:Name="RankDropdown"
+                                         Margin="0"
+                                         SelectedIndex="{Binding RankIndex, Mode=TwoWay}"
+                                         ItemsSource="{Binding RankStringList}"
+                                         HorizontalOptions="FillAndExpand"
+                                         VerticalOptions="FillAndExpand">
+                            <custom:DropDown.Triggers>
+                                <DataTrigger TargetType="custom:DropDown"
+                                             Binding="{Binding Source={x:Reference RankDropdown}, Path = SelectedIndex}"
+                                             Value="0">
+                                    <Setter Property="BackgroundColor"
+                                            Value="LightYellow" />
+                                </DataTrigger>
+                            </custom:DropDown.Triggers>
+                        </custom:DropDown>
+                    </Frame>
+
+                    <Label Margin="5,0"
+                           TextColor="{StaticResource BlackColor}"
+                           HorizontalOptions="Start" >
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Vehicle Area Main"></Span>
+                                <Span Text="*" TextColor="Red"></Span>
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                    <Frame CornerRadius="0"
+                           HasShadow="False"
+                           Padding="5"
+                           HeightRequest="35"
+                           IsClippedToBounds="True"
+                           HorizontalOptions="FillAndExpand"
+                           Margin="10,5"
+                           BorderColor="{OnPlatform Android='Gray', UWP='Transparent'}">
+                        <custom:DropDown x:Name="AreaDropdown"
+                                         Margin="0"
+                                         SelectedIndex="{Binding AreaIndex, Mode=TwoWay}"
+                                         ItemsSource="{Binding AreaStringList}"
+                                         HorizontalOptions="FillAndExpand"
+                                         VerticalOptions="FillAndExpand">
+                            <custom:DropDown.Triggers>
+                                <DataTrigger TargetType="custom:DropDown"
+                                             Binding="{Binding Source={x:Reference AreaDropdown}, Path = SelectedIndex}"
+                                             Value="0">
+                                    <Setter Property="BackgroundColor"
+                                            Value="LightYellow" />
+                                </DataTrigger>
+                            </custom:DropDown.Triggers>
+                        </custom:DropDown>
+                    </Frame>
+                    <Label Margin="5,0"
+                           TextColor="{StaticResource BlackColor}"
+                           HorizontalOptions="Start" >
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Defect Category"></Span>
+                                <Span Text="*" TextColor="Red"></Span>
+                            </FormattedString>
+                        </Label.FormattedText>
+
+                    </Label>
+                    <Frame CornerRadius="0"
+                           HasShadow="False"
+                           Padding="5"
+                           HeightRequest="35"
+                           IsClippedToBounds="True"
+                           HorizontalOptions="FillAndExpand"
+                           Margin="10,5"
+                           BorderColor="{OnPlatform Android='Gray', UWP='Transparent'}">
+                        <custom:DropDown x:Name="categoryDropDown"
+                                         Margin="0"
+                                         SelectedIndex="{Binding CategoryIndex, Mode=TwoWay}"
+                                         ItemsSource="{Binding CategoryStringList}"
+                                         HorizontalOptions="FillAndExpand"
+                                         VerticalOptions="FillAndExpand">
+                            <custom:DropDown.Triggers>
+                                <DataTrigger TargetType="custom:DropDown"
+                                             Binding="{Binding Source={x:Reference categoryDropDown}, Path = SelectedIndex}"
+                                             Value="0">
+                                    <Setter Property="BackgroundColor"
+                                            Value="LightYellow" />
+                                </DataTrigger>
+                            </custom:DropDown.Triggers>
+                        </custom:DropDown>
+                    </Frame>
+                    <Label Margin="5,0" Text="Feedback Line"
+                           TextColor="{StaticResource BlackColor}"
+                           HorizontalOptions="Start" >
+
+                    </Label>
+                    <Frame CornerRadius="0"
+                        HasShadow="False"
+                        Padding="5"
+                        HeightRequest="35"
+                        IsClippedToBounds="True"
+                        HorizontalOptions="FillAndExpand"
+                        Margin="10,5"
+                        BorderColor="{OnPlatform Android='Gray', UWP='Transparent'}">
+                        <custom:DropDown x:Name="LineDropdown" IsEnabled="{Binding IsLineDropdownEnabled}"
+                                          Margin="0"
+                                          SelectedIndex="{Binding LineIndex,Mode=TwoWay}"
+                                          ItemsSource="{Binding LineStringList}"
+                                          HorizontalOptions="FillAndExpand"
+                                          VerticalOptions="FillAndExpand">
+                            <custom:DropDown.BackgroundColor>
+                                <MultiBinding Converter="{StaticResource SelectedIndexToColorConverter}">
+                                    <Binding Path="IsEnabled" Source="{x:Reference LineDropdown}" />
+                                    <Binding Path="SelectedIndex" Source="{x:Reference LineDropdown}" />
+                                </MultiBinding>
+                            </custom:DropDown.BackgroundColor>
+                        </custom:DropDown>
+                    </Frame>
+                    <Label Margin="5,0"
+                           Text="Feedback Process"
+                           TextColor="{StaticResource BlackColor}"
+                           HorizontalOptions="Start" >
+                    </Label>
+                    <Frame CornerRadius="0"
+                           HasShadow="False"
+                            Padding="5"
+                            HeightRequest="35"
+                            IsClippedToBounds="True"
+                            HorizontalOptions="FillAndExpand"
+                            Margin="10,5"
+                            BorderColor="{OnPlatform Android='Gray', UWP='Transparent'}">
+                        <custom:DropDown  x:Name="ProcessDropdown" IsEnabled="{Binding IsProcessDropdownEnabled}"
+                                          Margin="0"
+                                          SelectedIndex="{Binding ProcessIndex,Mode=TwoWay}"
+                                          ItemsSource="{Binding ProcessStringList}"
+                                          HorizontalOptions="FillAndExpand"
+                                          VerticalOptions="FillAndExpand">
+                            <custom:DropDown.BackgroundColor>
+                                <MultiBinding Converter="{StaticResource SelectedIndexToColorConverter}">
+                                    <Binding Path="IsEnabled" Source="{x:Reference ProcessDropdown}" />
+                                    <Binding Path="SelectedIndex" Source="{x:Reference ProcessDropdown}" />
+                                </MultiBinding>
+                            </custom:DropDown.BackgroundColor>
+                        </custom:DropDown>
+                    </Frame>
+                    <Label Margin="5,0"
+                           TextColor="{StaticResource BlackColor}"
+                           HorizontalOptions="Start" >
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Defect Description"></Span>
+                                <Span Text="*" TextColor="Red"></Span>
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                    <Frame CornerRadius="0"
+                           HasShadow="False"
+                           Padding="5"
+                           HeightRequest="150"
+                           IsClippedToBounds="True"
+                           HorizontalOptions="FillAndExpand"
+                           Margin="10,5,10,10"
+                           BorderColor="{OnPlatform Android='Gray', UWP='Transparent'}">
+
+                        <Editor Margin="0,0,0,-15" Keyboard="Text"
+                                VerticalOptions="FillAndExpand"
+                                HorizontalOptions="FillAndExpand"
+                                Text="{Binding Description}"
+                                MaxLength="250">
+                            <Editor.Behaviors>
+                                <helpers:EditorBehavior />
+                                <xct:EventToCommandBehavior EventName="Focused"
+                                                            Command="{Binding EditorDescriptionCommand}" />
+                            </Editor.Behaviors>
+                        </Editor>
+                    </Frame>
+                </StackLayout>
+            </ScrollView>
+
+            <StackLayout Grid.Row="1"
+                         Orientation="Horizontal"
+                         HorizontalOptions="FillAndExpand"
+                         Padding="0"
+                         VerticalOptions="End"
+                         BackgroundColor="Transparent">
+
+                <Button Text="Cancel"
+                        HorizontalOptions="FillAndExpand"
+                        Margin="0,0,0,10"
+                        Style="{StaticResource BlueButton}"
+                        Command="{Binding CancelCommand}" />
+
+
+                <Button Text="Submit"
+                        HorizontalOptions="FillAndExpand"
+                        Margin="0,0,0,10"
+                        Style="{StaticResource BlueButton}"
+                        Command="{Binding SubmitCommand}" />
+
+            </StackLayout>
+
+        </Grid>
+
+    </ContentPage.Content>
+</ContentPage>

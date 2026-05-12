@@ -1,0 +1,169 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<popupPage:PopupPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:popupPage="clr-namespace:Rg.Plugins.Popup.Pages;assembly=Rg.Plugins.Popup"
+             xmlns:custom="clr-namespace:VDEM.Mobile.CustomRenderers"
+             x:Class="VDEM.Mobile.Views.CheckItemSurface">
+    <ContentPage.Content>
+        <!--<Frame Padding="0"
+               BackgroundColor="White"
+               Margin="20,50,20,20">
+            <StackLayout x:Name="stackLayout">
+
+                <StackLayout Orientation="Horizontal"
+                             Margin="20,0"
+                             VerticalOptions="Start"
+                             HorizontalOptions="FillAndExpand">
+                    <ImageButton x:Name="closeIcon"
+                                 Source="CancelIcon.png"
+                                 Aspect="AspectFit"
+                                 Margin="0,10,0,0"
+                                 WidthRequest="25"
+                                 HeightRequest="30"
+                                 VerticalOptions="Start"
+                                 HorizontalOptions="StartAndExpand"
+                                 Clicked="closeIcon_Clicked" />
+                </StackLayout>
+                <Frame Style="{StaticResource BlueHeadFrame}">
+                    <Label x:Name="checkItemNameLabel" 
+                           Style="{StaticResource WhiteMediumBold}"
+                           VerticalOptions="Center"
+                           HorizontalTextAlignment="Center"
+                           HorizontalOptions="FillAndExpand" />
+                </Frame>
+                <Grid x:Name="mainGrid"
+                      BackgroundColor="Black"
+                      VerticalOptions="CenterAndExpand"
+                      HorizontalOptions="CenterAndExpand"
+                      HeightRequest="304"
+                      WidthRequest="304"
+                      IsClippedToBounds="True">
+
+                    <Grid x:Name="abslayout"
+                          RowSpacing="2"
+                          ColumnSpacing="2"
+                          Margin="0"
+                          VerticalOptions="FillAndExpand"
+                          BackgroundColor="White"
+                          IsClippedToBounds="True">
+                        
+                        <Grid x:Name="GridLines"
+                              BackgroundColor="Black"
+                              InputTransparent="True"
+                              RowSpacing="2"
+                              VerticalOptions="FillAndExpand" />
+
+                        <custom:CustomImage x:Name="myImage"
+                                            BackgroundColor="Transparent"
+                                            VerticalOptions="FillAndExpand"
+                                            TapEvent="myImage_TapEvent" />
+                    </Grid>
+
+                </Grid>
+                <Button x:Name="tickIcon"
+                        Text="Ok"
+                        Style="{StaticResource BlueButton}"
+                        HeightRequest="50"
+                        WidthRequest="70"
+                        Margin="0,0,20,20"
+                        VerticalOptions="EndAndExpand"
+                        HorizontalOptions="EndAndExpand"
+                        Clicked="tickIcon_Clicked" />
+            </StackLayout>
+        </Frame>-->
+        <Frame Padding="0"
+               BackgroundColor="White"
+               Margin="20,50,20,20">
+            <!--<ScrollView VerticalOptions="FillAndExpand" HorizontalOptions="FillAndExpand">-->
+            <StackLayout x:Name="stackLayout">
+                <StackLayout Orientation="Horizontal"
+                             Margin="20,0"
+                             VerticalOptions="Start"
+                             HorizontalOptions="FillAndExpand">
+                    <!--<Image Source="CancelIcon.png" Aspect="AspectFit" Margin="0,10,0,0" WidthRequest="25" HeightRequest="30" VerticalOptions="Start" HorizontalOptions="StartAndExpand">
+                        <Image.GestureRecognizers>
+                            <DragGestureRecognizer/>
+                        </Image.GestureRecognizers>
+                    </Image>-->
+                    <ImageButton x:Name="closeIcon"
+                                 Source="CancelIcon.png"
+                                 Aspect="AspectFit"
+                                 Margin="0,10,0,0"
+                                 WidthRequest="25"
+                                 HeightRequest="30"
+                                 VerticalOptions="Start"
+                                 HorizontalOptions="StartAndExpand"
+                                 Clicked="closeIcon_Clicked" />
+                    <!--<ImageButton x:Name="undoIcon" Source="Undo_Icon.png" Aspect="AspectFit" Margin="0,10,20,0" WidthRequest="25" HeightRequest="30" VerticalOptions="Start" HorizontalOptions="End" Clicked="undoIcon_Clicked"/>-->
+                    <!--<ImageButton x:Name="tickIcon" Source="Tick_Icon.png" Aspect="AspectFit" Margin="10,10,20,0" WidthRequest="25" HeightRequest="30" VerticalOptions="Start" HorizontalOptions="End" Clicked="tickIcon_Clicked"/>-->
+                </StackLayout>
+                <Frame Style="{StaticResource BlueHeadFrame}">
+                    <Label x:Name="checkItemNameLabel"
+                           Style="{StaticResource WhiteMediumBold}"
+                           VerticalOptions="Center"
+                           HorizontalTextAlignment="Center"
+                           HorizontalOptions="FillAndExpand" />
+                </Frame>
+                <Grid x:Name="mainGrid"
+                      BackgroundColor="Black"
+                      VerticalOptions="CenterAndExpand"
+                      HorizontalOptions="CenterAndExpand"
+                      HeightRequest="304"
+                      WidthRequest="304"
+                      IsClippedToBounds="True">
+                    <!--<Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>-->
+
+                    <!--<sk:SKCanvasView x:Name="canvasView" Grid.RowSpan="3" Margin="0" BackgroundColor="Purple" EnableTouchEvents="True" InputTransparent="False"
+                             PaintSurface="SKCanvasView_PaintSurface" Touch="SKCanvasView_Touch"
+                             HorizontalOptions="FillAndExpand" VerticalOptions="FillAndExpand">
+                        <sk:SKCanvasView.GestureRecognizers>
+                            <DropGestureRecognizer/>
+                        </sk:SKCanvasView.GestureRecognizers>
+                    </sk:SKCanvasView>-->
+
+                    <Grid x:Name="abslayout"
+                          RowSpacing="2"
+                          ColumnSpacing="2"
+                          Margin="0"
+                          VerticalOptions="FillAndExpand"
+                          BackgroundColor="White"
+                          IsClippedToBounds="True">
+                        <custom:CustomImage x:Name="myImage"
+                                            Aspect="Fill"
+                                            BackgroundColor="Transparent"
+                                            VerticalOptions="FillAndExpand"
+                                            TapEvent="myImage_TapEvent" />
+                        <Grid x:Name="GridLines"
+                              BackgroundColor="Transparent"
+                              InputTransparent="True"
+                              RowSpacing="0"
+                              VerticalOptions="FillAndExpand" />
+
+                        <!--<custom:CustomImage x:Name="myImage"
+                                            BackgroundColor="Transparent"
+                                            VerticalOptions="FillAndExpand"
+                                            TapEvent="myImage_TapEvent" />-->
+                    </Grid>
+                    <!--<Frame x:Name="frame1" IsVisible="false" Margin="0" Padding="0" Grid.Row="0" BorderColor="LightGray" BackgroundColor="Transparent" InputTransparent="True"/>-->
+                    <!--<Frame x:Name="frame2" Margin="0" Padding="0" Grid.Row="1" BorderColor="LightGray" BackgroundColor="Transparent" InputTransparent="True"/>
+                    <Frame x:Name="frame3" Margin="0" Padding="0" Grid.Row="2" BorderColor="LightGray" BackgroundColor="Transparent" InputTransparent="True"/>-->
+
+                </Grid>
+                <Button x:Name="tickIcon"
+                        Text="Ok"
+                        Style="{StaticResource BlueButton}"
+                        HeightRequest="50"
+                        WidthRequest="70"
+                        Margin="0,0,20,20"
+                        VerticalOptions="EndAndExpand"
+                        HorizontalOptions="EndAndExpand"
+                        Clicked="tickIcon_Clicked" />
+            </StackLayout>
+            <!--</ScrollView>-->
+        </Frame>
+    </ContentPage.Content>
+</popupPage:PopupPage>

@@ -1,0 +1,151 @@
+﻿using VDEM.Lib.Database;
+using VDEM.Lib.BusinessLogic.Helper;
+using VDEM.Lib.Interface.SuffixMaster;
+using System.Collections.Generic;
+
+namespace VDEM.Lib.BusinessLogic.SuffixMaster
+{
+    public class GetSuffixListBL : BusinessLogicBC
+    {
+        public GetSuffixListBL(ref DBConnection dbco)
+        {
+            dbc = dbco;
+        }
+
+        /// <summary>
+        /// Business logic to fetch suffix master data based on input
+        /// </summary>
+        /// <param name="ip"></param>
+        /// <param name="op"></param>
+        /// <returns>Object containing suffix master data</returns>
+        public int GetSuffixList(ref GetSuffixListIP ip, ref GetSuffixListOP op)
+        {
+            
+            List<TB_M_KATASHIKI_MASTER> tmpKatashiki = new List<TB_M_KATASHIKI_MASTER>();
+            string katWhereCondition = "where PK_ID > 0";
+
+            if (ip.engineType != "ALL")
+            {
+                katWhereCondition += " and PK_ID_ENGINE_TYPE = " + ip.engineType;
+            }
+
+            if (ip.brandName != "ALL")
+            {
+                katWhereCondition += " and PK_ID_BRAND_NAME = " + ip.brandName;
+            }
+
+            if (ip.transType != "ALL")
+            {
+                katWhereCondition += " and PK_ID_TRANSMISSION_TYPE = " + ip.transType;
+            }
+
+            if (ip.driveType != "ALL")
+            {
+                katWhereCondition += " and PK_ID_DRIVE_TYPE = " + ip.driveType;
+            }
+
+            if (ip.handleType != "ALL")
+            {
+                katWhereCondition += " and PK_ID_HANDLE_TYPE = " + ip.handleType;
+            }
+
+            if (ip.fuelType != "ALL")
+            {
+                katWhereCondition += " and PK_ID_FUEL_TYPE = " + ip.fuelType;
+            }
+
+            if (ip.gradeType != "ALL")
+            {
+                katWhereCondition += " and PK_ID_GRADE_TYPE = " + ip.gradeType;
+            }
+
+            if (ip.destination != "ALL")
+            {
+                katWhereCondition += " and PK_ID_DESTINATION = " + ip.destination;
+            }
+
+            if (ip.emissionType != "ALL")
+            {
+                katWhereCondition += " and PK_ID_EMISSION_TYPE = " + ip.emissionType;
+            }
+
+            log.Info("whereCondition :  " + katWhereCondition);
+            rc = dbc.Select(ref errorMessage, katWhereCondition, ref tmpKatashiki);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+
+
+
+            List<TB_M_SUFFIX_MASTER> tmpSuffix = new List<TB_M_SUFFIX_MASTER>();
+
+            if (ip.isActive == "Deactivated")
+            {
+                ip.isActive = "0";
+            }
+            if (ip.isActive == "Active")
+            {
+                ip.isActive = "1";
+            }
+
+            whereCondition = "where PK_ID > 0";
+
+            if (ip.suffixPkId != "ALL")
+            {
+                whereCondition += " and PK_ID = " + ip.suffixPkId;
+            }
+            if (ip.plantCode != "ALL")
+            {
+                whereCondition += " and PK_ID_PLANT = " + ip.plantCode;
+            }
+            if (ip.modelCode != "ALL")
+            {
+                whereCondition += " and PK_ID_MODEL = " + ip.modelCode;
+            }
+            if (ip.katashikiPkId != "ALL")
+            {
+                whereCondition += " and PK_ID_KATASHIKI = " + ip.katashikiPkId;
+            }
+            if (ip.isActive != "ALL")
+            {
+                whereCondition += " and IS_ACTIVE = " + ip.isActive;
+            }
+
+            whereCondition += " order by VEHICLE_SUFFIX_CODE ASC";
+            
+
+            rc = dbc.Select(ref errorMessage, whereCondition, ref tmpSuffix);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+
+            List<TB_M_SUFFIX_MASTER> tmpSuffixSorted = new List<TB_M_SUFFIX_MASTER>();
+
+            for(int i=0; i< tmpSuffix.Count; i++)
+            {
+                for (int j=0; j< tmpKatashiki.Count; j++)
+                {
+                    TB_M_SUFFIX_MASTER tmp = new TB_M_SUFFIX_MASTER();
+
+                    if(tmpSuffix[i].PK_ID_KATASHIKI == tmpKatashiki[j].PK_ID)
+                    {
+                        tmp = tmpSuffix[i];
+                        tmpSuffixSorted.Add(tmp);
+                    }
+                }
+            }
+
+            op.suffixMaster = tmpSuffixSorted;
+
+            return rc;
+        }
+    }
+}

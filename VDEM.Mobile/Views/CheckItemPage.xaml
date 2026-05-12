@@ -1,0 +1,328 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="VDEM.Mobile.Views.CheckItemPage"
+             xmlns:helpers="clr-namespace:VDEM.Mobile.Helpers"
+             Title="{Binding ProcessName}"
+             x:Name="checkItemPage"
+             NavigationPage.HasBackButton="False">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Order="Primary"
+                     Command="{Binding HomeCommand}"
+                     IconImageSource="Home_Icon.png" />
+    </ContentPage.ToolbarItems>
+    <ContentPage.Resources>
+        <ResourceDictionary>
+            <DataTemplate x:Key="WithImage">
+                <Grid VerticalOptions="FillAndExpand">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="45" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Frame Grid.Column="0"
+                           Grid.Row="0"
+                           BorderColor="{StaticResource DimGrayColor}"
+                           Padding="0"
+                           Margin="2"
+                           BackgroundColor="{StaticResource PaleGreen}"
+                           HorizontalOptions="FillAndExpand">
+                        <Label Text="{Binding CheckItemSeq}"
+                               HorizontalTextAlignment="Center"
+                               VerticalTextAlignment="Center"
+                               TextColor="{StaticResource BlackColor}"
+                               FontSize="16"
+                               HorizontalOptions="FillAndExpand" />
+                    </Frame>
+                    <Frame Grid.Column="1"
+                           Grid.Row="0"
+                           BorderColor="{StaticResource DimGrayColor}"
+                           Padding="10,5"
+                           Margin="2"
+                           BackgroundColor="White"
+                           HorizontalOptions="FillAndExpand">
+                        <!--<StackLayout Orientation="Horizontal">
+                            <Label Text="{Binding ItemDescription}" HorizontalTextAlignment="Start" VerticalTextAlignment="Center" TextColor="{StaticResource BlackColor}" FontSize="16" HorizontalOptions="FillAndExpand"/>
+                            <Image Source="{Binding PriorityImage}" BackgroundColor="Transparent" Aspect="AspectFit" VerticalOptions="CenterAndExpand" HorizontalOptions="EndAndExpand" Margin="0" HeightRequest="30" WidthRequest="25"/>
+                            <StackLayout.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding BindingContext.ItemGroupClicked, Source={x:Reference checkItemPage}}" CommandParameter="{Binding .}"/>
+                            </StackLayout.GestureRecognizers>
+                        </StackLayout>-->
+                        <!--<Grid>-->
+                        <StackLayout VerticalOptions="FillAndExpand" HorizontalOptions="FillAndExpand">
+                            <Label Text="{Binding ItemDescription}"
+                                   HorizontalTextAlignment="Start"
+                                   VerticalTextAlignment="Center"
+                                   TextColor="{StaticResource BlackColor}"
+                                   FontSize="16"
+                                   HorizontalOptions="FillAndExpand" />
+                            <Image Source="{Binding CheckItemImage}"
+                               BackgroundColor="White"
+                               InputTransparent="True"
+                               Aspect="AspectFit"
+                               VerticalOptions="CenterAndExpand"
+                               HorizontalOptions="CenterAndExpand"
+                               Margin="0"
+                               HeightRequest="100">
+                                <!--<Image.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding BindingContext.ImageEditCommand, Source={x:Reference checkItemPage}}" CommandParameter="{Binding .}"/>
+                                </Image.GestureRecognizers>-->
+                            </Image>
+                        </StackLayout>
+                      
+                        <!--<ImageButton Padding="5" Source="Edit_Icon.png" BorderColor="Black" CornerRadius="25" BorderWidth="1" BackgroundColor="Transparent" VerticalOptions="Start" HorizontalOptions="End" 
+                                         HeightRequest="30" WidthRequest="30" 
+                                         Command="{Binding BindingContext.ImageEditCommand, Source={x:Reference checkItemPage}}"
+                                         CommandParameter="{Binding .}"/>-->
+                        <!--</Grid>-->
+                        <Frame.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding BindingContext.ImageEditCommand, Source={x:Reference checkItemPage}}"
+                                                  CommandParameter="{Binding .}" />
+                        </Frame.GestureRecognizers>
+                    </Frame>
+                </Grid>
+            </DataTemplate>
+            <DataTemplate x:Key="WithText">
+                <Grid VerticalOptions="FillAndExpand">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="45" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Frame Grid.Column="0"
+                           Grid.Row="0"
+                           BorderColor="{StaticResource DimGrayColor}"
+                           Padding="0"
+                           Margin="2"
+                           BackgroundColor="{StaticResource PaleGreen}"
+                           HorizontalOptions="FillAndExpand">
+                        <Label Text="{Binding CheckItemSeq}"
+                               HorizontalTextAlignment="Center"
+                               VerticalTextAlignment="Center"
+                               TextColor="{StaticResource BlackColor}"
+                               FontSize="16"
+                               HorizontalOptions="FillAndExpand" />
+                    </Frame>
+                    <Frame Grid.Column="1"
+                           Grid.Row="0"
+                           BorderColor="{StaticResource DimGrayColor}"
+                           Padding="10,5"
+                           Margin="2"
+                           BackgroundColor="{Binding CheckItemBgColor}"
+                           HorizontalOptions="FillAndExpand">
+                        <StackLayout Orientation="Horizontal">
+                            <Label Text="{Binding ItemDescription}"
+                                   HorizontalTextAlignment="Start"
+                                   VerticalTextAlignment="Center"
+                                   TextColor="{StaticResource BlackColor}"
+                                   FontSize="16"
+                                   HorizontalOptions="FillAndExpand" />
+                            <Image Source="{Binding PriorityImage}"
+                                   BackgroundColor="Transparent"
+                                   Aspect="AspectFit"
+                                   VerticalOptions="CenterAndExpand"
+                                   HorizontalOptions="EndAndExpand"
+                                   Margin="0"
+                                   HeightRequest="30"
+                                   WidthRequest="25" />
+                            <StackLayout.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding BindingContext.ItemGroupClicked, Source={x:Reference checkItemPage}}"
+                                                      CommandParameter="{Binding .}" />
+                            </StackLayout.GestureRecognizers>
+                        </StackLayout>
+                    </Frame>
+                </Grid>
+            </DataTemplate>
+            <helpers:CustomTemplateSelector x:Key="checkItemTemplate"
+                                            ImageTemplate="{StaticResource WithImage}"
+                                            TextTemplate="{StaticResource WithText}" />
+        </ResourceDictionary>
+    </ContentPage.Resources>
+    <ContentPage.Content>
+        <AbsoluteLayout>
+            <StackLayout VerticalOptions="FillAndExpand"
+                         Spacing="0"
+                         Padding="5"
+                         AbsoluteLayout.LayoutFlags="All"
+                         AbsoluteLayout.LayoutBounds="0,0,1,1">
+                <StackLayout Orientation="Horizontal"
+                             Margin="10,0">
+                    <Label Text="{Binding Date,StringFormat='{0:dd MMM yyyy}'}"
+                           Style="{StaticResource BlackSmallBold}"
+                           HorizontalOptions="StartAndExpand" />
+                    <Label Text="{Binding ShiftName}"
+                           Style="{StaticResource BlackSmallBold}"
+                           HorizontalOptions="CenterAndExpand" />
+                    <Label Text="{Binding UserID}"
+                           Style="{StaticResource BlackSmallBold}"
+                           HorizontalOptions="EndAndExpand" />
+                </StackLayout>
+                <BoxView Style="{StaticResource GrayLine}" />
+
+                <StackLayout Orientation="Horizontal"
+                             HorizontalOptions="StartAndExpand"
+                             Spacing="0">
+                    <Label Text="{Binding VehicleNumber}"
+                           HorizontalOptions="Start"
+                           VerticalOptions="Center"
+                           Padding="10,5,0,5"
+                           Style="{StaticResource BlueMediumBold}" />
+                    <Label Text="{Binding EntryCount}"
+                           VerticalOptions="Center"
+                           HorizontalOptions="Start"
+                           Padding="0,5,5,5"
+                           Margin="0"
+                           Style="{StaticResource RedMediumBold}" />
+                </StackLayout>
+                <Frame Style="{StaticResource BlueHeadFrame}">
+                    <Label Text="{Binding AreaName}"
+                           HorizontalOptions="CenterAndExpand"
+                           VerticalOptions="Center"
+                           HorizontalTextAlignment="Center"
+                           Style="{StaticResource WhiteMediumBold}" />
+                </Frame>
+                <StackLayout Margin="10,10,10,0">
+                    <Grid VerticalOptions="FillAndExpand"
+                          HeightRequest="90">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="45" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Frame Grid.Column="0"
+                               BorderColor="Black"
+                               Padding="5"
+                               Margin="2"
+                               BackgroundColor="{StaticResource PaleGreen}"
+                               HorizontalOptions="FillAndExpand">
+                            <Label Text="Sl.No"
+                                   TextColor="{StaticResource BlackColor}"
+                                   VerticalTextAlignment="Center"
+                                   HorizontalTextAlignment="Center"
+                                   FontSize="12"
+                                   HorizontalOptions="Center" />
+                        </Frame>
+                        <Frame Grid.Column="1"
+                               BorderColor="Black"
+                               Padding="5"
+                               Margin="2"
+                               BackgroundColor="{StaticResource ThemeBlueEnd}"
+                               HorizontalOptions="FillAndExpand">
+                            <Label Text="CHECK ITEM"
+                                   TextColor="{StaticResource BlackColor}"
+                                   VerticalTextAlignment="Center"
+                                   FontSize="18"
+                                   FontAttributes="Bold"
+                                   HorizontalOptions="Center" />
+                        </Frame>
+
+                    </Grid>
+                </StackLayout>
+                <!--<ScrollView x:Name="CheckItemScroll" Scrolled="ScrollView_Scrolled" VerticalScrollBarVisibility="Always">-->
+                <CollectionView x:Name="CheckItemList"
+                                Margin="10,0"
+                                ItemsSource="{Binding CheckListCollection}"
+                                ItemTemplate="{StaticResource checkItemTemplate}"
+                                Scrolled="CheckItemList_Scrolled">
+                    <!--<CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid VerticalOptions="FillAndExpand">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="45"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+                                    <Frame Grid.Column="0" Grid.Row="0" BorderColor="{StaticResource DimGrayColor}" Padding="0" Margin="2" BackgroundColor="{StaticResource PaleGreen}" HorizontalOptions="FillAndExpand">
+                                        <Label Text="{Binding CheckItemSeq}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" TextColor="{StaticResource BlackColor}" FontSize="16" HorizontalOptions="FillAndExpand"/>
+                                    </Frame>
+                                    <Frame Grid.Column="1" Grid.Row="0" BorderColor="{StaticResource DimGrayColor}" Padding="10,5" Margin="2" BackgroundColor="{Binding CheckItemBgColor}" HorizontalOptions="FillAndExpand">
+                                        <StackLayout Orientation="Horizontal">
+                                            <Label Text="{Binding ItemDescription}" HorizontalTextAlignment="Start" VerticalTextAlignment="Center" TextColor="{StaticResource BlackColor}" FontSize="16" HorizontalOptions="FillAndExpand"/>
+                                            <Image Source="{Binding PriorityImage}" BackgroundColor="Transparent" Aspect="AspectFit" VerticalOptions="CenterAndExpand" HorizontalOptions="EndAndExpand" Margin="0" HeightRequest="30" WidthRequest="25"/>
+                                            <StackLayout.GestureRecognizers>
+                                                <TapGestureRecognizer Command="{Binding BindingContext.ItemGroupClicked, Source={x:Reference checkItemPage}}" CommandParameter="{Binding .}"/>
+                                            </StackLayout.GestureRecognizers>
+                                        </StackLayout>
+                                    </Frame>
+                                </Grid>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>-->
+                </CollectionView>
+                <!--</ScrollView>-->
+                <StackLayout Orientation="Horizontal"
+                             HorizontalOptions="FillAndExpand"
+                             VerticalOptions="End"
+                             Margin="0"
+                             Padding="5">
+
+                    <Button Text="Back"
+                            Command="{Binding BackCommand}"
+                            HorizontalOptions="FillAndExpand"
+                            Style="{StaticResource BlueButton}" />
+                    <Button Text="Complete Inspection"
+                            Command="{Binding InspecCompleteCommand}"
+                            HorizontalOptions="FillAndExpand"
+                            Style="{StaticResource AreaCompleteButton}">
+                        <Button.Triggers>
+                            <DataTrigger TargetType="Button"
+                                         Binding="{Binding IsAreaDefect}"
+                                         Value="True">
+                                <Setter Property="BorderColor"
+                                        Value="Red" />
+                                <Setter Property="BorderWidth"
+                                        Value="2" />
+                            </DataTrigger>
+                            <DataTrigger TargetType="Button"
+                                         Binding="{Binding IsAreaDefect}"
+                                         Value="False">
+                                <Setter Property="Style"
+                                        Value="{StaticResource AreaCompleteButton}" />
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
+
+                </StackLayout>
+
+            </StackLayout>
+            <!--<Frame x:Name="upfloatingButton"
+                   Padding="5"
+                   Margin="0,160,10,50"
+                   VerticalOptions="Start"
+                   HorizontalOptions="End"
+                   HeightRequest="25"
+                   WidthRequest="25"
+                   CornerRadius="30"
+                   AbsoluteLayout.LayoutFlags="All"
+                   AbsoluteLayout.LayoutBounds="0,0,1,1" 
+                   IsVisible="False">
+                <Image  Source="Double_UpArrow.png"
+                        Aspect="AspectFit"
+                        HeightRequest="15"
+                        WidthRequest="15"
+                        VerticalOptions="CenterAndExpand" />
+            </Frame>-->
+            <Frame x:Name="floatingButton"
+                   Padding="5"
+                   Margin="0,0,10,50"
+                   VerticalOptions="End"
+                   HorizontalOptions="End"
+                   HeightRequest="25"
+                   WidthRequest="25"
+                   CornerRadius="30"
+                   AbsoluteLayout.LayoutFlags="All"
+                   AbsoluteLayout.LayoutBounds="0,0,1,1">
+                <Image x:Name="Float_Image"
+                       Source="Double_DownArrow.png"
+                       Aspect="AspectFit"
+                       HeightRequest="15"
+                       WidthRequest="15"
+                       VerticalOptions="CenterAndExpand" />
+            </Frame>
+        </AbsoluteLayout>
+    </ContentPage.Content>
+</ContentPage>

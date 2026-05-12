@@ -1,0 +1,75 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<popupPage:PopupPage xmlns:popupPage="clr-namespace:Rg.Plugins.Popup.Pages;assembly=Rg.Plugins.Popup"
+                     xmlns="http://xamarin.com/schemas/2014/forms"
+                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                     x:Class="VDEM.Mobile.Views.Popup.SpecificationPopup"
+                     CloseWhenBackgroundIsClicked="False">
+
+    <Frame BackgroundColor="White"
+           HasShadow="False"
+           Padding="10"
+           VerticalOptions="Center"
+           HorizontalOptions="Center"
+           WidthRequest="300"
+           HeightRequest="400">
+
+        <StackLayout HorizontalOptions="Center" VerticalOptions="Center" Spacing="10">
+
+            <!-- Top Row: Spec Name Label + Close Button -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Label x:Name="specNameLabel"
+                       Text="Specification Name : "
+                       FontSize="16"
+                       TextColor="Black"
+                       Grid.Row="0"
+                       Grid.Column="0"
+                       HorizontalTextAlignment="Start"
+                       VerticalOptions="Center"/>
+
+                <Button x:Name="closeButton"
+                        Text="X"
+                        FontSize="20"
+                        FontAttributes="Bold"
+                        BackgroundColor="Transparent"
+                        TextColor="Red"
+                        Clicked="CloseButton_Clicked"
+                        Padding="0"
+                        WidthRequest="40"
+                        HeightRequest="40"
+                        Grid.Row="0"
+                        Grid.Column="1"
+                        HorizontalOptions="End"
+                        VerticalOptions="Start"/>
+            </Grid>
+
+            <!-- Standard Condition Label with ellipsis -->
+            <Label x:Name="standardConditionLabel"
+                   Text="Standard Condition : "
+                   Style="{StaticResource Black_16}"
+                   LineBreakMode="TailTruncation"
+                   MaxLines="2"
+                   HorizontalTextAlignment="Start"
+                   VerticalOptions="Start"
+                   />
+
+            <!-- Image -->
+            <Frame Padding="5"
+                   HeightRequest="200"
+                   WidthRequest="200"
+                   BorderColor="Black"
+                   HorizontalOptions="Center"
+                   VerticalOptions="Center">
+                <Image x:Name="popupImage"
+                       Aspect="AspectFit"
+                       HeightRequest="180"
+                       WidthRequest="180"/>
+            </Frame>
+
+        </StackLayout>
+    </Frame>
+</popupPage:PopupPage>

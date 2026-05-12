@@ -1,0 +1,90 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:xct="http://xamarin.com/schemas/2020/toolkit"
+             x:Class="VDEM.Mobile.Views.ReInspectionPage"
+             Title="{Binding ProcessName}">
+    <ContentPage.Content>
+        <StackLayout VerticalOptions="FillAndExpand"
+                     HorizontalOptions="FillAndExpand"
+                     BackgroundColor="{StaticResource WhiteColor}" Padding="5">
+            <StackLayout Orientation="Horizontal"
+                         HorizontalOptions="FillAndExpand"
+                         Margin="10,0">
+                <Label Text="{Binding Date,StringFormat='{0:dd MMM yyyy}'}"
+                       HorizontalOptions="StartAndExpand"
+                       Style="{StaticResource BlackSmallBold}" />
+                <Label Text="{Binding ShiftName}"
+                       HorizontalOptions="CenterAndExpand"
+                       Style="{StaticResource BlackSmallBold}" />
+                <Label Text="{Binding UserID}"
+                       HorizontalOptions="EndAndExpand"
+                       Style="{StaticResource BlackSmallBold}" />
+            </StackLayout>
+            <BoxView Style="{StaticResource GrayLine}" />
+            
+            <StackLayout Orientation="Horizontal"
+                         HorizontalOptions="StartAndExpand"
+                         Spacing="0">
+                <Label Text="{Binding VehicleNumber}"
+                       HorizontalOptions="Start"
+                       VerticalOptions="Center"
+                       Padding="10,5,0,5"
+                       BackgroundColor="White"
+                       Style="{StaticResource BlueMediumBold}" />
+                <Label Text="{Binding EntryCount}"
+                       VerticalOptions="Center"
+                       HorizontalOptions="Start"
+                       BackgroundColor="White"
+                       Padding="0,5,5,5"
+                       Margin="0"
+                       Style="{StaticResource RedMediumBold}" />
+            </StackLayout>
+
+
+            <StackLayout VerticalOptions="FillAndExpand">
+                <Label Text="VEHICLE              RE-INSPECTION ENTRY COUNT"
+                       FontSize="36"
+                       HorizontalTextAlignment="Center"
+                       VerticalTextAlignment="Center"
+                       LineBreakMode="WordWrap"
+                       TextColor="{StaticResource BlackColor}"
+                       FontAttributes="Bold"
+                       Margin="20"
+                       HorizontalOptions="CenterAndExpand" />
+                <Label Text="{Binding EntryCount}"
+                       FontSize="36"
+                       FontAttributes="Bold"
+                       TextColor="{StaticResource RedColor}"
+                       HorizontalOptions="CenterAndExpand" />
+            </StackLayout>
+            <StackLayout Orientation="Horizontal"
+                         Padding="0"
+                         Margin="0,0,5,10"
+                         VerticalOptions="End"
+                         HorizontalOptions="FillAndExpand" HeightRequest="80">
+
+
+
+                <Button Text="Confirm &#x0a; No Inspection"
+                        HorizontalOptions="FillAndExpand"
+                        Style="{StaticResource BlueButton}"
+                        Command="{Binding NoInspecCommand}" FontSize="18" />
+
+
+
+
+
+                <Button Text="Confirm &#x0a; Continue Inspection"
+                        HorizontalOptions="FillAndExpand"
+                        Style="{StaticResource BlueButton}"
+                        Command="{Binding ContinueInspecCommand}" FontSize="18" />
+
+
+
+            </StackLayout>
+
+
+        </StackLayout>
+    </ContentPage.Content>
+</ContentPage>

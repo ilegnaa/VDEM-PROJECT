@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<popupPage:PopupPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:popupPage="clr-namespace:Rg.Plugins.Popup.Pages;assembly=Rg.Plugins.Popup"
+             x:Class="VDEM.Mobile.Views.Popup.ProgressPopup">
+    <ContentPage.Content>
+        <Frame VerticalOptions="CenterAndExpand"
+               HorizontalOptions="FillAndExpand"
+               BackgroundColor="AliceBlue"
+               CornerRadius="40" Margin="10,0">
+            <StackLayout HorizontalOptions="FillAndExpand"
+                         VerticalOptions="FillAndExpand"
+                         Margin="10">
+                <Label x:Name="ProgressMessage"
+                       Style="{StaticResource BlackMediumBold}" />
+                <ProgressBar x:Name="ProgressPercent" 
+                             ProgressColor="{StaticResource ParrotGreen}"
+                             Progress="0.4"  />
+                <Label x:Name="ProgressStatus"
+                       HorizontalOptions="End"
+                       Style="{StaticResource BlackSmallBold}" />
+            </StackLayout>
+        </Frame>
+    </ContentPage.Content>
+</popupPage:PopupPage>

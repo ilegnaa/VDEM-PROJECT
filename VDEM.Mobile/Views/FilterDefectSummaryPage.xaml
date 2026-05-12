@@ -1,0 +1,167 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"    
+             x:Class="VDEM.Mobile.Views.FilterDefectSummaryPage"
+             x:Name="filterDefectSummaryPage"
+             NavigationPage.HasNavigationBar="True"
+             NavigationPage.HasBackButton="False"
+             Title="{Binding PageTitle}">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Order="Primary"
+                 Command="{Binding VehicleInfoCommand}"
+                 IconImageSource="vehInfoIcon.png" />
+        <ToolbarItem Order="Primary"
+                 Command="{Binding CancelCommand}"
+                 IconImageSource="CancelIcon.png" />
+    </ContentPage.ToolbarItems>
+    <!---->
+    <ContentPage.Content>
+        <AbsoluteLayout
+          VerticalOptions="FillAndExpand"
+                  HorizontalOptions="FillAndExpand"
+                  >
+            <StackLayout VerticalOptions="FillAndExpand"
+                      Padding="5"
+                      Spacing="0" 
+                      AbsoluteLayout.LayoutFlags="All" 
+                      AbsoluteLayout.LayoutBounds="0,0,1,1"
+                      BackgroundColor="White">
+
+                <!--Date Shift User data-->
+                <StackLayout Orientation="Horizontal"
+                  Margin="10,0">
+                    <Label Text="{Binding Date,StringFormat='{0:dd MMM yyyy}'}"
+                Style="{StaticResource BlackSmallBold}"
+                HorizontalOptions="StartAndExpand" />
+                    <Label Text="{Binding ShiftName}"
+                Style="{StaticResource BlackSmallBold}"
+                HorizontalOptions="CenterAndExpand" />
+                    <Label Text="{Binding UserID}"
+                Style="{StaticResource BlackSmallBold}"
+                HorizontalOptions="EndAndExpand" />
+                </StackLayout>
+                <BoxView Style="{StaticResource GrayLine}" />
+
+                <!--Vehicle Inspection Summary heading-->
+                <StackLayout>
+                    <Frame Style="{StaticResource BlueHeadFrame}">
+                        <Label Text="{Binding DefectSummaryTitle}"
+              HorizontalOptions="CenterAndExpand"
+              VerticalOptions="Center"
+              HorizontalTextAlignment="Center"
+              Style="{StaticResource WhiteLargeBold}">
+                            <Label.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding TotalSummaryTapped}" />
+                            </Label.GestureRecognizers>
+                        </Label>
+                    </Frame>
+                </StackLayout>
+                <StackLayout Margin="10,10,10,0" >
+                    <Grid VerticalOptions="FillAndExpand" HeightRequest="60">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="90"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="60"/>
+                        </Grid.RowDefinitions>
+                        <Frame Grid.Column="0" BorderColor="#3B6EC8" Padding="5" Margin="2,0,2,3" BackgroundColor="#3B6EC8" HorizontalOptions="FillAndExpand">
+                            <Label Text="Body" TextColor="{StaticResource WhiteColor}" VerticalTextAlignment="Center" FontSize="18" FontAttributes="Bold" HorizontalOptions="Center"/>
+                        </Frame>
+                        <Frame Grid.Column="1" BorderColor="#3B6EC8" Padding="5" Margin="2,0,-6,3" BackgroundColor="#3B6EC8" HorizontalOptions="FillAndExpand">
+                            <Label Text="Defect Details" TextColor="{StaticResource WhiteColor}" VerticalTextAlignment="Center" FontSize="18" FontAttributes="Bold" HorizontalOptions="Center"/>
+                        </Frame>
+                    </Grid>
+                </StackLayout>
+                <StackLayout VerticalOptions="FillAndExpand">
+                    <CollectionView x:Name="CheckItemList" ItemsSource="{Binding FilteredDefectSummaryList}" Margin="10,0,0,1" IsVisible="{Binding IsDefectListVisible}"  >
+                     
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid VerticalOptions="FillAndExpand">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="80"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+                                    <Frame Grid.Column="0" Grid.Row="0"  Padding="0" Margin="2,1,-8,3"  HorizontalOptions="FillAndExpand">
+                                        <Label Text="{Binding Body_No}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" TextColor="{StaticResource BlackColor}" FontSize="16" HorizontalOptions="FillAndExpand" FontAttributes="Bold" />
+                                        <Frame.Triggers>
+                                            <DataTrigger TargetType="Frame" Binding="{Binding IsVehicleInQI}" Value="true">
+                                                <Setter Property="BackgroundColor" Value="{StaticResource PaleGreen}"></Setter>
+                                                <Setter Property="BorderColor" Value="{StaticResource DimGrayColor}"></Setter>
+                                            </DataTrigger>
+                                            <DataTrigger TargetType="Frame" Binding="{Binding IsVehicleInQI}" Value="false">
+                                                <Setter Property="BackgroundColor" Value="{StaticResource PaleGreen}"></Setter>
+                                                <Setter Property="BorderColor" Value="{StaticResource DimGrayColor}"></Setter>
+                                            </DataTrigger>
+                                        </Frame.Triggers>
+                                    </Frame>
+                                    <Frame  Grid.Column="1"  Padding="5" Margin="11,1,4,3" BackgroundColor="#9AACDA" HorizontalOptions="FillAndExpand" VerticalOptions="FillAndExpand" HeightRequest="50">
+                                        <StackLayout Orientation="Horizontal">
+                                            <Label>
+                                                <Label.FormattedText>
+                                                    <FormattedString>
+                                                        <Span Text="{Binding Defect_Description}" TextColor="{StaticResource BlackColor}"/>
+                                                        <Span Text="&#10;" />
+                                                        <!-- This represents a line break -->
+                                                        <Span   Text="{Binding DEFECT_RANK_NAME, StringFormat='({0})'}"  TextColor="#c80000" FontAttributes="Bold"/>
+                                                    </FormattedString>
+                                                </Label.FormattedText>
+                                            </Label>
+                                            <Image Source="{Binding Priority_Image}" IsVisible="{Binding IsPriorityImageVisible}" HeightRequest="40" WidthRequest="40" Margin="10,0,0,0"/>
+                                            <StackLayout.GestureRecognizers>
+                                                <TapGestureRecognizer Command="{Binding BindingContext.ItemTapped, Source={x:Reference filterDefectSummaryPage}}" CommandParameter="{Binding .}" />
+                                            </StackLayout.GestureRecognizers>
+                                        </StackLayout>
+                                        <Frame.Triggers>
+                                            <DataTrigger TargetType="Frame" Binding="{Binding IsVehicleInQI}" Value="true">
+                                                <Setter Property="BackgroundColor" Value="LightGray"></Setter>
+                                                <Setter Property="BorderColor" Value="{StaticResource DimGrayColor}"></Setter>
+                                            </DataTrigger>
+                                            <DataTrigger TargetType="Frame" Binding="{Binding IsVehicleInQI}" Value="false">
+                                                <Setter Property="BackgroundColor" Value="#5dc4fc"></Setter>
+                                                <Setter Property="BorderColor" Value="{StaticResource DimGrayColor}"></Setter>
+                                            </DataTrigger>
+                                        </Frame.Triggers>
+                                    </Frame>
+                                </Grid>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                    <Label Text="No defects found for scanned vehicle" 
+                           IsVisible="{Binding IsDefectErrorMsgVisible}"
+                           HorizontalOptions="Center" 
+                           VerticalOptions="CenterAndExpand"
+                           FontSize="18" TextColor="Gray"/>
+
+
+                </StackLayout>
+                
+                <StackLayout Orientation="Horizontal"
+                          Padding="0"
+                          VerticalOptions="End"
+                          Margin="0"
+                          HorizontalOptions="FillAndExpand"
+                          HeightRequest="75">
+
+                    <Button Text="Add Declaration" 
+                         HorizontalOptions="StartAndExpand"
+                         VerticalOptions="End"
+                         Margin="0,0,0,10"
+                         Style="{StaticResource AddDefectButton}"
+                         Command="{Binding StartDeclaration}"/>
+                    <Button Text="Start Repair"   
+                     HorizontalOptions="FillAndExpand"
+                         VerticalOptions="End"
+                         Margin="0,0,0,10" 
+                         Style="{StaticResource BlueButton}"
+                         Command="{Binding StartRepairCommend}"/>
+                </StackLayout>
+            </StackLayout>
+        </AbsoluteLayout>
+    </ContentPage.Content>
+</ContentPage>

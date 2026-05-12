@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ResourceDictionary xmlns="http://xamarin.com/schemas/2014/forms" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" x:Class="VDEM.Mobile.Resources.Styles.Colors">
+    <Color x:Key="WhiteColor">#FFFFFF</Color>
+    <Color x:Key="BlackColor">#000000</Color>
+    <Color x:Key="RedColor">#FF0000</Color>
+    <Color x:Key="DimGrayColor">#A9A9A9</Color> 
+    <!--696969-->
+    <!--PS-->
+    <Color x:Key="BlueColor">#6495ED</Color>
+    <Color x:Key="ThemeBlueStart">#045e8f</Color>
+    <Color x:Key="ThemeBlueEnd">#5dc4fc</Color>
+    <Color x:Key="LightGray">#d4d4d4</Color>
+
+    <Color x:Key="TopDarkBlue">#045e8f</Color>
+    <!--0396bd-->
+    <Color x:Key="BottomLightBlue">#36c9f0</Color>
+    <Color x:Key="TransparentColor">#0000ffff</Color>
+    <Color x:Key="TextBlueColor">#0067ee</Color>
+    <!--#0000ee-->
+    <Color x:Key="PaleGreen">#a6e0a6</Color>
+    <Color x:Key="ParrotGreen">#00D100</Color>
+    
+    <!--#333399-->
+    <!--PS-->
+    <Color x:Key="GreenColor">#00d17a</Color>
+
+
+    <Color x:Key="TopLightGray">#E0E0E0</Color>
+    <Color x:Key="BottomDarkGray">#B0B0B0</Color>
+
+</ResourceDictionary>

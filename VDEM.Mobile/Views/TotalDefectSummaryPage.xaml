@@ -1,0 +1,150 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ViewModels="clr-namespace:VDEM.Mobile.ViewModels"
+             x:Class="VDEM.Mobile.Views.TotalDefectSummaryPage"
+             xmlns:resource="clr-namespace:VDEM.Mobile.Resources.AppResources"
+             xmlns:xct="http://xamarin.com/schemas/2020/toolkit"
+             Title="Defects Summary {Nos}">
+
+    <ContentPage.Content>
+        <AbsoluteLayout>
+            <StackLayout VerticalOptions="FillAndExpand"
+                   Padding="5"
+                   BackgroundColor="{StaticResource WhiteColor}"
+                   Spacing="0"
+                   AbsoluteLayout.LayoutFlags="All" 
+                   AbsoluteLayout.LayoutBounds="0,0,1,1">
+
+                <!-- Date Shift User data -->
+                <StackLayout Orientation="Horizontal"
+                       Margin="10,0">
+                    <Label Text="{Binding Date,StringFormat='{0:dd MMM yyyy}'}"
+                     Style="{StaticResource BlackSmallBold}"
+                     HorizontalOptions="StartAndExpand" />
+                    <Label Text="{Binding ShiftName}"
+                     Style="{StaticResource BlackSmallBold}"
+                     HorizontalOptions="CenterAndExpand" />
+                    <Label Text="{Binding UserID}"
+                     Style="{StaticResource BlackSmallBold}"
+                     HorizontalOptions="EndAndExpand" />
+                </StackLayout>
+                <BoxView Style="{StaticResource GrayLine}" />
+
+                <!-- Vehicle Inspection Summary heading -->
+                <Frame Style="{StaticResource BlueHeadFrame}">
+                    <Label Text="Total Defects Summary"
+                     HorizontalOptions="CenterAndExpand"
+                     VerticalOptions="Center"
+                     HorizontalTextAlignment="Center"
+                     Style="{StaticResource WhiteLargeBold}" />
+                </Frame>
+
+                <!-- New Label for Registered or Corrected -->
+                <StackLayout Orientation="Horizontal"
+                       HorizontalOptions="End"
+                       Padding="10,5,10,0"
+                       AbsoluteLayout.LayoutFlags="PositionProportional"
+                       AbsoluteLayout.LayoutBounds="1,0,AutoSize,AutoSize">
+                    <Label Text="Action Pending"
+                      Style="{StaticResource RedMediumBold}"
+                     HorizontalOptions="End"
+                     Margin="0,0,10,0"/>
+                </StackLayout>
+
+                <StackLayout HorizontalOptions="FillAndExpand"
+                       VerticalOptions="StartAndExpand"
+                       Padding="0,10,0,10">
+                    <!-- Adjusted Padding -->
+
+                    <StackLayout Orientation="Horizontal"
+                           HorizontalOptions="FillAndExpand"
+                           Margin="0,5">
+                        <!-- Added Margin for spacing -->
+                        <Label Text="&#x2022; Total Vehicles"
+                          Style="{StaticResource BlackMediumBold}"
+                         Margin="20,0,0,0"
+                         HorizontalOptions="StartAndExpand" />
+                        <Label Text="{Binding TotalVehiclesCount}"
+                          Style="{StaticResource BlackMediumBold}"
+                         HorizontalOptions="End"
+                         Margin="0,0,10,0"/>
+
+                    </StackLayout>
+
+                    <StackLayout Orientation="Horizontal"
+                           HorizontalOptions="FillAndExpand"
+                           Margin="0,5">
+                        <!-- Added Margin for spacing -->
+                        <Label Text="&#x2022; Total Defects"
+                          Style="{StaticResource BlackMediumBold}"
+                         Margin="20,0,0,0"
+                         HorizontalOptions="StartAndExpand" />
+                        <Label Text="{Binding TotalDefectsCount}"
+                          Style="{StaticResource BlackMediumBold}"
+                         HorizontalOptions="End" 
+                         Margin="0,0,10,0"/>
+
+                    </StackLayout>
+
+                    <StackLayout Orientation="Horizontal"
+                           HorizontalOptions="FillAndExpand"
+                           Margin="0,5,0,20">
+                        <!-- Added Margin for spacing -->
+                        <Label Text="&#x2022; Total Declaration"
+                          Style="{StaticResource BlackMediumBold}"
+                         Margin="20,0,0,0"
+                         HorizontalOptions="StartAndExpand" />
+                        <Label Text="{Binding TotalDeclarationCount}"
+                          Style="{StaticResource BlackMediumBold}"
+                         HorizontalOptions="End" 
+                         Margin="0,0,10,0"/>
+
+
+                    </StackLayout>
+
+
+                    <!-- Vehicle Inspection Summary heading -->
+                    <Frame Style="{StaticResource BlueHeadFrame}" >
+                        <Label Text="Rank Wise Defects Summary"
+                     HorizontalOptions="CenterAndExpand"
+                     VerticalOptions="Center"
+                     HorizontalTextAlignment="Center"
+                     Style="{StaticResource WhiteLargeBold}" />
+                    </Frame>
+
+                    <StackLayout HorizontalOptions="FillAndExpand"
+       VerticalOptions="StartAndExpand"
+       Padding="0,10,0,10">
+                        <!-- Adjusted Padding -->
+
+                        <CollectionView ItemsSource="{Binding RankSummaryCollection}"
+              VerticalOptions="FillAndExpand"
+              Margin="20,0,0,0">
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate>
+                                    <StackLayout Orientation="Horizontal" 
+                       HorizontalOptions="FillAndExpand" 
+                       Margin="20,10,0,0">
+                                        <Label Text="{Binding RankName, StringFormat='• {0}'}"
+                     Style="{StaticResource BlackMediumBold}"
+                     HorizontalOptions="StartAndExpand" />
+
+                                        <Label Text="{Binding DefectCount}" 
+                      Style="{StaticResource BlackMediumBold}"
+                     HorizontalOptions="EndAndExpand"
+                     Margin="0,0,10,0" />
+                                    </StackLayout>
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+                        </CollectionView>
+
+                    </StackLayout>
+
+                </StackLayout>
+
+
+            </StackLayout>
+        </AbsoluteLayout>
+    </ContentPage.Content>
+</ContentPage>

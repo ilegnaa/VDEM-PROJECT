@@ -1,0 +1,144 @@
+﻿using System.Collections.Generic;
+using System.Runtime.Serialization;
+using VDEM.Lib.Database;
+
+namespace VDEM.Lib.Interface.VehicleDefectList
+{
+    [DataContract]
+    public class GetVehicleDefectListMasterOP : OutputDto
+    {
+        [DataMember]
+        public List<TB_M_PLANT_MASTER> plantMaster { get; set; }
+
+        [DataMember]
+        public List<TB_M_MODEL_MASTER> modelMaster { get; set; }
+
+        [DataMember]
+        public List<TB_M_SHIFT_MASTER> shiftMaster { get; set; }
+
+        [DataMember]
+        public List<TB_M_SHIFT_TIMING_MASTER> shifttimingMaster { get; set; }
+
+        [DataMember]
+        public List<TB_M_ZONE_MASTER> zoneMaster { get; set; }
+
+        [DataMember]
+        public List<TB_M_SUFFIX_MASTER> suffixMaster { get; set; }
+
+        [DataMember]
+        public List<TB_M_BRAND_NAME> brandMaster { get; set; }
+
+        [DataMember]
+        public List<TB_M_DEFECT_RANK_MASTER> rankMaster { get; set; }
+
+        [DataMember]
+        public List<TB_M_DEFECT_CATAGORY_MASTER> categoryMaster { get; set; }
+
+        [DataMember]
+        public List<TB_M_AREA_MAIN> areaMainMaster { get; set; }
+
+        [DataMember]
+        public List<TB_M_AREA_MASTER> areaMaster { get; set; }
+
+        [DataMember]
+        public List<TB_M_MODEL_COLOR> colorMaster { get; set; }
+
+        [DataMember]
+        public List<TB_M_DEFECT_RESP_MASTER> respMaster { get; set; }
+
+        [DataMember]
+        public List<TB_M_LINE_MASTER> lineMaster { get; set; }
+
+        [DataMember]
+        public List<TB_M_KATASHIKI_MASTER> katashikiMaster { get; set; }
+
+        [DataMember]
+        public List<TB_M_PROCESS_MASTER> processMaster { get; set; }
+
+        [DataMember]
+        public List<TB_M_ENGINE_TYPE> engineMaster { get; set; }
+
+        [DataMember]
+        public List<TB_M_MANUAL_SFX_MAP> manualMaster { get; set; }
+
+        [DataMember]
+        public List<TB_M_MANUAL_SFX_MAP> tmpMaster { get; set; }
+
+        [DataMember]
+        public List<CheckItem_Master> CheckItem { get; set; }
+
+        [DataMember]
+        public List<SpecItem_Master> SpecItem { get; set; }
+
+        [DataMember]
+        public List<TB_M_CALENDER_MASTER> Calendermaster { get; set; }
+
+        [DataMember]
+        public List<TB_M_DIVISION_MASTER> divisionMaster { get; set; }
+
+        [DataMember]
+        public List<TB_M_LINE_MASTER> lineMasterAllShop { get; set; }
+        public GetVehicleDefectListMasterOP()
+        {
+            plantMaster = new List<TB_M_PLANT_MASTER>();
+            modelMaster = new List<TB_M_MODEL_MASTER>();
+            shiftMaster = new List<TB_M_SHIFT_MASTER>();
+            zoneMaster = new List<TB_M_ZONE_MASTER>();
+            brandMaster = new List<TB_M_BRAND_NAME>();
+            suffixMaster = new List<TB_M_SUFFIX_MASTER>();
+            rankMaster = new List<TB_M_DEFECT_RANK_MASTER>();
+            categoryMaster = new List<TB_M_DEFECT_CATAGORY_MASTER>();
+            areaMainMaster = new List<TB_M_AREA_MAIN>();
+            colorMaster = new List<TB_M_MODEL_COLOR>();
+            respMaster = new List<TB_M_DEFECT_RESP_MASTER>();
+            lineMaster = new List<TB_M_LINE_MASTER>();
+            katashikiMaster = new List<TB_M_KATASHIKI_MASTER>();
+            processMaster = new List<TB_M_PROCESS_MASTER>();
+            engineMaster = new List<TB_M_ENGINE_TYPE>();
+            manualMaster = new List<TB_M_MANUAL_SFX_MAP>();
+            tmpMaster = new List<TB_M_MANUAL_SFX_MAP>();
+            CheckItem = new List<CheckItem_Master>();
+            areaMaster = new List<TB_M_AREA_MASTER>();
+            SpecItem = new List<SpecItem_Master>();
+            Calendermaster = new List<TB_M_CALENDER_MASTER>();
+            divisionMaster = new List<TB_M_DIVISION_MASTER>();
+            lineMasterAllShop = new List<TB_M_LINE_MASTER>();
+        }
+    }
+
+    public class CheckItem_Master
+    {
+        public string PkID { get; set; }
+        public string vehAreaMain { get; set; }
+        public string inspCheckItem { get; set; }
+        public string mfgLine { get; set; }
+        public string mfgProcess { get; set; }
+
+        public CheckItem_Master()
+        {
+            PkID = string.Empty;
+            vehAreaMain = string.Empty;
+            inspCheckItem = string.Empty;
+            mfgLine = string.Empty;
+            mfgProcess = string.Empty;
+        }
+    }
+
+    public class SpecItem_Master
+    {
+        public string PkID { get; set; }
+        public string vehAreaMain { get; set; }
+        public string specItem { get; set; }
+        public string mfgLine { get; set; }
+        public string mfgProcess { get; set; }
+
+        public SpecItem_Master()
+        {
+            PkID = string.Empty;
+            vehAreaMain = string.Empty;
+            specItem = string.Empty;
+            mfgLine = string.Empty;
+            mfgProcess = string.Empty;
+        }
+    }
+}

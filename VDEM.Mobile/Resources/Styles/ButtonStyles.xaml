@@ -1,0 +1,836 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ResourceDictionary xmlns="http://xamarin.com/schemas/2014/forms"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                    x:Class="VDEM.Mobile.Resources.Styles.ButtonStyles"
+                    xmlns:xct="http://xamarin.com/schemas/2020/toolkit">
+
+    <ResourceDictionary Source="/Resources/Styles/Colors.xaml" />
+
+    <Style x:Key="BlueBgButton"
+           TargetType="Button">
+        <Setter Property="HeightRequest"
+                Value="45" />
+        <Setter Property="CornerRadius"
+                Value="10" />
+        <Setter Property="BorderColor"
+                Value="{StaticResource DimGrayColor}" />
+        <Setter Property="BorderWidth"
+                Value="1" />
+        <Setter Property="FontSize"
+                Value="16" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+        <Setter Property="TextColor"
+                Value="{StaticResource WhiteColor}" />
+        <Setter Property="Background">
+            <LinearGradientBrush EndPoint="0,1">
+                <GradientStop Color="{StaticResource ThemeBlueStart}"
+                              Offset="0.1" />
+                <GradientStop Color="{StaticResource BottomLightBlue}"
+                              Offset="1.0" />
+            </LinearGradientBrush>
+        </Setter>
+    </Style>
+
+
+    <Style x:Key="BlueButton"
+           TargetType="Button">
+
+        <Setter Property="Background">
+            <LinearGradientBrush EndPoint="0,1">
+                <GradientStop Color="{StaticResource TopDarkBlue}"
+                              Offset="0.1" />
+                <GradientStop Color="{StaticResource BottomLightBlue}"
+                              Offset="1.0" />
+            </LinearGradientBrush>
+        </Setter>
+        <Setter Property="VisualStateManager.VisualStateGroups">
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal">
+                        <VisualState.Setters>
+                            <Setter Property="Scale"
+                                Value="1" />
+
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Property="Scale"
+                                Value="0.98" />
+
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </Setter>
+
+        <Setter Property="xct:ShadowEffect.Color"
+                Value="{StaticResource BlackColor}" />
+        <Setter Property="xct:ShadowEffect.Radius"
+                Value="10" />
+        <Setter Property="xct:ShadowEffect.OffsetX"
+                Value="10" />
+        <Setter Property="xct:ShadowEffect.OffsetY"
+                Value="10" />
+
+        <Setter Property="HeightRequest"
+                Value="60" />
+        <Setter Property="CornerRadius"
+                Value="10" />
+        <Setter Property="BorderColor"
+                Value="{StaticResource TopDarkBlue}" />
+        <Setter Property="BorderWidth"
+                Value="1" />
+        <Setter Property="TextColor"
+                Value="{StaticResource WhiteColor}" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+        <Setter Property="FontSize"
+                Value="Large" />
+
+    </Style>
+
+    <Style x:Key="GrayButton"
+       TargetType="Button">
+
+        <Setter Property="Background">
+            <LinearGradientBrush EndPoint="0,1">
+                <GradientStop Color="{StaticResource TopLightGray}" Offset="0.1" />
+                <GradientStop Color="{StaticResource BottomDarkGray}" Offset="1.0" />
+            </LinearGradientBrush>
+        </Setter>
+
+        <Setter Property="VisualStateManager.VisualStateGroups">
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal">
+                        <VisualState.Setters>
+                            <Setter Property="Scale" Value="1" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Property="Scale" Value="0.98" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </Setter>
+
+        <Setter Property="xct:ShadowEffect.Color" Value="{StaticResource BlackColor}" />
+        <Setter Property="xct:ShadowEffect.Radius" Value="10" />
+        <Setter Property="xct:ShadowEffect.OffsetX" Value="10" />
+        <Setter Property="xct:ShadowEffect.OffsetY" Value="10" />
+
+        <Setter Property="HeightRequest" Value="60" />
+        <Setter Property="CornerRadius" Value="10" />
+
+        <!-- ✅ Fix: Make border transparent so CornerRadius is visible -->
+        <Setter Property="BorderColor" Value="Transparent" />
+
+        <Setter Property="BorderWidth" Value="1" />
+        <Setter Property="TextColor" Value="{StaticResource WhiteColor}" />
+        <Setter Property="FontAttributes" Value="Bold" />
+        <Setter Property="FontSize" Value="Large" />
+    </Style>
+
+    <Style x:Key="BlueHeadFrame" TargetType="Frame">
+        <Setter Property="Background">
+            <LinearGradientBrush EndPoint="0,1">
+                <GradientStop Color="{StaticResource TopDarkBlue}"
+                              Offset="0.1" />
+                <GradientStop Color="{StaticResource BottomLightBlue}"
+                              Offset="1.0" />
+            </LinearGradientBrush>
+        </Setter>
+        <Setter Property="Padding"
+                Value="10" />
+        <Setter Property="Margin"
+                Value="0" />
+        <Setter Property="CornerRadius"
+                Value="0" />
+    </Style>
+
+    <Style x:Key="GreenButton"
+           TargetType="Button">
+        <Setter Property="Background">
+            <LinearGradientBrush EndPoint="0,1">
+                <GradientStop Color="{StaticResource GreenColor}"
+                              Offset="0.1" />
+                <GradientStop Color="{StaticResource ParrotGreen}"
+                              Offset="1.0" />
+            </LinearGradientBrush>
+        </Setter>
+        <Setter Property="VisualStateManager.VisualStateGroups">
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal">
+                        <VisualState.Setters>
+                            <Setter Property="Scale"
+                                    Value="1" />
+
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Property="Scale"
+                                    Value="0.98" />
+
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </Setter>
+
+        <Setter Property="xct:ShadowEffect.Color"
+                Value="{StaticResource BlackColor}" />
+        <Setter Property="xct:ShadowEffect.Radius"
+                Value="10" />
+        <Setter Property="xct:ShadowEffect.OffsetX"
+                Value="10" />
+        <Setter Property="xct:ShadowEffect.OffsetY"
+                Value="10" />
+
+        <Setter Property="HeightRequest"
+                Value="60" />
+        <Setter Property="CornerRadius"
+                Value="10" />
+        <Setter Property="BorderColor"
+                Value="{StaticResource TopDarkBlue}" />
+        <Setter Property="BorderWidth"
+                Value="1" />
+        <Setter Property="TextColor"
+                Value="{StaticResource WhiteColor}" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+        <Setter Property="FontSize"
+                Value="22" />
+    </Style>
+
+    <Style x:Key="AreaCompleteButton"
+           TargetType="Button">
+        <Setter Property="Background">
+            <LinearGradientBrush EndPoint="0,1">
+                <GradientStop Color="{StaticResource GreenColor}"
+                              Offset="0.1" />
+                <GradientStop Color="{StaticResource ParrotGreen}"
+                              Offset="1.0" />
+            </LinearGradientBrush>
+        </Setter>
+        <Setter Property="VisualStateManager.VisualStateGroups">
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal">
+                        <VisualState.Setters>
+                            <Setter Property="Scale"
+                                    Value="1" />
+
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Property="Scale"
+                                    Value="0.98" />
+
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </Setter>
+
+        <Setter Property="xct:ShadowEffect.Color"
+                Value="{StaticResource BlackColor}" />
+        <Setter Property="xct:ShadowEffect.Radius"
+                Value="10" />
+        <Setter Property="xct:ShadowEffect.OffsetX"
+                Value="10" />
+        <Setter Property="xct:ShadowEffect.OffsetY"
+                Value="10" />
+
+        <Setter Property="HeightRequest"
+                Value="60" />
+        <Setter Property="CornerRadius"
+                Value="10" />
+        <Setter Property="BorderColor"
+                Value="{StaticResource TopDarkBlue}" />
+        <Setter Property="BorderWidth"
+                Value="2" />
+        <Setter Property="TextColor"
+                Value="{StaticResource BlackColor}" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+        <Setter Property="FontSize"
+                Value="22" />
+    </Style>
+    <Style x:Key="SpecCompleteButton"
+           TargetType="Button">
+        <Setter Property="Background">
+            <LinearGradientBrush EndPoint="0,1">
+                <GradientStop Color="{StaticResource GreenColor}"
+                              Offset="0.1" />
+                <GradientStop Color="{StaticResource ParrotGreen}"
+                              Offset="1.0" />
+            </LinearGradientBrush>
+        </Setter>
+        <Setter Property="VisualStateManager.VisualStateGroups">
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal">
+                        <VisualState.Setters>
+                            <Setter Property="Scale"
+                                    Value="1" />
+
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Property="Scale"
+                                    Value="0.98" />
+
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </Setter>
+
+        <Setter Property="xct:ShadowEffect.Color"
+                Value="{StaticResource BlackColor}" />
+        <Setter Property="xct:ShadowEffect.Radius"
+                Value="10" />
+        <Setter Property="xct:ShadowEffect.OffsetX"
+                Value="10" />
+        <Setter Property="xct:ShadowEffect.OffsetY"
+                Value="10" />
+
+        <Setter Property="HeightRequest"
+                Value="60" />
+        <Setter Property="CornerRadius"
+                Value="10" />
+        <Setter Property="BorderColor"
+                Value="OrangeRed" />
+        <Setter Property="BorderWidth"
+                Value="2" />
+        <Setter Property="TextColor"
+                Value="{StaticResource WhiteColor}" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+        <Setter Property="FontSize"
+                Value="22" />
+    </Style>
+
+    <Style x:Key="GrayLine"
+           TargetType="BoxView">
+        <Setter Property="Color"
+                Value="{StaticResource DimGrayColor}" />
+        <Setter Property="HeightRequest"
+                Value="2" />
+        <Setter Property="HorizontalOptions"
+                Value="FillAndExpand" />
+        <Setter Property="Margin"
+                Value="5" />
+
+    </Style>
+    <Style x:Key="BlueLine"
+           TargetType="BoxView">
+        <Setter Property="Color"
+                Value="{StaticResource BlueColor}" />
+        <Setter Property="HeightRequest"
+                Value="2" />
+        <Setter Property="HorizontalOptions"
+                Value="FillAndExpand" />
+        <Setter Property="Margin"
+                Value="5" />
+
+    </Style>
+
+    <Style x:Key="AddDefectButton"
+           TargetType="Button">
+
+        <Setter Property="Background">
+            <LinearGradientBrush EndPoint="0,1">
+                <GradientStop Color="#CD5B45"
+                              Offset="0.1" />
+                <GradientStop Color="#F88391"
+                              Offset="1.0" />
+            </LinearGradientBrush>
+        </Setter>
+        <Setter Property="VisualStateManager.VisualStateGroups">
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal">
+                        <VisualState.Setters>
+                            <Setter Property="Scale"
+                                    Value="1" />
+
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Property="Scale"
+                                    Value="0.98" />
+
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </Setter>
+
+        <Setter Property="xct:ShadowEffect.Color"
+                Value="{StaticResource BlackColor}" />
+        <Setter Property="xct:ShadowEffect.Radius"
+                Value="10" />
+        <Setter Property="xct:ShadowEffect.OffsetX"
+                Value="10" />
+        <Setter Property="xct:ShadowEffect.OffsetY"
+                Value="10" />
+
+        <Setter Property="HeightRequest"
+                Value="60" />
+        <Setter Property="CornerRadius"
+                Value="10" />
+        <Setter Property="BorderColor"
+                Value="{StaticResource TopDarkBlue}" />
+        <Setter Property="BorderWidth"
+                Value="1" />
+        <Setter Property="TextColor"
+                Value="{StaticResource WhiteColor}" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+        <Setter Property="FontSize"
+                Value="Large" />
+
+    </Style>
+
+
+    <Style x:Key="ProcessButton"
+           TargetType="Button">
+
+        <Setter Property="Background">
+            <LinearGradientBrush EndPoint="0,1">
+                <GradientStop Color="#FFC000"
+                              Offset="0.1" />
+                <GradientStop Color="#DEB886"
+                              Offset="1.0" />
+            </LinearGradientBrush>
+        </Setter>
+        <Setter Property="VisualStateManager.VisualStateGroups">
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal">
+                        <VisualState.Setters>
+                            <Setter Property="Scale"
+                                    Value="1" />
+
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Property="Scale"
+                                    Value="0.98" />
+
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </Setter>
+
+        <Setter Property="xct:ShadowEffect.Color"
+                Value="{StaticResource BlackColor}" />
+        <Setter Property="xct:ShadowEffect.Radius"
+                Value="10" />
+        <Setter Property="xct:ShadowEffect.OffsetX"
+                Value="10" />
+        <Setter Property="xct:ShadowEffect.OffsetY"
+                Value="10" />
+
+        <Setter Property="HeightRequest"
+                Value="60" />
+        <Setter Property="CornerRadius"
+                Value="10" />
+        <Setter Property="BorderColor"
+                Value="{StaticResource TopDarkBlue}" />
+        <Setter Property="BorderWidth"
+                Value="1" />
+        <Setter Property="TextColor"
+                Value="{StaticResource WhiteColor}" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+        <Setter Property="FontSize"
+                Value="Large" />
+
+    </Style>
+
+    <Style x:Key="ExitButton"
+           TargetType="Button">
+
+        <Setter Property="Background">
+            <LinearGradientBrush EndPoint="0,1">
+                <GradientStop Color="Red"
+                              Offset="0.1" />
+                <GradientStop Color="DarkRed"
+                              Offset="1.0" />
+            </LinearGradientBrush>
+        </Setter>
+        <Setter Property="VisualStateManager.VisualStateGroups">
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal">
+                        <VisualState.Setters>
+                            <Setter Property="Scale"
+                                    Value="1" />
+
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Property="Scale"
+                                    Value="0.98" />
+
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </Setter>
+
+        <Setter Property="xct:ShadowEffect.Color"
+                Value="{StaticResource BlackColor}" />
+        <Setter Property="xct:ShadowEffect.Radius"
+                Value="10" />
+        <Setter Property="xct:ShadowEffect.OffsetX"
+                Value="10" />
+        <Setter Property="xct:ShadowEffect.OffsetY"
+                Value="10" />
+
+        <Setter Property="HeightRequest"
+                Value="60" />
+        <Setter Property="CornerRadius"
+                Value="10" />
+        <Setter Property="BorderColor"
+                Value="{StaticResource TopDarkBlue}" />
+        <Setter Property="BorderWidth"
+                Value="1" />
+        <Setter Property="TextColor"
+                Value="{StaticResource WhiteColor}" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+        <Setter Property="FontSize"
+                Value="Large" />
+
+    </Style>
+
+    <Style x:Key="RedButton"
+           TargetType="Button">
+
+        <Setter Property="Background">
+            <LinearGradientBrush EndPoint="0,1">
+                <GradientStop Color="AliceBlue"
+                              Offset="0.1" />
+                <GradientStop Color="Red"
+                              Offset="1.0" />
+            </LinearGradientBrush>
+        </Setter>
+        <Setter Property="VisualStateManager.VisualStateGroups">
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal">
+                        <VisualState.Setters>
+                            <Setter Property="Scale"
+                                    Value="1" />
+
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Property="Scale"
+                                    Value="0.98" />
+
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </Setter>
+
+        <Setter Property="xct:ShadowEffect.Color"
+                Value="{StaticResource BlackColor}" />
+        <Setter Property="xct:ShadowEffect.Radius"
+                Value="10" />
+        <Setter Property="xct:ShadowEffect.OffsetX"
+                Value="10" />
+        <Setter Property="xct:ShadowEffect.OffsetY"
+                Value="10" />
+
+        <Setter Property="HeightRequest"
+                Value="60" />
+        <Setter Property="CornerRadius"
+                Value="10" />
+        <Setter Property="BorderColor"
+                Value="{StaticResource TopDarkBlue}" />
+        <Setter Property="BorderWidth"
+                Value="1" />
+        <Setter Property="TextColor"
+                Value="{StaticResource WhiteColor}" />
+        <Setter Property="FontAttributes"
+                Value="Bold" />
+        <Setter Property="FontSize"
+                Value="Large" />
+
+    </Style>
+
+    <!-- By Sivalingam -->
+    <Style x:Key="OrangeGradientButton"
+       TargetType="Button">
+
+        <Setter Property="Background">
+            <LinearGradientBrush StartPoint="0,0"
+                             EndPoint="1,0">
+                <GradientStop Color="#FF8008" Offset="0.0" />
+                <GradientStop Color="#FFC837" Offset="0.5" />
+                <GradientStop Color="#FF8008" Offset="1.0" />
+            </LinearGradientBrush>
+        </Setter>
+
+        <Setter Property="VisualStateManager.VisualStateGroups">
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal">
+                        <VisualState.Setters>
+                            <Setter Property="Scale"
+                                Value="1" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Property="Scale"
+                                Value="0.98" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </Setter>
+
+        <Setter Property="xct:ShadowEffect.Color"
+            Value="#44000000" />
+        <Setter Property="xct:ShadowEffect.Radius"
+            Value="10" />
+        <Setter Property="xct:ShadowEffect.OffsetX"
+            Value="0" />
+        <Setter Property="xct:ShadowEffect.OffsetY"
+            Value="4" />
+
+        <Setter Property="HeightRequest"
+            Value="60" />
+        <Setter Property="CornerRadius"
+            Value="10" />
+        <Setter Property="BorderColor"
+            Value="#FF8008" />
+        <Setter Property="BorderWidth"
+            Value="2" />
+
+        <Setter Property="TextColor"
+            Value="White" />
+        <Setter Property="FontAttributes"
+            Value="Bold" />
+        <Setter Property="FontSize"
+            Value="22" />
+        <Setter Property="TextTransform"
+            Value="Uppercase" />
+
+    </Style>
+
+    <Style x:Key="DarkGradientButton"
+       TargetType="Button">
+
+        <Setter Property="Background">
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#8E0E00" Offset="0.0"/>
+                <GradientStop Color="#1F1C18" Offset="0.51"/>
+                <GradientStop Color="#8E0E00" Offset="1.0"/>
+            </LinearGradientBrush>
+        </Setter>
+
+        <Setter Property="xct:ShadowEffect.Color"   Value="#EEEEEE"/>
+        <Setter Property="xct:ShadowEffect.Radius"  Value="20"/>
+        <Setter Property="xct:ShadowEffect.OffsetX" Value="0"/>
+        <Setter Property="xct:ShadowEffect.OffsetY" Value="0"/>
+
+        <Setter Property="VisualStateManager.VisualStateGroups">
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal">
+                        <VisualState.Setters>
+                            <Setter Property="Scale" Value="1"/>
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Property="Scale" Value="0.98"/>
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </Setter>
+
+        <Setter Property="Padding"       Value="15,15,45,15"/>
+        <Setter Property="Margin"        Value="10"/>
+        <Setter Property="CornerRadius"  Value="10"/>
+        <Setter Property="HeightRequest" Value="60"/>
+        <Setter Property="BorderColor"   Value="#8E0E00"/>
+        <Setter Property="BorderWidth"   Value="2"/>
+
+        <Setter Property="TextColor"       Value="White"/>
+        <Setter Property="FontAttributes"  Value="Bold"/>
+        <Setter Property="TextTransform"   Value="Uppercase"/>
+        <Setter Property="FontSize"        Value="22"/>
+
+    </Style>
+
+
+    <Style x:Key="PurpleGradientFrame"
+       TargetType="Frame">
+
+        <Setter Property="Background">
+            <LinearGradientBrush StartPoint="0,0"
+                             EndPoint="1,0">
+                <GradientStop Color="#6441A5" Offset="0.0" />
+                <GradientStop Color="#2A0845" Offset="0.51" />
+                <GradientStop Color="#6441A5" Offset="1.0" />
+            </LinearGradientBrush>
+        </Setter>
+
+        <Setter Property="xct:ShadowEffect.Color"   Value="#EEEEEE"/>
+        <Setter Property="xct:ShadowEffect.Radius"  Value="20"/>
+        <Setter Property="xct:ShadowEffect.OffsetX" Value="0"/>
+        <Setter Property="xct:ShadowEffect.OffsetY" Value="0"/>
+
+        <Setter Property="VisualStateManager.VisualStateGroups">
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal">
+                        <VisualState.Setters>
+                            <Setter Property="Scale" Value="1"/>
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Property="Scale" Value="0.98"/>
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </Setter>
+
+        <Setter Property="Padding"       Value="0"/>
+        <Setter Property="Margin"        Value="10"/>
+        <Setter Property="CornerRadius"  Value="10"/>
+        <Setter Property="HeightRequest" Value="60"/>
+        <Setter Property="HasShadow"     Value="False"/>
+
+    </Style>
+
+
+    <Style x:Key="TealGradientButton"
+       TargetType="Button">
+
+        <Setter Property="Background">
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#02AAB0" Offset="0.0" />
+                <GradientStop Color="#00CDAC" Offset="0.51" />
+                <GradientStop Color="#02AAB0" Offset="1.0" />
+            </LinearGradientBrush>
+        </Setter>
+
+        <Setter Property="xct:ShadowEffect.Color"   Value="#EEEEEE" />
+        <Setter Property="xct:ShadowEffect.Radius"  Value="20" />
+        <Setter Property="xct:ShadowEffect.OffsetX" Value="0" />
+        <Setter Property="xct:ShadowEffect.OffsetY" Value="0" />
+
+        <Setter Property="VisualStateManager.VisualStateGroups">
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal">
+                        <VisualState.Setters>
+                            <Setter Property="Scale" Value="1" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Property="Scale" Value="0.98" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </Setter>
+
+        <Setter Property="Padding"       Value="15,15,45,15" />
+        <Setter Property="Margin"        Value="10" />
+        <Setter Property="CornerRadius"  Value="10" />
+        <Setter Property="HeightRequest" Value="60" />
+        <Setter Property="BorderColor"   Value="#02AAB0" />
+        <Setter Property="BorderWidth"   Value="2" />
+
+        <Setter Property="TextColor"       Value="White" />
+        <Setter Property="FontAttributes"  Value="Bold" />
+        <Setter Property="TextTransform"   Value="Uppercase" />
+        <Setter Property="FontSize"        Value="22" />
+
+    </Style>
+
+
+    <Style x:Key="LavenderGradientButton"
+       TargetType="Button">
+
+        <!-- Gradient background: #B993D6 → #8CA6DB → #B993D6 -->
+        <Setter Property="Background">
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#B993D6" Offset="0.0" />
+                <GradientStop Color="#8CA6DB" Offset="0.51" />
+                <GradientStop Color="#B993D6" Offset="1.0" />
+            </LinearGradientBrush>
+        </Setter>
+
+        <!-- Box‑shadow (0 0 20px #eee) -->
+        <Setter Property="xct:ShadowEffect.Color"   Value="#EEEEEE" />
+        <Setter Property="xct:ShadowEffect.Radius"  Value="20" />
+        <Setter Property="xct:ShadowEffect.OffsetX" Value="0" />
+        <Setter Property="xct:ShadowEffect.OffsetY" Value="0" />
+
+        <!-- Pressed state (scale for touch feedback) -->
+        <Setter Property="VisualStateManager.VisualStateGroups">
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal">
+                        <VisualState.Setters>
+                            <Setter Property="Scale" Value="1" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Property="Scale" Value="0.98" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </Setter>
+
+        <!-- Geometry / layout -->
+        <Setter Property="Padding"       Value="15,15,45,15" />
+        <!-- CSS: 15px 45px -->
+        <Setter Property="Margin"        Value="10" />
+        <Setter Property="CornerRadius"  Value="10" />
+        <Setter Property="HeightRequest" Value="60" />
+        <Setter Property="BorderColor"   Value="#B993D6" />
+        <Setter Property="BorderWidth"   Value="2" />
+
+        <!-- Typography -->
+        <Setter Property="TextColor"       Value="White" />
+        <Setter Property="FontAttributes"  Value="Bold" />
+        <Setter Property="TextTransform"   Value="Uppercase" />
+        <Setter Property="FontSize"        Value="22" />
+
+    </Style>
+
+
+
+
+</ResourceDictionary>

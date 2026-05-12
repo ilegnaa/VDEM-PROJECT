@@ -1,0 +1,40 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<popupPage:PopupPage xmlns:popupPage="clr-namespace:Rg.Plugins.Popup.Pages;assembly=Rg.Plugins.Popup" 
+                      xmlns="http://xamarin.com/schemas/2014/forms"
+                      xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:VDEM.Mobile.Models"
+                     x:Class="VDEM.Mobile.Views.Popup.HenkatenSuffixConfirmationPopup" Padding="20">
+    <Frame CornerRadius="10" Padding="20" BackgroundColor="White" VerticalOptions="Center" HorizontalOptions="Center">
+        <StackLayout Orientation="Vertical" Spacing="15">
+            <Label Text="Alert!" FontSize="Large" TextColor="Black"
+      
+       VerticalOptions="Center" />
+            <!-- Message Text -->
+            <Label Text="Hope you have selected all applicable suffixes, as suffix details cannot be edited once saved."
+                   FontSize="16"
+                   TextColor="Black"
+                  
+                   VerticalOptions="Center" />
+
+            <!-- Buttons -->
+            <StackLayout HorizontalOptions="Center" Spacing="15" Orientation="Horizontal">
+                <Button Text="Yes"
+                        BackgroundColor="LightGray"
+                        TextColor="Black"
+                        FontAttributes="Bold"
+                        WidthRequest="80"
+                        HeightRequest="40"
+                        CornerRadius="10"
+                        Clicked="OnYesClicked" />
+
+                <Button Text="No"
+                        BackgroundColor="Red"
+                        TextColor="White"
+                        FontAttributes="Bold"
+                        WidthRequest="80"
+                        HeightRequest="40"
+                        CornerRadius="10"
+                        Clicked="OnNoClicked" />
+            </StackLayout>
+        </StackLayout>
+    </Frame>
+</popupPage:PopupPage>

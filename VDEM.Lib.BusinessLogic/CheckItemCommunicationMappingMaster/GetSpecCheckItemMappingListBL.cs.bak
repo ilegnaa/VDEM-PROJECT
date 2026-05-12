@@ -1,0 +1,137 @@
+﻿using VDEM.Lib.Database;
+using VDEM.Lib.BusinessLogic.Helper;
+using VDEM.Lib.Interface.SpecCheckItemMappingMaster;
+using System.Collections.Generic;
+using System.Linq;
+using System.Data;
+using System;
+
+namespace VDEM.Lib.BusinessLogic.SpecCheckItemMappingMaster
+{
+    public class GetSpecCheckItemMappingListBL : BusinessLogicBC
+    {
+        public GetSpecCheckItemMappingListBL(ref DBConnection dbco)
+        {
+            dbc = dbco;
+        }
+
+        /// <summary>
+        /// Business logic to fetch CheckItem Mapping master data based on input
+        /// </summary>
+        /// <param name="ip"></param>
+        /// <param name="op"></param>
+        /// <returns>Object containing CheckItem Mapping master data</returns>
+        public int GetSpecCheckItemMappingList(ref GetSpecCheckItemMappingListIP ip, ref GetSpecCheckItemMappingListOP op)
+        {
+            
+            string tempQuery = string.Empty;
+            List<TB_M_SPEC_CHECKLIST_MAPPING> tmpCheckItem = new List<TB_M_SPEC_CHECKLIST_MAPPING>();
+
+            if (ip.linePkId != "ALL")
+            {
+                List<TB_M_PROCESS_MASTER> tmpPrs = new List<TB_M_PROCESS_MASTER>();
+                string Cond = " Where PK_ID_LINE = " + ip.linePkId;
+                log.Info("whereCondition :  " + Cond);
+                rc = dbc.Select(ref errorMessage, Cond, ref tmpPrs);
+                if (rc < 0)
+                {
+                    log.Error("Error: " + errorMessage);
+                    op.returnMessage = errorMessage;
+                    op.returnValue = rc;
+                    return rc;
+                }
+
+                string prsValues = string.Join(",", tmpPrs.Select(x => x.PK_ID).ToArray());
+
+                if (prsValues != "")
+                {
+                    whereCondition = "where PK_ID > 0 and PK_ID_PROCESS in ( " + prsValues + " )";
+                }
+                else
+                {
+                    return rc;
+                }
+            }
+
+            if (ip.processPKId != "ALL")
+            {
+                whereCondition += " and PK_ID_PROCESS = " + ip.processPKId;
+            }
+
+            if (ip.modelPKId == "")
+            {
+                whereCondition += " and PK_ID_MODEL = " + ip.modelPKId;
+            }
+
+            if (ip.katashikiPkId != "ALL")
+            {
+                whereCondition += " and PK_ID_KATASHIKI = " + ip.katashikiPkId;
+            }
+
+            if (ip.suffixPkId != "ALL")
+            {
+                whereCondition += " and PK_ID_SUFFIX = " + ip.suffixPkId;
+            }
+
+            if (ip.manualPkId != "ALL")
+            {
+                whereCondition += " and PK_ID_MANUAL = " + ip.manualPkId;
+            }
+
+            if (ip.colorCode != "ALL")
+            {
+                whereCondition += " and PK_ID_COLOR = " + ip.colorCode;
+            }
+
+            if (ip.SpecItemPkId != "")
+            {
+                List<TB_M_SPEC_CHECKLIST_MASTER> tmp = new List<TB_M_SPEC_CHECKLIST_MASTER>();
+                string Condtn = " Where SPEC_CHECK_ITEM_NAME = '" + ip.SpecItemPkId + "'";
+                log.Info("whereCondition :  " + Condtn);
+                rc = dbc.Select(ref errorMessage, Condtn, ref tmp);
+                if (rc < 0)
+                {
+                    log.Error("Error: " + errorMessage);
+                    op.returnMessage = errorMessage;
+                    op.returnValue = rc;
+                    return rc;
+                }
+
+                whereCondition += " and PK_ID_SPEC_CHECK_ITEM = " + tmp[0].PK_ID;
+            }
+
+            whereCondition += " and IS_ACTIVE = 1";
+
+            tempQuery = whereCondition;
+
+            whereCondition += " order by PK_ID ASC offset " + ip.pageSize * (ip.pageIndex - 1) + " Rows fetch next " + ip.pageSize + " rows only";
+
+            
+
+            rc = dbc.Select(ref errorMessage, whereCondition, ref tmpCheckItem);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            op.specCheckItemMapMaster = tmpCheckItem;
+
+            DataTable oData = new DataTable();
+            string strQuery = "select Count(*) as tmpRow from TB_M_SPEC_CHECKLIST_MAPPING " + tempQuery;
+            rc = dbc.ExecuteSql(ref errorMessage, strQuery, ref oData);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnValue = rc;
+                op.returnMessage = errorMessage;
+                return rc;
+            }
+
+            op.RowCount = Convert.ToInt32(oData.Rows[0]["tmpRow"]);
+
+            return rc;
+        }
+    }
+}

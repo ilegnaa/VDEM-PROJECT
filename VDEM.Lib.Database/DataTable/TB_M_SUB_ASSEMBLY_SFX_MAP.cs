@@ -1,0 +1,151 @@
+﻿using System;
+
+namespace VDEM.Lib.Database
+{
+    public class TB_M_SUB_ASSEMBLY_SFX_MAP
+    {
+        public TB_M_SUB_ASSEMBLY_SFX_MAP()
+        {
+
+        }
+
+        /// Column Comment...
+        private decimal _PK_ID;
+        public virtual decimal PK_ID
+        {
+            get
+            {
+                return this._PK_ID;
+            }
+            set
+            {
+                this._PK_ID = value;
+            }
+        }
+
+        /// Column Comment...
+        private decimal _PK_ID_SUB_ASSEMBLY;
+        public virtual decimal PK_ID_SUB_ASSEMBLY
+        {
+            get
+            {
+                return this._PK_ID_SUB_ASSEMBLY;
+            }
+            set
+            {
+                this._PK_ID_SUB_ASSEMBLY = value;
+            }
+        }
+
+        /// Column Comment...
+        private decimal _PK_ID_MODEL;
+        public virtual decimal PK_ID_MODEL
+        {
+            get
+            {
+                return this._PK_ID_MODEL;
+            }
+            set
+            {
+                this._PK_ID_MODEL = value;
+            }
+        }
+        /// Column Comment...
+        private decimal _PK_ID_SUFFIX;
+        public virtual decimal PK_ID_SUFFIX
+        {
+            get
+            {
+                return this._PK_ID_SUFFIX;
+            }
+            set
+            {
+                this._PK_ID_SUFFIX = value;
+            }
+        }
+
+        /// Column Comment...
+        private bool? _IS_ACTIVE;
+        public virtual bool? IS_ACTIVE
+        {
+            get
+            {
+                return this._IS_ACTIVE;
+            }
+            set
+            {
+                this._IS_ACTIVE = value;
+            }
+        }
+
+        /// Column Comment...
+        private string _CREATED_BY;
+        public virtual string CREATED_BY
+        {
+            get
+            {
+                return this._CREATED_BY;
+            }
+            set
+            {
+                this._CREATED_BY = value;
+            }
+        }
+
+        /// Column Comment...
+        private DateTime? _CREATED_DATE;
+        public virtual DateTime? CREATED_DATE
+        {
+            get
+            {
+                return this._CREATED_DATE;
+            }
+            set
+            {
+                this._CREATED_DATE = value;
+            }
+        }
+
+        /// Column Comment...
+        private string _UPDATE_BY;
+        public virtual string UPDATE_BY
+        {
+            get
+            {
+                return this._UPDATE_BY;
+            }
+            set
+            {
+                this._UPDATE_BY = value;
+            }
+        }
+
+        /// Column Comment...
+        private DateTime? _UPDATE_DATE;
+        public virtual DateTime? UPDATE_DATE
+        {
+            get
+            {
+                return this._UPDATE_DATE;
+            }
+            set
+            {
+                this._UPDATE_DATE = value;
+            }
+        }
+
+        /// Column Comment...
+        private decimal _PK_ID_MANUAL;
+        public virtual decimal PK_ID_MANUAL
+        {
+            get
+            {
+                return this._PK_ID_MANUAL;
+            }
+            set
+            {
+                this._PK_ID_MANUAL = value;
+            }
+        }
+    }
+}

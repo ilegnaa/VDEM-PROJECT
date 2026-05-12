@@ -1,0 +1,73 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<popupPage:PopupPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:flowList="clr-namespace:DLToolkit.Forms.Controls;assembly=DLToolkit.Forms.Controls.FlowListView"
+             xmlns:popupPage="clr-namespace:Rg.Plugins.Popup.Pages;assembly=Rg.Plugins.Popup"
+             x:Class="VDEM.Mobile.Views.Popup.AbnormalConditionPopup">
+    <ContentPage.Content>
+        <StackLayout Padding="5"
+                     HeightRequest="400"
+                     WidthRequest="300"
+                     BackgroundColor="White"
+                     VerticalOptions="Center"
+                     HorizontalOptions="Center">
+            <!--<ScrollView >-->
+            <StackLayout Orientation="Horizontal"
+                         Margin="0,0,10,0"
+                         HorizontalOptions="FillAndExpand">
+                <Label Text="Abnormal Conditions"
+                       Margin="8"
+                       VerticalOptions="Center"
+                       HorizontalOptions="Start"
+                       HorizontalTextAlignment="Center"
+                       Style="{StaticResource BlackMediumBold}" />
+                <ImageButton x:Name="closeIcon"
+                             Source="CancelIcon.png"
+                             Aspect="AspectFit"
+                             Margin="0,10,0,0"
+                             WidthRequest="25"
+                             HeightRequest="30"
+                             VerticalOptions="Start"
+                             HorizontalOptions="EndAndExpand"
+                             Clicked="closeIcon_Clicked" />
+
+            </StackLayout>
+
+            <flowList:FlowListView x:Name="AbConditionFlowList"
+                                   FlowColumnCount="2"
+                                   SeparatorVisibility="Default"
+                                   HasUnevenRows="True"
+                                   FlowItemTapped="AbConditionFlowList_FlowItemTapped">
+                <flowList:FlowListView.FlowColumnTemplate>
+                    <DataTemplate>
+                        <Frame x:Name="defectFrame"
+                               BorderColor="{StaticResource ThemeBlueStart}"
+                               BackgroundColor="{Binding ItemBgColor}"
+                               Padding="5,5"
+                               Margin="5,5"
+                               HorizontalOptions="FillAndExpand"
+                               VerticalOptions="FillAndExpand"
+                               IsClippedToBounds="True"
+                               HeightRequest="35">
+
+                            <Label x:Name="defectLabel"
+                                   Text="{Binding Ab_Con_Name}"
+                                   VerticalOptions="FillAndExpand"
+                                   HorizontalOptions="FillAndExpand"
+                                   HorizontalTextAlignment="Center"
+                                   Style="{StaticResource BlackSmallBold}">
+                            </Label>
+                        </Frame>
+                    </DataTemplate>
+                </flowList:FlowListView.FlowColumnTemplate>
+            </flowList:FlowListView>
+
+            <Button x:Name="deleteButton" 
+                    Text="Delete Defect"
+                    Style="{StaticResource BlueButton}"
+                    HorizontalOptions="FillAndExpand"
+                    Clicked="Button_Clicked"/>
+            <!--</ScrollView>-->
+        </StackLayout>
+    </ContentPage.Content>
+</popupPage:PopupPage>

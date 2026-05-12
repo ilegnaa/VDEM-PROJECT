@@ -1,0 +1,279 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" 
+             xmlns:custom="clr-namespace:VDEM.Mobile.CustomRenderers" 
+             xmlns:d="http://xamarin.com/schemas/2014/forms/design"
+             xmlns:local="clr-namespace:VDEM.Mobile.ViewModels"
+             x:Class="VDEM.Mobile.Views.VehicleCriteriaPage">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Order="Primary"
+                 Command="{Binding HomeCommand}"
+                 IconImageSource="Home_Icon.png" />
+    </ContentPage.ToolbarItems>
+    <ContentPage.Content>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="60" />
+            </Grid.RowDefinitions>
+            <ScrollView Grid.Row="0"
+                        VerticalScrollBarVisibility="Default"
+                        VerticalOptions="Fill"
+                        HorizontalOptions="FillAndExpand">
+                <StackLayout VerticalOptions="FillAndExpand"
+                             HorizontalOptions="FillAndExpand"
+                             Margin="10,0">
+                    <StackLayout Orientation="Horizontal"
+                                 HorizontalOptions="StartAndExpand"
+                                 Spacing="0">
+                        <Label Text="{Binding VehicleNumber}"
+                               HorizontalOptions="Start"
+                               VerticalOptions="Center"
+                               Padding="10,5,0,5"
+                               Style="{StaticResource BlueMediumBold}" />
+                        <Label Text="{Binding EntryCount}"
+                               VerticalOptions="Center"
+                               HorizontalOptions="Start"
+                               Padding="0,5,5,5"
+                               Margin="0"
+                               Style="{StaticResource RedMediumBold}" />
+                    </StackLayout>
+                    <BoxView Style="{StaticResource GrayLine}"
+                             Margin="0" />
+                    <StackLayout  Orientation="Horizontal"
+                                  HeightRequest="20"
+                                  Margin="10,0">
+
+                        <RadioButton  IsChecked="{Binding IsRandomChecked}"
+                                      VerticalOptions="Center"
+                                      HorizontalOptions="Start" />
+                        <Label  Text="Random"
+                                VerticalOptions="Center"
+                                HorizontalOptions="StartAndExpand"
+                                FontAttributes="Bold"
+                                TextColor="{StaticResource BlackColor}" />
+
+                        <RadioButton  IsChecked="{Binding IsCriteriaChecked}"
+                                      VerticalOptions="Center"
+                                      HorizontalOptions="EndAndExpand" />
+                        <Label  Text="Criteria"
+                                VerticalOptions="Center"
+                                HorizontalOptions="End"
+                                FontAttributes="Bold"
+                                TextColor="{StaticResource BlackColor}" />
+                    </StackLayout>
+                    <Label Margin="5,0"
+                           TextColor="{StaticResource BlackColor}"
+                           HorizontalOptions="Start" >
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Type Master"></Span>
+                                <Span Text="*" TextColor="Red"></Span>
+                                <Span Text=" (Responsibility)"></Span>
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                    <Frame CornerRadius="0"
+                           HasShadow="False"
+                           Padding="5"
+                           HeightRequest="35"
+                           IsClippedToBounds="True"
+                           HorizontalOptions="FillAndExpand"
+                           Margin="10,5"
+                           BorderColor="{OnPlatform Android='Gray', UWP='Transparent'}">
+                        <custom:DropDown x:Name="TypeMasterDropdown"
+                                         Margin="0"
+                                         SelectedIndex="{Binding TypeMasterIndex,Mode=TwoWay}"
+                                         ItemsSource="{Binding TypeMasterStringList}"
+                                         HorizontalOptions="FillAndExpand"
+                                         VerticalOptions="FillAndExpand">
+                            <custom:DropDown.Triggers>
+                                <DataTrigger TargetType="custom:DropDown"
+                                             Binding="{Binding Source={x:Reference TypeMasterDropdown}, Path = SelectedIndex}"
+                                             Value="0">
+                                    <Setter Property="BackgroundColor"
+                                            Value="LightGray" />
+                                </DataTrigger>
+                            </custom:DropDown.Triggers>
+                        </custom:DropDown>
+                    </Frame>
+                    <Label Margin="5,0"
+                           TextColor="{StaticResource BlackColor}"
+                           HorizontalOptions="Start" >
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Respective Type"></Span>
+                                <Span Text="*" TextColor="Red"></Span>
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                    <Frame CornerRadius="0"
+                           HasShadow="False"
+                           Padding="5"
+                           HeightRequest="40"
+                           HorizontalOptions="FillAndExpand"
+                           Margin="10,5"
+                           BorderColor="{OnPlatform Android='Gray', UWP='Transparent'}">
+                        <custom:MultiSelectDropDown x:Name="RespectiveTypeDropdown" 
+                                                    IsEnabled="{Binding IsRespectiveDropdownEnabled}"
+                                                    Margin="0"
+                                                    ItemsSource="{Binding RespectiveTypeStringList}"
+                                                    SelectedItems="{Binding RespectiveTypeList, Mode=TwoWay}" 
+                                                    ShowAllOption="False">
+                            <custom:MultiSelectDropDown.Triggers>
+                                <DataTrigger TargetType="custom:MultiSelectDropDown"
+                                             Binding="{Binding Source={x:Reference RespectiveTypeDropdown}, Path=SelectedItems}"
+                                             Value="0">
+                                    <Setter Property="BackgroundColor"
+                                            Value="LightGray" />
+                                </DataTrigger>
+                            </custom:MultiSelectDropDown.Triggers>
+                        </custom:MultiSelectDropDown>
+                    </Frame>
+                    <Label Margin="5,0"
+                           TextColor="{StaticResource BlackColor}"
+                           HorizontalOptions="Start" >
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Selected Types"></Span>
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                    <StackLayout Orientation="Horizontal" Padding="10" VerticalOptions="CenterAndExpand">
+                        <!-- Frame for dropdown -->
+                        <Frame CornerRadius="5"
+                               HasShadow="False"
+                               Padding="5"
+                               HeightRequest="40"
+                               HorizontalOptions="FillAndExpand"
+                               BorderColor="{OnPlatform Android='Gray', UWP='Transparent'}">
+                            <!-- Custom MultiSelectDropDown -->
+                            <custom:MultiSelectDropDown x:Name="SelectedTypeDropdown" 
+                                                        IsEnabled="{Binding IsRespectiveDropdownEnabled}"
+                                                        ItemsSource="{Binding RespectiveTypeStringList}"
+                                                        SelectedItems="{Binding RespectiveTypeList, Mode=TwoWay}" >
+                                <custom:MultiSelectDropDown.Triggers>
+                                    <DataTrigger TargetType="custom:MultiSelectDropDown"
+                                                 Binding="{Binding Source={x:Reference SelectedTypeDropdown}, Path=SelectedItems.Count}"
+                                                 Value="0">
+                                        <Setter Property="BackgroundColor" Value="LightGray" />
+                                    </DataTrigger>
+                                </custom:MultiSelectDropDown.Triggers>
+                            </custom:MultiSelectDropDown>
+                        </Frame>
+
+                        <!-- Clear button -->
+                        <Button Text="Clear"
+                                CornerRadius="5"
+                                BackgroundColor="LightGray"
+                                TextColor="Black"
+                                Command="{Binding ClearCommand}"
+                                VerticalOptions="Center"
+                                HeightRequest="40" />
+                    </StackLayout>
+
+                    <Label Margin="5,0"
+                           TextColor="{StaticResource BlackColor}"
+                           HorizontalOptions="Start" >
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Suffix"></Span>
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+
+                    <StackLayout Padding="10">
+                        <!-- Suffix Dropdown -->
+                        <Picker Title="Select Suffix"
+                                x:Name="SearchableDropdown"
+                                ItemsSource="{Binding Suffixes}"
+                                SelectedItem="{Binding SelectedSuffix, Mode=TwoWay}" />
+
+                        <!-- Display Selected Suffixes -->
+                        <Label Text="Selected Suffixes:" FontAttributes="Bold" FontSize="Medium" />
+
+                        <FlexLayout BindableLayout.ItemsSource="{Binding SelectedSuffixes}"
+                                    Direction="Row"
+                                    Wrap="Wrap"
+                                    JustifyContent="Start"
+                                    Margin="10,5,0,0">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate>
+                                    <Frame 
+                                           CornerRadius="5"
+                                           Padding="1"
+                                           Margin="1">
+                                        <StackLayout Orientation="Horizontal" Spacing="10">
+                                            <!-- Display Suffix Value -->
+                                            <Label Text="{Binding}" TextColor="Black" FontSize="Small" VerticalOptions="Center" />
+                                            <!-- Remove Button -->
+                                            <Button Text="X"
+                                                    FontSize="12"
+                                                    WidthRequest="30"
+                                                    HeightRequest="30"
+                                                    BackgroundColor="Transparent"
+                                                    TextColor="red"
+                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type local:VehicleCriteriaViewModel}}, Path=RemoveSuffixCommand}"
+                                                    CommandParameter="{Binding}" />
+                                        </StackLayout>
+                                    </Frame>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </FlexLayout>
+                    </StackLayout>
+
+                    <Label Margin="5,0"
+                           TextColor="{StaticResource BlackColor}"
+                           HorizontalOptions="Start" >
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Color"></Span>
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                    <Frame CornerRadius="0"
+                           HasShadow="False"
+                           Padding="5"
+                           HeightRequest="40"
+                           HorizontalOptions="FillAndExpand"
+                           Margin="10,5"
+                           BorderColor="{OnPlatform Android='Gray', UWP='Transparent'}">
+                        <custom:MultiSelectDropDown x:Name="ColorTypeDropdown" 
+                                IsEnabled="{Binding IsRespectiveDropdownEnabled}"
+                                Margin="0"
+                                ItemsSource="{Binding RespectiveTypeStringList}"
+                                SelectedItems="{Binding RespectiveTypeList, Mode=TwoWay}" 
+                                ShowAllOption="False">
+                            <custom:MultiSelectDropDown.Triggers>
+                                <DataTrigger TargetType="custom:MultiSelectDropDown"
+                                             Binding="{Binding Source={x:Reference ColorTypeDropdown}, Path=SelectedItems}"
+                                             Value="0">
+                                    <Setter Property="BackgroundColor"
+                                            Value="LightGray" />
+                                </DataTrigger>
+                            </custom:MultiSelectDropDown.Triggers>
+                        </custom:MultiSelectDropDown>
+                    </Frame>
+                </StackLayout>
+            </ScrollView>
+            <StackLayout Grid.Row="1"
+                         Orientation="Horizontal"
+                         HorizontalOptions="FillAndExpand"
+                         Padding="0"
+                         VerticalOptions="End"
+                         BackgroundColor="Transparent">
+
+                <Button Text="Cancel"
+                        HorizontalOptions="FillAndExpand"
+                        Margin="0,0,0,10"
+                        Style="{StaticResource BlueButton}"
+                        Command="{Binding CancelCommand}" />
+                <Button Text="Submit"
+                        HorizontalOptions="FillAndExpand"
+                        Margin="0,0,0,10"
+                        Style="{StaticResource BlueButton}"
+                        Command="{Binding SubmitCommand}" />
+            </StackLayout>
+        </Grid>
+    </ContentPage.Content>
+</ContentPage>

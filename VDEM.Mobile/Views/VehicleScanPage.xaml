@@ -1,0 +1,189 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:zxing="clr-namespace:ZXing.Net.Mobile.Forms;assembly=ZXing.Net.Mobile.Forms"
+             xmlns:ViewModels="clr-namespace:VDEM.Mobile.ViewModels"
+             x:Class="VDEM.Mobile.Views.VehicleScanPage"
+             xmlns:resource="clr-namespace:VDEM.Mobile.Resources.AppResources"
+             xmlns:xct="http://xamarin.com/schemas/2020/toolkit"
+             xmlns:customrenderers="clr-namespace:VDEM.Mobile.CustomRenderers"
+             xmlns:local="clr-namespace:VDEM.Mobile.Models"
+             x:DataType="ViewModels:VehicleScanViewModel"
+             NavigationPage.HasNavigationBar="True"
+             NavigationPage.HasBackButton="False"
+             Title="{Binding ProcessCode}">
+
+    <ContentPage.Content>
+        
+        <StackLayout VerticalOptions="FillAndExpand"
+              HorizontalOptions="FillAndExpand"
+              BackgroundColor="{StaticResource WhiteColor}" Padding="5" Spacing="0" Margin="5">
+
+            <!--Date Shift User data-->
+            <StackLayout Orientation="Horizontal"
+                         Margin="10,0">
+                <Label Text="{Binding Date,StringFormat='{0:dd MMM yyyy}'}"
+                       Style="{StaticResource BlackSmallBold}"
+                       HorizontalOptions="StartAndExpand" />
+                <Label Text="{Binding ShiftName}"
+                       Style="{StaticResource BlackSmallBold}"
+                       HorizontalOptions="CenterAndExpand" />
+                <Label Text="{Binding UserID}"
+                       Style="{StaticResource BlackSmallBold}"
+                       HorizontalOptions="EndAndExpand" />
+            </StackLayout>
+            <BoxView Style="{StaticResource GrayLine}" />
+
+
+            <!--Entry field for scan engine -->
+            <Frame VerticalOptions="Start"
+                   BackgroundColor="Transparent"
+                   BorderColor="{StaticResource BottomLightBlue}"
+                   Margin="0"
+                   Padding="20,0,20,0"
+                   HorizontalOptions="FillAndExpand"
+                   CornerRadius="50"
+                   HasShadow="True">
+                <StackLayout Orientation="Horizontal"
+                             Spacing="0">
+                    <Frame BackgroundColor="Transparent"
+                           HeightRequest="40"
+                           WidthRequest="40"
+                           CornerRadius="30"
+                           Padding="0"
+                           Margin="5">
+                        <Image Source="vehicleQRIcon.png"
+                               Aspect="AspectFit"
+                               BackgroundColor="Transparent"
+                               Margin="0" />
+                    </Frame>
+                    <customrenderers:BorderlessWithoutFocus x:Name="scannerText"
+                                                     Placeholder="{Binding PlaceHolderText}"
+                                                     Margin="10"
+                                                     TextChanged="scannerText_TextChanged"                                                     
+                                                     HorizontalOptions="StartAndExpand"
+                                                     VerticalOptions="Center"/>
+                    <Frame BackgroundColor="Transparent"
+                           HeightRequest="40"
+                           WidthRequest="40"
+                           CornerRadius="30"
+                           Padding="0"
+                           Margin="5">
+                        <Image Source="qrIcon.png"
+                               Aspect="AspectFit"
+                               BackgroundColor="Transparent"
+                               Margin="0" />
+                    </Frame>
+                </StackLayout>
+            </Frame>
+
+            <!--Camera Button for scan-->
+            <Frame HorizontalOptions="CenterAndExpand"
+                   VerticalOptions="StartAndExpand"
+                   HeightRequest="220"
+                   WidthRequest="320"
+                   CornerRadius="30"
+                   Padding="0" BorderColor="White"
+                   Margin="5"
+                   HasShadow="False">
+                <StackLayout 
+                             HorizontalOptions="FillAndExpand"
+                             VerticalOptions="FillAndExpand"
+                             Padding="10">
+                    <Button x:Name="ScanButton" HeightRequest="60"
+                            Text="{Binding Title}" FontSize="Medium"
+                            Clicked="Handle_CameraButtonClicked"
+                            HorizontalOptions="CenterAndExpand"
+                            VerticalOptions="CenterAndExpand"
+                            WidthRequest="200"
+                            Style="{StaticResource BlueButton}" />
+                    <Image Source="vehicleQRIcon.png" IsVisible="{Binding IsVehicleImageVisible}"
+                           HorizontalOptions="FillAndExpand"
+                           VerticalOptions="FillAndExpand"
+                           HeightRequest="100"
+                           Opacity="011" />
+                    <StackLayout.Triggers>
+                        <DataTrigger TargetType="StackLayout" Binding="{Binding IsVehicleImageVisible}" Value="True">
+                            <Setter Property="BackgroundColor" Value="{StaticResource DimGrayColor}"></Setter>
+                        </DataTrigger>
+                        <DataTrigger TargetType="StackLayout" Binding="{Binding IsVehicleImageVisible}" Value="False">
+                            <Setter Property="BackgroundColor" Value="White"></Setter>
+                        </DataTrigger>
+                    </StackLayout.Triggers>
+                    
+                </StackLayout>
+                <Frame.Triggers>
+                    <DataTrigger TargetType="Frame" Binding="{Binding IsVehicleImageVisible}" Value="True">
+                        <Setter Property="BorderColor" Value="{StaticResource TopDarkBlue}"></Setter>
+                        <Setter Property="HasShadow" Value="True"></Setter>
+                    </DataTrigger>
+                    <DataTrigger TargetType="Frame" Binding="{Binding IsVehicleImageVisible}" Value="False">
+                        <Setter Property="BackgroundColor" Value="White"></Setter>
+                        <Setter Property="HasShadow" Value="False"></Setter>
+                    </DataTrigger>
+                </Frame.Triggers>
+
+            </Frame>
+            <Label Text="List Of Vehicles - Inspection Miss" 
+                    IsVisible="{Binding IsInspectionMissListVisible}"
+           TextColor="{StaticResource BlackColor}" 
+           Margin="5,0,0,0"        
+           FontAttributes="Bold" 
+           TextDecorations="Underline"
+           FontSize="20" 
+           VerticalOptions="Center"
+           HorizontalOptions="StartAndExpand" 
+           />
+            <StackLayout>
+                 <!--CollectionView below the label-->
+                <CollectionView x:Name="VehiclePendingListView"  IsVisible="{Binding IsInspectionMissListVisible}"
+                ItemsSource="{Binding VehiclePendingList}" 
+                VerticalOptions="FillAndExpand">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="local:InspectionMissedVehiclesModel">
+                            <Grid Padding="5">
+                                <Frame BorderColor="{StaticResource BlackColor}" 
+                                       BackgroundColor="#94DCF8" 
+                                       CornerRadius="10" 
+                                       HasShadow="False">
+                                    <StackLayout Spacing="2" Padding="0">
+                                        <!-- Serial Number -->
+                                        <Label Text="{Binding SerialNumber , StringFormat='{0}.'}" FontSize="18"  TextColor="Black" />
+
+                                        <Label FontSize="18"  TextColor="{StaticResource ThemeBlueStart}">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label" Binding="{Binding IsSubAssy}" Value="True">
+                                                    <Setter Property="Text" Value="{Binding VINNO, StringFormat='SUB ASSY PART: {0}'}" />
+                                                </DataTrigger>
+                                                <DataTrigger TargetType="Label" Binding="{Binding IsSubAssy}" Value="False">
+                                                    <Setter Property="Text" Value="{Binding VINNO, StringFormat='VIN NO: {0}'}" />
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
+                                        <Label Text="{Binding BodyNO, StringFormat='BODY NO: {0}'}" 
+                               FontSize="18" 
+                               TextColor="Black"/>
+                                        <Label Text="{Binding AssyNO, StringFormat='ASSY NO: {0}'}" 
+                               FontSize="18" 
+                               TextColor="Black"/>
+                                    </StackLayout>
+                                </Frame>
+                            </Grid>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+
+            </StackLayout>
+
+
+            <!--Cancel Button-->
+            <Button Text="{x:Static resource:StringResource.CancelText}"
+                    Style="{StaticResource BlueButton}"
+                    Command="{Binding CancelCommand }"
+                    HorizontalOptions="FillAndExpand"
+                    VerticalOptions="End"
+                    Margin="0,0,0,10" />
+
+        </StackLayout>
+    </ContentPage.Content>
+</ContentPage>

@@ -1,0 +1,9040 @@
+﻿using VDEM.Lib.Database;
+using VDEM.Lib.BusinessLogic.Helper;
+using VDEM.Lib.Interface.RealTimeReports;
+using System.Data;
+using System.Linq;
+using System;
+using Microsoft.Extensions.Configuration;
+using System.Configuration;
+using DocumentFormat.OpenXml.Drawing;
+
+namespace VDEM.Lib.BusinessLogic.RealTimeReports
+{
+    public class GetRealTimeReportsDataBLP2 : BusinessLogicBC
+    {
+        private int _trimInspectionValue;
+        private int _kakuInspectionValue;
+        private int _repairOfflineId;
+        private int _finalInspectionValue;
+        private int _ppoInspectionValue;
+        private int _miniOfflineId;
+        private int _functionInspectionValue;
+        private int _onlineReConfirmation;
+        private int _cngInspectionValue;
+        private int _rclInspectionValue;
+        private int _csInspectionValue;
+		private int _XpressBay;
+        private string _startTime;
+        private string _endTime;
+
+        public GetRealTimeReportsDataBLP2(ref DBConnection dbco)
+        {
+            dbc = dbco;
+        }
+
+        public void Initialize(GetRealTimeReportsDataIP ip)
+        {
+            _ppoInspectionValue = ip.PPOInspection;
+            _finalInspectionValue = ip.FinalInspection;
+            _repairOfflineId = ip.OfflineInspection;
+            _functionInspectionValue = ip.FunctionalInspection;
+            _kakuInspectionValue = ip.KakuInspection;
+            _csInspectionValue = ip.CSInspection;
+            _cngInspectionValue = ip.CngInspection;
+            _rclInspectionValue = ip.RclInspection;
+            _miniOfflineId = ip.MiniOffline;
+            _onlineReConfirmation = ip.OnlineReConfirmation;
+			_XpressBay = ip.XpressBay;
+            _startTime = ip.StartTime;
+            _endTime = ip.EndTime;
+        }
+        /// <summary>
+        /// Business logic to fetch detail of specific Reason.
+        /// </summary>
+        /// <param name="ip"></param>
+        /// <param name="op"></param>
+        /// <returns>Object containing Reason data</returns>
+        public int GetRealTimeReportsData(ref GetRealTimeReportsDataIP ip, ref GetRealTimeReportsDataOP op)
+        {
+            Initialize(ip);
+            if (ip.isDpv && ip.reportType == 1)
+            {
+                rc = GetRealTimeReportsDataDpv(ref ip, ref op);
+                if (rc < 0)
+                {
+                    log.Error("Error: " + errorMessage);
+                    op.returnMessage = errorMessage;
+                    op.returnValue = rc;
+                    return rc;
+                }
+                return rc;
+            }
+            else if (ip.reportType == 2)
+            {
+                if (ip.ShiftId == 0)
+                {
+                    rc = GetRealTimeReportsOfflineAllShift(ref ip, ref op);
+                    if (rc < 0)
+                    {
+                        log.Error("Error: " + errorMessage);
+                        op.returnMessage = errorMessage;
+                        op.returnValue = rc;
+                        return rc;
+                    }
+                    return rc;
+                }
+                else
+                {
+                    rc = GetRealTimeReportsOffline(ref ip, ref op);
+                    if (rc < 0)
+                    {
+                        log.Error("Error: " + errorMessage);
+                        op.returnMessage = errorMessage;
+                        op.returnValue = rc;
+                        return rc;
+                    }
+                    return rc;
+                }
+            }
+            else if (!ip.isDpv && ip.reportType == 3)
+            {
+                rc = GetRealTimeReportsPlantData(ref ip, ref op);
+                if (rc < 0)
+                {
+                    log.Error("Error: " + errorMessage);
+                    op.returnMessage = errorMessage;
+                    op.returnValue = rc;
+                    return rc;
+                }
+                return rc;
+            }
+            else if (ip.isDpv && ip.reportType == 3)
+            {
+                rc = GetRealTimeReportsPlantDataDpv(ref ip, ref op);
+                if (rc < 0)
+                {
+                    log.Error("Error: " + errorMessage);
+                    op.returnMessage = errorMessage;
+                    op.returnValue = rc;
+                    return rc;
+                }
+                return rc;
+            }
+            else if (!ip.isDpv && ip.reportType == 4)
+            {
+                rc = GetRealTimeReportsExportData(ref ip, ref op);
+                if (rc < 0)
+                {
+                    log.Error("Error: " + errorMessage);
+                    op.returnMessage = errorMessage;
+                    op.returnValue = rc;
+                    return rc;
+                }
+                return rc;
+
+            }
+            else if (ip.isDpv && ip.reportType == 4)
+            {
+                rc = GetRealTimeReportsExportDataDpv(ref ip, ref op);
+                if (rc < 0)
+                {
+                    log.Error("Error: " + errorMessage);
+                    op.returnMessage = errorMessage;
+                    op.returnValue = rc;
+                    return rc;
+                }
+                return rc;
+            }
+
+            ///Rank Data
+            DataTable tmRank = new DataTable();
+            string modelCondition = "";
+            string LinecodeCondition = "";
+            #region Rank Query
+            if (ip.ModelId == 0)
+            {
+                modelCondition = ""; // No condition for ModelId
+            }
+            else
+            {
+                modelCondition = "AND SM.PK_ID_MODEL = @ModelId";
+            }
+            if (ip.LineCode == "0")
+            {
+                LinecodeCondition = "";
+            }
+            else
+            {
+                LinecodeCondition = " AND SH.LINE_CODE = @Linecode";
+            }
+
+            string SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+								DECLARE @ShiftId INT
+								DECLARE @LineId INT
+								DECLARE @Qtr INT
+								DECLARE @RepairOfflineId INT
+								DECLARE @FinalLineId INT
+								DECLARE @KakuLineId INT
+								DECLARE @ModelId INT
+								DECLARE @Linecode VARCHAR(20)
+								DECLARE @DivisionId INT
+
+								SET @ReportDate = '" + ip.ReportDate + @"'
+								SET @ShiftId = " + ip.ShiftId + @"
+								SET @LineId = " + ip.LineId + @"
+								SET @Qtr = " + ip.Qtr + @"
+								SET @RepairOfflineId = " + ip.RepairOfflineId + @"
+								SET @FinalLineId = " + ip.FinalLineId + @"
+								SET @KakuLineId = " + ip.KakuLineId + @"
+								SET @ModelId = " + ip.ModelId + @"
+								SET @Linecode = '" + ip.LineCode + @"'
+								SET @DivisionId = " + ip.DivisionId + @"
+
+								DECLARE @FROM_DATE DATETIME
+								DECLARE @TO_DATE DATETIME
+
+								EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+								DECLARE @DEFECT_NO VARCHAR(50)
+
+								SELECT @DEFECT_NO = LINE_CODE FROM TB_M_LINE_MASTER WHERE PK_ID = @LineId
+
+								SELECT SH.* INTO #TMP_R_VEH_PR_SCAN_HIST FROM VW_R_VEH_PR_SCAN_HIST SH
+								LEFT JOIN VW_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+								LEFT JOIN TB_M_SUFFIX_MASTER SM ON SM.VEHICLE_SUFFIX_CODE = RV.SUFFIX_CD
+								WHERE SH.PK_ID_VEHICLE IN(
+								SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+								WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE 
+								) AND SH.PK_ID_DIVISION= @DivisionId " + LinecodeCondition +@" " + modelCondition + @";
+
+								SELECT * INTO #TMP_OFFLINE_SCAN FROM VW_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE IN 
+								--(SELECT PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST) AND PK_ID_LINE = 12
+								(SELECT PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST) AND PK_ID_LINE = " + _repairOfflineId + @"
+
+
+								SELECT * INTO #TMP_R_VEH_DEFECT_H FROM VW_R_VEH_DEFECT_H WHERE PK_ID_VEHICLE IN(
+								SELECT PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST
+								)
+
+								SELECT * INTO #TMP_R_VEH_DEFECT_D FROM VW_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT IN(
+								SELECT PK_ID FROM #TMP_R_VEH_DEFECT_H
+								)
+
+								SELECT PK_ID,DEFECT_RANK_NAME,DISPLAY_SEQUENCE,TOTAL_DEFECTS.DEFECTS_COUNT,INSPECTION_DEFECTS.INSPECTION_DEFECTS,DECLARATION_DEFECTS.DECLARATION_DEFECTS,
+								TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS,(TOTAL_DEFECTS.DEFECTS_COUNT - TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS) OFFLINE_DEFECTS
+								FROM TB_M_DEFECT_RANK_MASTER DRM
+								OUTER APPLY(
+									SELECT COUNT(DISTINCT VDH.PK_ID) DEFECTS_COUNT FROM #TMP_R_VEH_DEFECT_H VDH
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+									OUTER APPLY(
+										SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+									)DEFECT_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+									VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DECLARATION_TYPE IN(1,2,3,4) AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+									VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+								)TOTAL_DEFECTS
+								OUTER APPLY(
+									SELECT COUNT(DISTINCT VDH.PK_ID) INSPECTION_DEFECTS FROM #TMP_R_VEH_DEFECT_H VDH
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+									OUTER APPLY(
+										SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+									)DEFECT_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+									VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DECLARATION_TYPE IN(1,2,3) AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+									VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+								)INSPECTION_DEFECTS
+								OUTER APPLY(
+									SELECT COUNT(DISTINCT VDH.PK_ID) DECLARATION_DEFECTS FROM #TMP_R_VEH_DEFECT_H VDH
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+									OUTER APPLY(
+										SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+									)DEFECT_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+									VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DECLARATION_TYPE IN(4) AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND  
+									VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+								)DECLARATION_DEFECTS
+								OUTER APPLY(
+									SELECT COUNT(DISTINCT PK_ID) ONLINE_DEFECTS FROM (
+											SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+											JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+											LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+											JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+											OUTER APPLY(
+											SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+											)
+											FINAL_LINE_SCAN_DTLS
+											OUTER APPLY(
+											SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+											)DEFECT_STATUS
+											OUTER APPLY(
+											SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+											)LINE_ENDSCAN_STATUS
+											OUTER APPLY(
+											SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE 
+											ORDER BY PK_ID ASC
+											)OFFLINE_LENDSCAN_STATUS
+											WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+											DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+											((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+											VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+											VDH.UPDATE_DATE <= ISNULL(FINAL_LINE_SCAN_DTLS.SCANNED_DATE,GETDATE()) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null 
+											AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+											UNION 
+
+											SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+											JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+											LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+											JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+											OUTER APPLY(
+											SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+											)
+											FINAL_LINE_SCAN_DTLS
+											OUTER APPLY(
+											SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+											SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @FinalLineId ORDER BY PK_ID ASC
+											)
+											NEXT_SCAN_AFTER_FINAL
+											OUTER APPLY(
+											SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+											)DEFECT_STATUS
+											OUTER APPLY(
+											SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+											)LINE_ENDSCAN_STATUS
+											OUTER APPLY(
+											SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE 
+											ORDER BY PK_ID ASC
+											)OFFLINE_LENDSCAN_STATUS
+											WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+											DEFECT_NO like '%' + @DEFECT_NO + '%' AND  
+											((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+											VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+											VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_FINAL.SCANNED_DATE,GETDATE()) AND VDH.IS_REOCCURED = 0 AND 
+											DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null 
+											AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+											UNION
+
+											SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+											JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+											LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+											JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+											OUTER APPLY(
+											SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+											)
+											FINAL_LINE_SCAN_DTLS
+											OUTER APPLY(
+											SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+											SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @FinalLineId ORDER BY PK_ID ASC
+											)
+											NEXT_SCAN_AFTER_FINAL
+											OUTER APPLY(
+											SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @KakuLineId ORDER BY PK_ID ASC
+											)
+											KAKU_LINE_SCAN_DTLS
+											OUTER APPLY(
+											SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+											SCANNED_DATE > KAKU_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @KakuLineId ORDER BY PK_ID ASC
+											)
+											NEXT_SCAN_AFTER_KAKU
+											OUTER APPLY(
+											SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+											)DEFECT_STATUS
+											OUTER APPLY(
+											SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+											)LINE_ENDSCAN_STATUS
+											OUTER APPLY(
+											SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE 
+											ORDER BY PK_ID ASC
+											)OFFLINE_LENDSCAN_STATUS
+											WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.IS_REOCCURED = 0 AND
+											(NEXT_SCAN_AFTER_FINAL.PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_FINAL.PK_ID_LINE IS NULL) AND 
+											((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+											VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+											VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU.SCANNED_DATE,GETDATE()) AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null 
+											AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+											)TMP_ONLINE_CONFIRMED
+								)TOTAL_ONLINE_CONFIRMED
+								WHERE IS_ACTIVE = 1 ORDER BY DISPLAY_SEQUENCE";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmRank);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmRank.Rows != null && tmRank.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmRank.Rows)
+                {
+                    RANK_WISE rank = new RANK_WISE();
+                    rank.PK_ID = row["PK_ID"].ToString();
+                    rank.DEFECT_RANK_NAME = row["DEFECT_RANK_NAME"].ToString();
+                    rank.DISPLAY_SEQUENCE = row["DISPLAY_SEQUENCE"].ToString();
+                    rank.DEFECTS_COUNT = row["DEFECTS_COUNT"].ToString();
+                    rank.INSPECTION_DEFECTS = row["INSPECTION_DEFECTS"].ToString();
+                    rank.DECLARATION_DEFECTS = row["DECLARATION_DEFECTS"].ToString();
+                    rank.ONLINE_DEFECTS = row["ONLINE_DEFECTS"].ToString();
+                    rank.OFFLINE_DEFECTS = row["OFFLINE_DEFECTS"].ToString();
+                    op.RankData.Add(rank);
+                }
+            }
+            tmRank.Clear();
+
+            ///Pitch Data
+			DataTable tmpPitch = new DataTable();
+            #region Pitch Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @LineId INT
+						DECLARE @Qtr INT
+
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @LineId = " + ip.LineId + @"
+						SET @Qtr = " + ip.Qtr + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @TOTAL_VEHICLES INT
+						DECLARE @DEFECT_NO VARCHAR(50)
+
+						SELECT @DEFECT_NO = LINE_CODE FROM TB_M_LINE_MASTER WHERE PK_ID = @LineId
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST 
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0
+
+						SELECT PITCH_NAME,
+						LINE_INSPECTION.LINE_INSPECTION_DEFECTS_COUNT,
+						RE_LINE_INSPECTION.RE_LINE_INSPECTION_DEFECTS_COUNT,
+						RE_LINE_INSPECTION_VEH.RE_LINE_INSPECTION_VEH_COUNT,PENDING_DEFECTS.PENDING_DEFECTS FROM TB_M_LINE_PITCH_MASTER LPM
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = LPM.PK_ID_LINE
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) LINE_INSPECTION_DEFECTS_COUNT FROM #TMP_R_VEH_PR_SCAN_HIST SH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+							JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+							)DEFECT_STATUS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE LPM.PK_ID = PM.PK_ID_PITCH AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+							((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							VDH.DECLARATION_TYPE IN(1,2,3,4) AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND
+							DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null AND VDH.VEHICLE_ENTRY = 1
+						)LINE_INSPECTION
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) RE_LINE_INSPECTION_DEFECTS_COUNT FROM #TMP_R_VEH_PR_SCAN_HIST SH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+							JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+							)DEFECT_STATUS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE LPM.PK_ID = PM.PK_ID_PITCH AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+							((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							VDH.DECLARATION_TYPE IN(1,2,3,4) AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+							DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null AND VDH.VEHICLE_ENTRY > 1
+						)RE_LINE_INSPECTION
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID_VEHICLE) RE_LINE_INSPECTION_VEH_COUNT FROM #TMP_R_VEH_PR_SCAN_HIST SH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+							JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+							)DEFECT_STATUS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE LPM.PK_ID = PM.PK_ID_PITCH AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+							((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							VDH.DECLARATION_TYPE IN(1,2,3,4) AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+							DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null AND VDH.VEHICLE_ENTRY > 1
+						)RE_LINE_INSPECTION_VEH
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) PENDING_DEFECTS FROM #TMP_R_VEH_PR_SCAN_HIST SH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+							JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+							)DEFECT_STATUS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE LPM.PK_ID = PM.PK_ID_PITCH AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+							((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							VDH.DECLARATION_TYPE IN(5,6) AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+							DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null AND VDH.IS_CLOSED = 0
+						)PENDING_DEFECTS
+						WHERE LM.PK_ID = @LineId";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpPitch);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpPitch.Rows != null && tmpPitch.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpPitch.Rows)
+                {
+                    PITCH_WISE pitch = new PITCH_WISE();
+                    pitch.PITCH_NAME = row["PITCH_NAME"].ToString();
+                    pitch.LINE_INSPECTION_DEFECTS_COUNT = row["LINE_INSPECTION_DEFECTS_COUNT"].ToString();
+                    pitch.RE_LINE_INSPECTION_DEFECTS_COUNT = row["RE_LINE_INSPECTION_DEFECTS_COUNT"].ToString();
+                    pitch.RE_LINE_INSPECTION_VEH_COUNT = row["RE_LINE_INSPECTION_VEH_COUNT"].ToString();
+                    pitch.PENDING_DEFECTS = row["PENDING_DEFECTS"].ToString();
+                    op.PitchData.Add(pitch);
+                }
+            }
+            tmpPitch.Clear();
+
+            ///Shop Data
+			DataTable tmpShop = new DataTable();
+            #region Shop Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @LineId INT
+						DECLARE @Qtr INT
+						DECLARE @RepairOfflineId INT
+						DECLARE @FinalLineId INT
+						DECLARE @KakuLineId INT
+						
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @LineId = " + ip.LineId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @RepairOfflineId = " + ip.RepairOfflineId + @"
+						SET @FinalLineId = " + ip.FinalLineId + @"
+						SET @KakuLineId = " + ip.KakuLineId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @DEFECT_NO VARCHAR(50)
+						SELECT @DEFECT_NO = LINE_CODE FROM TB_M_LINE_MASTER WHERE PK_ID = @LineId
+
+						SELECT PK_ID,DEFECT_RESP_SHOP_NAME,DISPLAY_SEQUENCE,TOTAL_DEFECTS.DEFECTS_COUNT,INSPECTION_DEFECTS.INSPECTION_DEFECTS,DECLARATION_DEFECTS.DECLARATION_DEFECTS,
+						TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS,(TOTAL_DEFECTS.DEFECTS_COUNT - TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS) OFFLINE_DEFECTS
+						FROM TB_M_DEFECT_RESP_MASTER DRM
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) DEFECTS_COUNT FROM #TMP_R_VEH_DEFECT_H VDH 
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+							)DEFECT_STATUS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE DEFECT_STATUS.PK_ID_RESP_SHOP = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							DEFECT_NO like '%' + @DEFECT_NO + '%' AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND 
+							VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+						)TOTAL_DEFECTS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) INSPECTION_DEFECTS FROM #TMP_R_VEH_DEFECT_H VDH 
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+							)DEFECT_STATUS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE DEFECT_STATUS.PK_ID_RESP_SHOP = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							DEFECT_NO like '%' + @DEFECT_NO + '%' AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+							VDH.DECLARATION_TYPE IN(1,2,3) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+						)INSPECTION_DEFECTS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) DECLARATION_DEFECTS FROM #TMP_R_VEH_DEFECT_H VDH 
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+							)DEFECT_STATUS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE DEFECT_STATUS.PK_ID_RESP_SHOP = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							DEFECT_NO like '%' + @DEFECT_NO + '%' AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+							VDH.DECLARATION_TYPE IN(4) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+						)DECLARATION_DEFECTS
+						OUTER APPLY(
+										SELECT COUNT(DISTINCT PK_ID) ONLINE_DEFECTS FROM (
+									SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+									)
+									FINAL_LINE_SCAN_DTLS
+									OUTER APPLY(
+									SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+									)DEFECT_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE 
+									ORDER BY PK_ID ASC
+									)OFFLINE_LENDSCAN_STATUS
+									WHERE DEFECT_STATUS.PK_ID_RESP_SHOP = DRM.PK_ID AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+									DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+									((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+									VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+									VDH.UPDATE_DATE <= ISNULL(FINAL_LINE_SCAN_DTLS.SCANNED_DATE,GETDATE()) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null 
+									AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+									UNION 
+
+									SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+									)
+									FINAL_LINE_SCAN_DTLS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+									SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @FinalLineId ORDER BY PK_ID ASC
+									)
+									NEXT_SCAN_AFTER_FINAL
+									OUTER APPLY(
+									SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+									)DEFECT_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE 
+									ORDER BY PK_ID ASC
+									)OFFLINE_LENDSCAN_STATUS
+									WHERE DEFECT_STATUS.PK_ID_RESP_SHOP = DRM.PK_ID AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+									DEFECT_NO like '%' + @DEFECT_NO + '%' AND  
+									((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+									VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+									VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_FINAL.SCANNED_DATE,GETDATE()) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null 
+									AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+									UNION
+
+									SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+									)
+									FINAL_LINE_SCAN_DTLS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+									SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @FinalLineId ORDER BY PK_ID ASC
+									)
+									NEXT_SCAN_AFTER_FINAL
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+									SCANNED_DATE > NEXT_SCAN_AFTER_FINAL.SCANNED_DATE AND PK_ID_LINE <> @KakuLineId ORDER BY PK_ID ASC
+									)
+									NEXT_SCAN_AFTER_KAKU
+									OUTER APPLY(
+									SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+									)DEFECT_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE 
+									ORDER BY PK_ID ASC
+									)OFFLINE_LENDSCAN_STATUS
+									WHERE DEFECT_STATUS.PK_ID_RESP_SHOP = DRM.PK_ID AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.IS_REOCCURED = 0 AND
+									(NEXT_SCAN_AFTER_FINAL.PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_FINAL.PK_ID_LINE IS NULL) AND 
+									((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+									VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND  
+									VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU.SCANNED_DATE,GETDATE()) AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null 
+									AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+									)TMP_ONLINE_CONFIRMED
+						)TOTAL_ONLINE_CONFIRMED
+						WHERE IS_ACTIVE = 1 ORDER BY DISPLAY_SEQUENCE";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpShop);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpShop.Rows != null && tmpShop.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpShop.Rows)
+                {
+                    SHOP_WISE shop = new SHOP_WISE();
+                    shop.PK_ID = row["PK_ID"].ToString();
+                    shop.DEFECT_RESP_SHOP_NAME = row["DEFECT_RESP_SHOP_NAME"].ToString();
+                    shop.DISPLAY_SEQUENCE = row["DISPLAY_SEQUENCE"].ToString();
+                    shop.DEFECTS_COUNT = row["DEFECTS_COUNT"].ToString();
+                    shop.INSPECTION_DEFECTS = row["INSPECTION_DEFECTS"].ToString();
+                    shop.DECLARATION_DEFECTS = row["DECLARATION_DEFECTS"].ToString();
+                    shop.ONLINE_DEFECTS = row["ONLINE_DEFECTS"].ToString();
+                    shop.OFFLINE_DEFECTS = row["OFFLINE_DEFECTS"].ToString();
+                    op.ShopData.Add(shop);
+                }
+            }
+            tmpShop.Clear();
+
+            ///Rank & Shop Data
+			DataTable tmpRankShop = new DataTable();
+            #region Rank & Shop Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @LineId INT
+						DECLARE @Qtr INT
+						DECLARE @RepairOfflineId INT
+						DECLARE @FinalLineId INT
+						DECLARE @KakuLineId INT
+
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @LineId = " + ip.LineId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @RepairOfflineId = " + ip.RepairOfflineId + @"
+						SET @FinalLineId = " + ip.FinalLineId + @"
+						SET @KakuLineId = " + ip.KakuLineId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @DEFECT_NO VARCHAR(50)
+						SELECT @DEFECT_NO = LINE_CODE FROM TB_M_LINE_MASTER WHERE PK_ID = @LineId
+
+						DECLARE @RANK_NAME VARCHAR(100)
+						DECLARE @SHOP_NAME VARCHAR(100)
+						SELECT TOP 1 @RANK_NAME = DEFECT_RANK_NAME FROM TB_M_DEFECT_RANK_MASTER
+						SELECT TOP 1 @SHOP_NAME = DEFECT_RESP_SHOP_NAME FROM TB_M_DEFECT_RESP_MASTER
+
+						SELECT DRM.DISPLAY_SEQUENCE,DRM.PK_ID,DRM.DEFECT_RESP_SHOP_NAME,DRM2.DEFECT_RANK_NAME,DRM2.DISPLAY_SEQUENCE RANK_ORDER INTO #ALL_COMBINATIONS FROM TB_M_DEFECT_RESP_MASTER DRM
+						CROSS JOIN TB_M_DEFECT_RANK_MASTER DRM2
+
+						;SELECT * INTO #CONFIRMED_TEMP from (
+							SELECT DEFECT_STATUS.PK_ID_RESP_SHOP,DEFECT_STATUS.DEFECT_RESP_SHOP_NAME,VDH.DEFECT_RANK,COUNT(DISTINCT VDH.PK_ID) CONFIRMED_COUNT FROM TB_M_DEFECT_RESP_MASTER DRM
+							LEFT JOIN #TMP_R_VEH_DEFECT_H VDH ON DRM.PK_ID = VDH.PK_ID_DEFECT_RESP_SHOP
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_DEFECT_D VDD ON VDH.PK_ID = VDD.PK_ID_VEH_DEFECT
+							JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION,DRM1.DEFECT_RESP_SHOP_NAME,VDD1.PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D VDD1
+								LEFT JOIN TB_M_DEFECT_RESP_MASTER DRM1 ON DRM1.PK_ID = VDD1.PK_ID_RESP_SHOP
+								WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY VDD1.PK_ID DESC
+							)DEFECT_STATUS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE DECLARATION_TYPE IN(1,2,3,4) AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+							((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+							GROUP BY VDH.DEFECT_RANK,DEFECT_STATUS.DEFECT_RESP_SHOP_NAME,DEFECT_STATUS.PK_ID_RESP_SHOP
+						) CONFIRMED
+
+						--SELECT * FROM #CONFIRMED_TEMP
+
+						SELECT AC.DISPLAY_SEQUENCE,AC.DEFECT_RESP_SHOP_NAME,AC.DEFECT_RANK_NAME,CONFIRMED.CONFIRMED_COUNT,AC.RANK_ORDER,ISNULL(CONFIRMED.CONFIRMED_COUNT,0) VALUE 
+						FROM #ALL_COMBINATIONS AC
+						OUTER APPLY(
+						SELECT CONFIRMED_COUNT FROM #CONFIRMED_TEMP WHERE PK_ID_RESP_SHOP = AC.PK_ID AND DEFECT_RESP_SHOP_NAME = AC.DEFECT_RESP_SHOP_NAME AND DEFECT_RANK = AC.DEFECT_RANK_NAME
+						)CONFIRMED
+						ORDER BY AC.DISPLAY_SEQUENCE
+
+						DROP TABLE #CONFIRMED_TEMP
+						DROP TABLE #ALL_COMBINATIONS";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpRankShop);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpRankShop.Rows != null && tmpRankShop.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpRankShop.Rows)
+                {
+                    RANK_SHOP_WISE rankShop = new RANK_SHOP_WISE();
+                    rankShop.DISPLAY_SEQUENCE = row["DISPLAY_SEQUENCE"].ToString();
+                    rankShop.DEFECT_RESP_SHOP_NAME = row["DEFECT_RESP_SHOP_NAME"].ToString();
+                    rankShop.DEFECT_RANK_NAME = row["DEFECT_RANK_NAME"].ToString();
+                    rankShop.CONFIRMED_COUNT = row["CONFIRMED_COUNT"].ToString();
+                    rankShop.RANK_ORDER = row["RANK_ORDER"].ToString();
+                    rankShop.VALUE = row["VALUE"].ToString();
+                    op.RankShop.Add(rankShop);
+                }
+
+                if (op.RankShop.Count > 0)
+                {
+                    var result = op.RankShop.GroupBy(x => new { x.DEFECT_RESP_SHOP_NAME }).ToList();
+                    foreach (var item in result)
+                    {
+                        RANK_SHOP_WISE_GROUPED newItem = new RANK_SHOP_WISE_GROUPED();
+                        newItem.DEFECT_RANK_NAME = item.OrderBy(x => x.RANK_ORDER).Select(x => x.DEFECT_RANK_NAME).ToList();
+                        newItem.DEFECT_RESP_SHOP_NAME = item.Key.DEFECT_RESP_SHOP_NAME;
+                        newItem.VALUE = item.OrderBy(x => x.RANK_ORDER).Select(x => x.VALUE).ToList();
+                        op.RankShopData.Add(newItem);
+                    }
+
+                    var tempRanksh = op.RankShopData;
+                    op.ShopData.ForEach(a => a.VALUE = (tempRanksh.SingleOrDefault(x => x.DEFECT_RESP_SHOP_NAME == a.DEFECT_RESP_SHOP_NAME).VALUE));
+                    op.ShopData[0].DEFECT_RANK_NAME = tempRanksh[0].DEFECT_RANK_NAME;
+                }
+                op.RankShop.Clear();
+                op.RankShopData.Clear();
+            }
+            tmpRankShop.Clear();
+
+            ///Vehicle Summary Data
+			DataTable tmpVehicle = new DataTable();
+            #region Vehicle Summary Query
+            SqlQuery = @"DECLARE @REPORTDATE VARCHAR(50)
+						DECLARE @SHIFTID INT
+						DECLARE @LINEID INT
+						DECLARE @QTR INT
+
+						SET @REPORTDATE = '" + ip.ReportDate + @"'
+						SET @SHIFTID = " + ip.ShiftId + @"
+						SET @LINEID = " + ip.LineId + @"
+						SET @QTR = " + ip.Qtr + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @TOTAL_VEHICLES INT
+						DECLARE @TOTAL_INSPECTION INT
+						DECLARE @RE_INSPECTION_PERCENT NUMERIC(18,0)
+
+						DECLARE @FRESH_VEH INT
+						DECLARE @FRESH_VEH_INSPECTION INT
+						DECLARE @FRESH_VEH_RE_INSPECTION_PERCENT NUMERIC(18,0)
+
+						DECLARE @WIP_VEHICLES INT
+						DECLARE @WIP_VEH_INSPECTION INT
+						DECLARE @WIP_RE_INSPECTION_PERCENT NUMERIC(18,0)
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0
+
+						SELECT @TOTAL_INSPECTION = COUNT(*) FROM
+						(SELECT distinct PK_ID_VEHICLE,VEHICLE_ENTRY FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0)VEH_INSPECTION_DETAILS
+
+						SET @RE_INSPECTION_PERCENT = CAST(ROUND(CAST((@TOTAL_INSPECTION - @TOTAL_VEHICLES) AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2,2) AS numeric(36,2))*100
+
+						SELECT @FRESH_VEH = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @LineId AND VEHICLE_ENTRY = 1
+
+						SELECT @FRESH_VEH_INSPECTION = COUNT(*) FROM 
+						(SELECT distinct PK_ID_VEHICLE,VEHICLE_ENTRY FROM #TMP_R_VEH_PR_SCAN_HIST
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0 AND PK_ID_VEHICLE IN(
+						SELECT DISTINCT PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @LineId AND VEHICLE_ENTRY = 1
+						)
+						)FRESH_VEH_INSPECTION_DETAILS
+
+						SET @FRESH_VEH_RE_INSPECTION_PERCENT = CAST(ROUND(CAST((@FRESH_VEH_INSPECTION - @FRESH_VEH) AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2,2) AS numeric(36,2))*100
+
+						SET @WIP_VEHICLES = @TOTAL_VEHICLES - @FRESH_VEH
+						SET @WIP_VEH_INSPECTION = @TOTAL_INSPECTION - @FRESH_VEH_INSPECTION
+						SET @WIP_RE_INSPECTION_PERCENT = CAST(ROUND(CAST((@WIP_VEH_INSPECTION - @WIP_VEHICLES) AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2,2) AS numeric(36,2))*100
+
+						SELECT @TOTAL_VEHICLES TOTAL_VEHICLES,@TOTAL_INSPECTION TOTAL_INSPECTION,CONCAT(CAST(@RE_INSPECTION_PERCENT AS VARCHAR(20)),'%') RE_INSPECTION_PERCENT,
+						@FRESH_VEH FRESH_VEH,@FRESH_VEH_INSPECTION FRESH_VEH_INSPECTION,CONCAT(CAST(@FRESH_VEH_RE_INSPECTION_PERCENT AS VARCHAR(20)),'%') FRESH_VEH_RE_INSPECTION_PERCENT,
+						@WIP_VEHICLES WIP_VEHICLES,@WIP_VEH_INSPECTION WIP_VEH_INSPECTION,CONCAT(CAST(@WIP_RE_INSPECTION_PERCENT AS VARCHAR(20)),'%') WIP_RE_INSPECTION_PERCENT";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpVehicle);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpVehicle.Rows != null && tmpVehicle.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpVehicle.Rows)
+                {
+                    VEHICLE_SUMMARY vehicle = new VEHICLE_SUMMARY();
+                    vehicle.TOTAL_VEHICLES = row["TOTAL_VEHICLES"].ToString();
+                    vehicle.TOTAL_INSPECTION = row["TOTAL_INSPECTION"].ToString();
+                    vehicle.RE_INSPECTION_PERCENT = row["RE_INSPECTION_PERCENT"].ToString();
+                    vehicle.FRESH_VEH = row["FRESH_VEH"].ToString();
+                    vehicle.FRESH_VEH_INSPECTION = row["FRESH_VEH_INSPECTION"].ToString();
+                    vehicle.FRESH_VEH_RE_INSPECTION_PERCENT = row["FRESH_VEH_RE_INSPECTION_PERCENT"].ToString();
+                    vehicle.WIP_VEHICLES = row["WIP_VEHICLES"].ToString();
+                    vehicle.WIP_VEH_INSPECTION = row["WIP_VEH_INSPECTION"].ToString();
+                    vehicle.WIP_RE_INSPECTION_PERCENT = row["WIP_RE_INSPECTION_PERCENT"].ToString();
+                    op.VehicleData = vehicle;
+                }
+            }
+            tmpVehicle.Clear();
+
+            ///Vehicle Offline Summary Data
+			DataTable tmpVehOff = new DataTable();
+            #region Vehicle Offline Summary Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @LineId INT
+						DECLARE @Qtr INT
+						DECLARE @RepairOfflineId INT
+						DECLARE @ModelId INT
+						DECLARE @Linecode VARCHAR(20)
+						DECLARE @DivisionId INT
+
+					    SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @LineId = " + ip.LineId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @RepairOfflineId = " + ip.RepairOfflineId + @"
+						SET @ModelId = "+ip.ModelId + @"
+						SET @Linecode = '" + ip.LineCode + @"'
+						SET @DivisionId = " + ip.DivisionId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @TOTAL_VEHICLES INT
+						DECLARE @VEH_REPAIR_OFFLINE_COUNT INT
+						DECLARE @VEH_ADVANCE_OK INT
+						DECLARE @ZERO_DEFECT INT
+						DECLARE @WITH_PENDING INT
+						DECLARE @DIRECT_PASS INT
+						DECLARE @DIRECT_PASS_PERCENTAGE NUMERIC(36,2)
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST 
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0
+
+						SELECT @VEH_REPAIR_OFFLINE_COUNT = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+						PK_ID_PROCESS = 0 AND SCANNED_DATE > SH.SCANNED_DATE AND PK_ID_LINE <> SH.PK_ID_LINE
+						)
+						OFFLINE_SCAN_DTLS
+						WHERE SH.SCANNED_DATE >= @FROM_DATE AND SH.SCANNED_DATE <= @TO_DATE AND SH.PK_ID_LINE = @LineId AND SH.PK_ID_PROCESS = 0 AND 
+						OFFLINE_SCAN_DTLS.PK_ID_LINE NOT IN (SELECT PK_ID_DESTINATION_LINE FROM TB_M_LINE_FLOW_DETAILS WHERE PK_ID_LINE = @LineId)
+
+						--IF @LineId = 6
+						IF @LineId = " + _functionInspectionValue + @"
+						BEGIN
+							SELECT @VEH_ADVANCE_OK = COUNT(DISTINCT PK_ID_VEHICLE) FROM VW_R_VEH_PR_SCAN_HIST SH
+							LEFT JOIN VW_R_VEHICLE WRV ON WRV.PK_ID = SH.PK_ID_VEHICLE
+							LEFT JOIN TB_M_SUFFIX_MASTER SM ON SM.VEHICLE_SUFFIX_CODE = WRV.SUFFIX_CD
+							OUTER APPLY(
+							SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM VW_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE   
+							AND SCANNED_DATE > SH.SCANNED_DATE AND PK_ID_LINE <> SH.PK_ID_LINE
+							)
+							OFFLINE_SCAN_DTLS
+							OUTER APPLY(
+							SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM VW_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE   
+							AND SCANNED_DATE > OFFLINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> SH.PK_ID_LINE
+							)
+							OFFLINE_SCAN_DTLS_2
+
+							WHERE SH.SCANNED_DATE >= @FROM_DATE AND SH.SCANNED_DATE <= @TO_DATE AND SH.PK_ID_LINE = @LineId AND SH.PK_ID_PROCESS = 0 " + modelCondition + @" AND SH.PK_ID_DIVISION= @DivisionId " + LinecodeCondition +@" AND 
+							((OFFLINE_SCAN_DTLS.PK_ID_LINE IN (SELECT PK_ID_DESTINATION_LINE FROM TB_M_LINE_FLOW_DETAILS WHERE PK_ID_LINE = @LineId) OR OFFLINE_SCAN_DTLS.PK_ID_LINE IS NULL) OR
+							(OFFLINE_SCAN_DTLS.PK_ID_LINE = " + _rclInspectionValue + @" AND OFFLINE_SCAN_DTLS_2.PK_ID_LINE = " + _finalInspectionValue + @")
+							)
+						END
+						--ELSE IF @LineId = 7
+						ELSE IF @LineId = " + _trimInspectionValue + @"
+						BEGIN
+							SELECT @VEH_ADVANCE_OK = COUNT(DISTINCT PK_ID_VEHICLE) FROM VW_R_VEH_PR_SCAN_HIST SH
+							LEFT JOIN VW_R_VEHICLE WRV ON WRV.PK_ID = SH.PK_ID_VEHICLE
+							LEFT JOIN TB_M_SUFFIX_MASTER SM ON SM.VEHICLE_SUFFIX_CODE = WRV.SUFFIX_CD
+							OUTER APPLY(
+							SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM VW_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE   
+							AND SCANNED_DATE > SH.SCANNED_DATE AND PK_ID_LINE <> SH.PK_ID_LINE
+							)
+							OFFLINE_SCAN_DTLS
+							OUTER APPLY(
+							SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM VW_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE   
+							AND SCANNED_DATE > OFFLINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> SH.PK_ID_LINE
+							)
+							OFFLINE_SCAN_DTLS_2
+							WHERE SH.SCANNED_DATE >= @FROM_DATE AND SH.SCANNED_DATE <= @TO_DATE AND SH.PK_ID_LINE = @LineId AND SH.PK_ID_PROCESS = 0  " + modelCondition + @" AND SH.PK_ID_DIVISION= @DivisionId " + LinecodeCondition +@" AND 
+							((OFFLINE_SCAN_DTLS.PK_ID_LINE IN (SELECT PK_ID_DESTINATION_LINE FROM TB_M_LINE_FLOW_DETAILS WHERE PK_ID_LINE = @LineId) OR OFFLINE_SCAN_DTLS.PK_ID_LINE IS NULL) OR
+							(OFFLINE_SCAN_DTLS.PK_ID_LINE = " + _cngInspectionValue + @" AND OFFLINE_SCAN_DTLS_2.PK_ID_LINE = " + _functionInspectionValue + @"))
+						END
+						ELSE
+						BEGIN
+							SELECT @VEH_ADVANCE_OK = COUNT(DISTINCT PK_ID_VEHICLE) FROM VW_R_VEH_PR_SCAN_HIST SH
+							LEFT JOIN VW_R_VEHICLE WRV ON WRV.PK_ID = SH.PK_ID_VEHICLE
+							LEFT JOIN TB_M_SUFFIX_MASTER SM ON SM.VEHICLE_SUFFIX_CODE = WRV.SUFFIX_CD
+							OUTER APPLY(
+							SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM VW_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE   
+						    AND SCANNED_DATE > SH.SCANNED_DATE AND PK_ID_LINE <> SH.PK_ID_LINE
+							)
+							OFFLINE_SCAN_DTLS
+							WHERE SH.SCANNED_DATE >= @FROM_DATE AND SH.SCANNED_DATE <= @TO_DATE AND SH.PK_ID_LINE = @LineId AND SH.PK_ID_PROCESS = 0  " + modelCondition + @" AND SH.PK_ID_DIVISION= @DivisionId " + LinecodeCondition +@" AND 
+							(OFFLINE_SCAN_DTLS.PK_ID_LINE IN (SELECT PK_ID_DESTINATION_LINE FROM TB_M_LINE_FLOW_DETAILS WHERE PK_ID_LINE = @LineId) OR OFFLINE_SCAN_DTLS.PK_ID_LINE IS NULL)
+						END
+
+						SELECT @ZERO_DEFECT = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0 AND PK_ID_VEHICLE NOT IN(
+						SELECT PK_ID_VEHICLE FROM #TMP_R_VEH_DEFECT_H VDH 
+						JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS 
+						OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						WHERE VDH.DECLARATION_TYPE IN(1,2,3,4) AND PM.PK_ID_LINE = @LineId AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL
+						)
+
+						SELECT @WITH_PENDING = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0 AND PK_ID_VEHICLE IN(
+						SELECT PK_ID_VEHICLE FROM #TMP_R_VEH_DEFECT_H VDH 
+						JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS 
+						OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						WHERE VDH.DECLARATION_TYPE IN(1,2,3,4) AND PM.PK_ID_LINE = @LineId AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL
+						)
+
+						--SELECT @DIRECT_PASS = COUNT(DISTINCT SH.PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						--WHERE SH.SCANNED_DATE >= @FROM_DATE AND SH.SCANNED_DATE <= @TO_DATE and SH.PK_ID_PROCESS = 0
+						--AND SH.PK_ID_LINE = @LineId AND SH.PK_ID_VEHICLE NOT IN(
+						--SELECT DISTINCT VDH.PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST SH1
+						--JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH1.PK_ID
+						--JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						--JOIN VW_R_VEH_DEFECT_D VDD ON VDD.PK_ID_VEH_DEFECT = VDH.PK_ID
+						--WHERE SH1.SCANNED_DATE >= @FROM_DATE AND SH1.SCANNED_DATE <= @TO_DATE AND SH1.PK_ID_PROCESS = 0
+						--AND SH1.PK_ID_LINE = @LineId AND PM.PK_ID_LINE = @LineId AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDD.PK_ID_LINE <> @LineId
+						--)
+
+						SET @DIRECT_PASS = @VEH_ADVANCE_OK
+
+						SET @VEH_REPAIR_OFFLINE_COUNT = @TOTAL_VEHICLES - @DIRECT_PASS
+
+						SET @DIRECT_PASS_PERCENTAGE = CAST(ROUND(CAST(@DIRECT_PASS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2,2) AS numeric(36,2))*100
+
+						SELECT @TOTAL_VEHICLES TOTAL_VEHICLES,@VEH_REPAIR_OFFLINE_COUNT VEH_REPAIR_OFFLINE_COUNT,@VEH_ADVANCE_OK VEH_ADVANCE_OK,
+						@ZERO_DEFECT ZERO_DEFECT,@WITH_PENDING WITH_PENDING,@DIRECT_PASS DIRECT_PASS,@DIRECT_PASS_PERCENTAGE DIRECT_PASS_PERCENTAGE";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpVehOff);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpVehOff.Rows != null && tmpVehOff.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpVehOff.Rows)
+                {
+                    VEHICLE_OFFLINE_SUMMARY vehicleOff = new VEHICLE_OFFLINE_SUMMARY();
+                    vehicleOff.TOTAL_VEHICLES = row["TOTAL_VEHICLES"].ToString();
+                    vehicleOff.VEH_REPAIR_OFFLINE_COUNT = row["VEH_REPAIR_OFFLINE_COUNT"].ToString();
+                    vehicleOff.VEH_ADVANCE_OK = row["VEH_ADVANCE_OK"].ToString();
+                    vehicleOff.ZERO_DEFECT = row["ZERO_DEFECT"].ToString();
+                    vehicleOff.WITH_PENDING = row["WITH_PENDING"].ToString();
+                    vehicleOff.DIRECT_PASS = row["DIRECT_PASS"].ToString();
+                    vehicleOff.DIRECT_PASS_PERCENTAGE = row["DIRECT_PASS_PERCENTAGE"].ToString();
+                    op.VehicleOfflineData = vehicleOff;
+                }
+            }
+            tmpVehOff.Clear();
+
+            ///Vehicle Defect Summary Data
+			DataTable tmpVehDef = new DataTable();
+            #region Vehicle Defect Summary Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @LineId INT
+						DECLARE @Qtr INT
+						DECLARE @RepairOfflineId INT
+						DECLARE @FinalLineId INT
+						DECLARE @KakuLineId INT
+
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @LineId = " + ip.LineId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @RepairOfflineId = " + ip.RepairOfflineId + @"
+						SET @FinalLineId = " + ip.FinalLineId + @"
+						SET @KakuLineId = " + ip.KakuLineId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @DEFECT_NO VARCHAR(50)
+						SELECT @DEFECT_NO = LINE_CODE FROM TB_M_LINE_MASTER WHERE PK_ID = @LineId
+
+						DECLARE @TOTAL_VEHICLES INT
+						DECLARE @TOTAL_DEFECTS INT
+						DECLARE @TOTAL_DECLARATIONS INT
+						DECLARE @DEFECTS_ONLINE_CONFIRMED INT
+						DECLARE @DEFECTS_OFFLINE_CONFIRMED INT
+
+						DECLARE @TOTAL_FRESH_VEH_DEFECTS INT
+						DECLARE @TOTAL_FRESH_VEH_DECLARATIONS INT
+						DECLARE @DEFECTS_FRESH_VEH_ONLINE_CONFIRMED INT
+						DECLARE @DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED INT
+
+						DECLARE @TOTAL_WIP_VEH_DEFECTS INT
+						DECLARE @TOTAL_WIP_VEH_DECLARATIONS INT
+						DECLARE @DEFECTS_WIP_VEH_ONLINE_CONFIRMED INT
+						DECLARE @DEFECTS_WIP_VEH_OFFLINE_CONFIRMED INT
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST 
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0
+
+						SELECT @TOTAL_DEFECTS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						DEFECT_NO like '%' + @DEFECT_NO + '%' AND
+						VDH.DECLARATION_TYPE IN(1,2,3) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+
+						SELECT @TOTAL_DECLARATIONS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST SH 
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+						VDH.DECLARATION_TYPE IN(4) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+
+						SELECT @DEFECTS_ONLINE_CONFIRMED = COUNT(DISTINCT PK_ID) FROM (
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+						)
+						FINAL_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE 
+						ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+						VDH.UPDATE_DATE <= ISNULL(FINAL_LINE_SCAN_DTLS.SCANNED_DATE,GETDATE()) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null 
+						AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+						UNION 
+
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+						)
+						FINAL_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+						SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @FinalLineId ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_FINAL
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE 
+						ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+						VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_FINAL.SCANNED_DATE,GETDATE()) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null 
+						AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+						UNION
+
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+						)
+						FINAL_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+						SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @FinalLineId ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_FINAL
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = @KakuLineId ORDER BY PK_ID ASC
+						)
+						KAKU_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+						SCANNED_DATE > KAKU_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @KakuLineId ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_KAKU
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE 
+						ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.IS_REOCCURED = 0 AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND
+						(NEXT_SCAN_AFTER_FINAL.PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_FINAL.PK_ID_LINE IS NULL) AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+						VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU.SCANNED_DATE,GETDATE()) AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+						--AND VDH.PK_ID NOT IN(SELECT DISTINCT PK_ID_VEH_DEFECT FROM VW_R_VEH_DEFECT_D WHERE PK_ID_LINE IN(SELECT PK_ID FROM TB_M_LINE_MASTER WHERE PK_ID NOT IN(@KakuLineId)) AND CREATED_DATE >= FINAL_LINE_SCAN_DTLS.SCANNED_DATE) 
+						AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+						)TMP_ONLINE_CONFIRMED
+
+						SET @DEFECTS_OFFLINE_CONFIRMED = @TOTAL_DEFECTS + @TOTAL_DECLARATIONS - @DEFECTS_ONLINE_CONFIRMED
+
+						-------------------------
+
+						SELECT @TOTAL_FRESH_VEH_DEFECTS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						SH.VEHICLE_ENTRY = 1 AND VDH.DECLARATION_TYPE IN(1,2,3) AND VDH.IS_REOCCURED = 0 AND 
+						DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+
+						SELECT @TOTAL_FRESH_VEH_DECLARATIONS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						SH.VEHICLE_ENTRY = 1 AND VDH.DECLARATION_TYPE IN(4) AND VDH.IS_REOCCURED = 0 AND 
+						DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+
+						SELECT @DEFECTS_FRESH_VEH_ONLINE_CONFIRMED = COUNT(DISTINCT PK_ID) FROM (
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+						)
+						FINAL_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE 
+						ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+						SH.VEHICLE_ENTRY = 1 AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+						VDH.UPDATE_DATE <= ISNULL(FINAL_LINE_SCAN_DTLS.SCANNED_DATE,GETDATE()) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null 
+						AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+						UNION 
+
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+						)
+						FINAL_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+						SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @FinalLineId ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_FINAL
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE 
+						ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+						SH.VEHICLE_ENTRY = 1 AND  
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+						VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_FINAL.SCANNED_DATE,GETDATE()) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null 
+						AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+						UNION
+
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+						)
+						FINAL_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+						SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @FinalLineId ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_FINAL
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = @KakuLineId ORDER BY PK_ID ASC
+						)
+						KAKU_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+						SCANNED_DATE > KAKU_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @KakuLineId ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_KAKU
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE 
+						ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.IS_REOCCURED = 0 AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+						(NEXT_SCAN_AFTER_FINAL.PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_FINAL.PK_ID_LINE IS NULL) AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND SH.VEHICLE_ENTRY = 1 AND  
+						VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU.SCANNED_DATE,GETDATE()) AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null 
+						AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+						)TMP_ONLINE_CONFIRMED
+
+						SET @DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED = @TOTAL_FRESH_VEH_DEFECTS + @TOTAL_FRESH_VEH_DECLARATIONS - @DEFECTS_FRESH_VEH_ONLINE_CONFIRMED
+
+						SET @TOTAL_WIP_VEH_DEFECTS = @TOTAL_DEFECTS - @TOTAL_FRESH_VEH_DEFECTS
+						SET @TOTAL_WIP_VEH_DECLARATIONS = @TOTAL_DECLARATIONS - @TOTAL_FRESH_VEH_DECLARATIONS
+						SET @DEFECTS_WIP_VEH_ONLINE_CONFIRMED = @DEFECTS_ONLINE_CONFIRMED - @DEFECTS_FRESH_VEH_ONLINE_CONFIRMED
+						SET @DEFECTS_WIP_VEH_OFFLINE_CONFIRMED = @DEFECTS_OFFLINE_CONFIRMED - @DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED
+
+						SELECT @TOTAL_DEFECTS TOTAL_DEFECTS,
+						@TOTAL_DECLARATIONS TOTAL_DECLARATIONS,
+						@DEFECTS_ONLINE_CONFIRMED DEFECTS_ONLINE_CONFIRMED,
+						@DEFECTS_OFFLINE_CONFIRMED DEFECTS_OFFLINE_CONFIRMED,
+						@TOTAL_FRESH_VEH_DEFECTS TOTAL_FRESH_VEH_DEFECTS,
+						@TOTAL_FRESH_VEH_DECLARATIONS TOTAL_FRESH_VEH_DECLARATIONS,
+						@DEFECTS_FRESH_VEH_ONLINE_CONFIRMED DEFECTS_FRESH_VEH_ONLINE_CONFIRMED,
+						@DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED,
+						@TOTAL_WIP_VEH_DEFECTS TOTAL_WIP_VEH_DEFECTS,
+						@TOTAL_WIP_VEH_DECLARATIONS TOTAL_WIP_VEH_DECLARATIONS,
+						@DEFECTS_WIP_VEH_ONLINE_CONFIRMED DEFECTS_WIP_VEH_ONLINE_CONFIRMED,
+						@DEFECTS_WIP_VEH_OFFLINE_CONFIRMED DEFECTS_WIP_VEH_OFFLINE_CONFIRMED
+
+
+						DROP TABLE #TMP_R_VEH_PR_SCAN_HIST
+                        DROP TABLE #TMP_R_VEH_DEFECT_D
+						DROP TABLE #TMP_R_VEH_DEFECT_H
+						DROP TABLE #TMP_OFFLINE_SCAN";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpVehDef);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpVehDef.Rows != null && tmpVehDef.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpVehDef.Rows)
+                {
+                    VEHICLE_DEFECT_SUMMARY vehicleDef = new VEHICLE_DEFECT_SUMMARY();
+                    vehicleDef.TOTAL_DEFECTS = row["TOTAL_DEFECTS"].ToString();
+                    vehicleDef.TOTAL_DECLARATIONS = row["TOTAL_DECLARATIONS"].ToString();
+                    vehicleDef.DEFECTS_ONLINE_CONFIRMED = row["DEFECTS_ONLINE_CONFIRMED"].ToString();
+                    vehicleDef.DEFECTS_OFFLINE_CONFIRMED = row["DEFECTS_OFFLINE_CONFIRMED"].ToString();
+                    vehicleDef.TOTAL_FRESH_VEH_DEFECTS = row["TOTAL_FRESH_VEH_DEFECTS"].ToString();
+                    vehicleDef.TOTAL_FRESH_VEH_DECLARATIONS = row["TOTAL_FRESH_VEH_DECLARATIONS"].ToString();
+                    vehicleDef.DEFECTS_FRESH_VEH_ONLINE_CONFIRMED = row["DEFECTS_FRESH_VEH_ONLINE_CONFIRMED"].ToString();
+                    vehicleDef.DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED = row["DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED"].ToString();
+                    vehicleDef.TOTAL_WIP_VEH_DEFECTS = row["TOTAL_WIP_VEH_DEFECTS"].ToString();
+                    vehicleDef.TOTAL_WIP_VEH_DECLARATIONS = row["TOTAL_WIP_VEH_DECLARATIONS"].ToString();
+                    vehicleDef.DEFECTS_WIP_VEH_ONLINE_CONFIRMED = row["DEFECTS_WIP_VEH_ONLINE_CONFIRMED"].ToString();
+                    vehicleDef.DEFECTS_WIP_VEH_OFFLINE_CONFIRMED = row["DEFECTS_WIP_VEH_OFFLINE_CONFIRMED"].ToString();
+                    op.VehicleDefectData = vehicleDef;
+                }
+            }
+            tmpVehDef.Clear();
+
+            ///Line Data
+			DataTable tmpLine = new DataTable();
+            #region Line Data
+            SqlQuery = @"DECLARE @LineId INT = " + ip.LineId + @"
+                       SELECT LINE_NAME + ' Offline (Direct)' LINE_NAME FROM TB_M_LINE_MASTER WHERE PK_ID = @LineId";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpLine);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpLine.Rows != null && tmpLine.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpLine.Rows)
+                {
+                    op.LineName = row["LINE_NAME"].ToString(); ;
+                }
+            }
+            tmpLine.Clear();
+
+            return rc;
+        }
+
+        public int GetRealTimeReportsDataDpv(ref GetRealTimeReportsDataIP ip, ref GetRealTimeReportsDataOP op)
+        {
+            Initialize(ip);
+            ///Rank Data
+            DataTable tmRank = new DataTable();
+            string modelCondition = "";
+            string LinecodeCondition = "";
+            #region Rank Query
+            if (ip.ModelId == 0)
+            {
+                modelCondition = ""; // No condition for ModelId
+            }
+            else
+            {
+                modelCondition = "AND SM.PK_ID_MODEL = @ModelId";
+            }
+            if (ip.LineCode == "0")
+            {
+                LinecodeCondition = "";
+            }
+            else
+            {
+                LinecodeCondition = " AND LINE_CODE = @Linecode";
+            }
+
+            string SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+								DECLARE @ShiftId INT
+								DECLARE @LineId INT
+								DECLARE @Qtr INT
+								DECLARE @RepairOfflineId INT
+								DECLARE @FinalLineId INT
+								DECLARE @KakuLineId INT
+								DECLARE @ModelId INT
+								DECLARE @Linecode VARCHAR(20)
+								DECLARE @DivisionId INT
+
+								SET @ReportDate = '" + ip.ReportDate + @"'
+								SET @ShiftId = " + ip.ShiftId + @"
+								SET @LineId = " + ip.LineId + @"
+								SET @Qtr = " + ip.Qtr + @"
+								SET @RepairOfflineId = " + ip.RepairOfflineId + @"
+								SET @FinalLineId = " + ip.FinalLineId + @"
+								SET @KakuLineId = " + ip.KakuLineId + @"
+								SET @ModelId = " + ip.ModelId + @"
+								SET @Linecode = '" + ip.LineCode + @"'
+								SET @DivisionId = " + ip.DivisionId + @"
+
+								DECLARE @FROM_DATE DATETIME
+								DECLARE @TO_DATE DATETIME
+
+								EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+								SELECT * INTO #TMP_R_VEH_PR_SCAN_HIST FROM VW_R_VEH_PR_SCAN_HIST 						
+								WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE 
+								 AND PK_ID_VEHICLE IN (
+								SELECT WRV.PK_ID FROM VW_R_VEHICLE WRV
+								LEFT JOIN TB_M_SUFFIX_MASTER SM ON SM.VEHICLE_SUFFIX_CODE = WRV.SUFFIX_CD
+								WHERE WRV.PK_ID<>0 " + modelCondition + @"
+								) AND PK_ID_DIVISION= @DivisionId " + LinecodeCondition +@"							
+
+								SELECT * INTO #TMP_OFFLINE_SCAN FROM VW_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE IN 
+								--(SELECT PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST) AND PK_ID_LINE = 12
+								(SELECT PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST) AND PK_ID_LINE = " + _repairOfflineId + @"
+								SELECT * INTO #TMP_R_VEH_DEFECT_H FROM VW_R_VEH_DEFECT_H WHERE PK_ID_VEHICLE IN(
+								SELECT PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST
+								)
+
+								SELECT * INTO #TMP_R_VEH_DEFECT_D FROM VW_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT IN(
+								SELECT PK_ID FROM #TMP_R_VEH_DEFECT_H
+								)
+
+								DECLARE @TOTAL_VEHICLES INT
+								DECLARE @DEFECT_NO VARCHAR(50)
+
+								SELECT @DEFECT_NO = LINE_CODE FROM TB_M_LINE_MASTER WHERE PK_ID = @LineId
+
+								SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST 
+								WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0
+
+								SELECT PK_ID,DEFECT_RANK_NAME,DISPLAY_SEQUENCE,
+								CAST(ROUND(CAST(TOTAL_DEFECTS.DEFECTS_COUNT AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DEFECTS_COUNT,
+								CAST(ROUND(CAST(INSPECTION_DEFECTS.INSPECTION_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) INSPECTION_DEFECTS,
+								CAST(ROUND(CAST(DECLARATION_DEFECTS.DECLARATION_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DECLARATION_DEFECTS,
+								CAST(ROUND(CAST(TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) ONLINE_DEFECTS,
+								CAST(ROUND(CAST(TOTAL_DEFECTS.DEFECTS_COUNT - TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) OFFLINE_DEFECTS
+								FROM TB_M_DEFECT_RANK_MASTER DRM
+								OUTER APPLY(
+									SELECT COUNT(DISTINCT VDH.PK_ID) DEFECTS_COUNT FROM #TMP_R_VEH_DEFECT_H VDH
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+									OUTER APPLY(
+										SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+									)DEFECT_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+									DEFECT_NO like '%' + @DEFECT_NO + '%' AND
+									VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DECLARATION_TYPE IN(1,2,3,4) AND 
+									VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+								)TOTAL_DEFECTS
+								OUTER APPLY(
+									SELECT COUNT(DISTINCT VDH.PK_ID) INSPECTION_DEFECTS FROM #TMP_R_VEH_DEFECT_H VDH
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+									OUTER APPLY(
+										SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+									)DEFECT_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+									DEFECT_NO like '%' + @DEFECT_NO + '%' AND
+									VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DECLARATION_TYPE IN(1,2,3) AND 
+									VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+								)INSPECTION_DEFECTS
+								OUTER APPLY(
+									SELECT COUNT(DISTINCT VDH.PK_ID) DECLARATION_DEFECTS FROM #TMP_R_VEH_DEFECT_H VDH
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+									OUTER APPLY(
+										SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+									)DEFECT_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+									DEFECT_NO like '%' + @DEFECT_NO + '%' AND
+									VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DECLARATION_TYPE IN(4) AND 
+									VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+								)DECLARATION_DEFECTS
+								OUTER APPLY(
+									SELECT COUNT(DISTINCT PK_ID) ONLINE_DEFECTS FROM (
+											SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+											JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+											LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+											JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+											OUTER APPLY(
+											SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+											)
+											FINAL_LINE_SCAN_DTLS
+											OUTER APPLY(
+											SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+											)DEFECT_STATUS
+											OUTER APPLY(
+											SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+											)LINE_ENDSCAN_STATUS
+											OUTER APPLY(
+											SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE 
+											ORDER BY PK_ID ASC
+											)OFFLINE_LENDSCAN_STATUS
+											WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+											DEFECT_NO like '%' + @DEFECT_NO + '%' AND
+											((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+											VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+											VDH.UPDATE_DATE <= ISNULL(FINAL_LINE_SCAN_DTLS.SCANNED_DATE,GETDATE()) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+											AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+											UNION 
+
+											SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+											JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+											LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+											JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+											OUTER APPLY(
+											SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+											)
+											FINAL_LINE_SCAN_DTLS
+											OUTER APPLY(
+											SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+											SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @FinalLineId ORDER BY PK_ID ASC
+											)
+											NEXT_SCAN_AFTER_FINAL
+											OUTER APPLY(
+											SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+											)DEFECT_STATUS
+											OUTER APPLY(
+											SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+											)LINE_ENDSCAN_STATUS
+											OUTER APPLY(
+											SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE 
+											ORDER BY PK_ID ASC
+											)OFFLINE_LENDSCAN_STATUS
+											WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+											DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+											((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+											VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+											VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_FINAL.SCANNED_DATE,GETDATE()) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+											AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+											UNION
+
+											SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+											JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+											LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+											JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+											OUTER APPLY(
+											SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+											)
+											FINAL_LINE_SCAN_DTLS
+											OUTER APPLY(
+											SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+											SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @FinalLineId ORDER BY PK_ID ASC
+											)
+											NEXT_SCAN_AFTER_FINAL
+											OUTER APPLY(
+											SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @KakuLineId ORDER BY PK_ID ASC
+											)
+											KAKU_LINE_SCAN_DTLS
+											OUTER APPLY(
+											SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+											SCANNED_DATE > KAKU_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @KakuLineId ORDER BY PK_ID ASC
+											)
+											NEXT_SCAN_AFTER_KAKU
+											OUTER APPLY(
+											SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+											)DEFECT_STATUS
+											OUTER APPLY(
+											SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+											)LINE_ENDSCAN_STATUS
+											OUTER APPLY(
+											SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE 
+											ORDER BY PK_ID ASC
+											)OFFLINE_LENDSCAN_STATUS
+											WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.IS_REOCCURED = 0 AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND
+											(NEXT_SCAN_AFTER_FINAL.PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_FINAL.PK_ID_LINE IS NULL) AND 
+											((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+											VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+											VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU.SCANNED_DATE,GETDATE()) AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+											AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+											)TMP_ONLINE_CONFIRMED
+								)TOTAL_ONLINE_CONFIRMED
+								WHERE IS_ACTIVE = 1 ORDER BY DISPLAY_SEQUENCE";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmRank);
+			Console.WriteLine(rc);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmRank.Rows != null && tmRank.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmRank.Rows)
+                {
+                    RANK_WISE rank = new RANK_WISE();
+                    rank.PK_ID = row["PK_ID"].ToString();
+                    rank.DEFECT_RANK_NAME = row["DEFECT_RANK_NAME"].ToString();
+                    rank.DISPLAY_SEQUENCE = row["DISPLAY_SEQUENCE"].ToString();
+                    rank.DEFECTS_COUNT = row["DEFECTS_COUNT"].ToString();
+                    rank.INSPECTION_DEFECTS = row["INSPECTION_DEFECTS"].ToString();
+                    rank.DECLARATION_DEFECTS = row["DECLARATION_DEFECTS"].ToString();
+                    rank.ONLINE_DEFECTS = row["ONLINE_DEFECTS"].ToString();
+                    rank.OFFLINE_DEFECTS = row["OFFLINE_DEFECTS"].ToString();
+                    op.RankData.Add(rank);
+                }
+            }
+            tmRank.Clear();
+
+            ///Pitch Data
+			DataTable tmpPitch = new DataTable();
+            #region Pitch Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @LineId INT
+						DECLARE @Qtr INT
+
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @LineId = " + ip.LineId + @"
+						SET @Qtr = " + ip.Qtr + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @TOTAL_VEHICLES INT
+						DECLARE @DEFECT_NO VARCHAR(50)
+
+						SELECT @DEFECT_NO = LINE_CODE FROM TB_M_LINE_MASTER WHERE PK_ID = @LineId
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST 
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0
+
+						SELECT PITCH_NAME,
+						CAST(ROUND(CAST(LINE_INSPECTION.LINE_INSPECTION_DEFECTS_COUNT AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) LINE_INSPECTION_DEFECTS_COUNT,
+						CAST(ROUND(CAST(RE_LINE_INSPECTION.RE_LINE_INSPECTION_DEFECTS_COUNT AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) RE_LINE_INSPECTION_DEFECTS_COUNT,
+						RE_LINE_INSPECTION_VEH.RE_LINE_INSPECTION_VEH_COUNT,PENDING_DEFECTS.PENDING_DEFECTS FROM TB_M_LINE_PITCH_MASTER LPM
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = LPM.PK_ID_LINE
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) LINE_INSPECTION_DEFECTS_COUNT FROM #TMP_R_VEH_PR_SCAN_HIST SH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+							JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+							)DEFECT_STATUS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE LPM.PK_ID = PM.PK_ID_PITCH AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+							((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							VDH.DECLARATION_TYPE IN(1,2,3,4) AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+							DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null AND VDH.VEHICLE_ENTRY = 1
+						)LINE_INSPECTION
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) RE_LINE_INSPECTION_DEFECTS_COUNT FROM #TMP_R_VEH_PR_SCAN_HIST SH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+							JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+							)DEFECT_STATUS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE LPM.PK_ID = PM.PK_ID_PITCH AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+							((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							VDH.DECLARATION_TYPE IN(1,2,3,4) AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+							DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null AND VDH.VEHICLE_ENTRY > 1
+						)RE_LINE_INSPECTION
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID_VEHICLE) RE_LINE_INSPECTION_VEH_COUNT FROM #TMP_R_VEH_PR_SCAN_HIST SH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+							JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+							)DEFECT_STATUS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE LPM.PK_ID = PM.PK_ID_PITCH AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+							((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							VDH.DECLARATION_TYPE IN(1,2,3,4) AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+							DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null AND VDH.VEHICLE_ENTRY > 1
+						)RE_LINE_INSPECTION_VEH
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) PENDING_DEFECTS FROM #TMP_R_VEH_PR_SCAN_HIST SH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+							JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+							)DEFECT_STATUS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE LPM.PK_ID = PM.PK_ID_PITCH AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+							((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							VDH.DECLARATION_TYPE IN(5,6) AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+							DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null AND VDH.IS_CLOSED = 0
+						)PENDING_DEFECTS
+						WHERE LM.PK_ID = @LineId";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpPitch);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpPitch.Rows != null && tmpPitch.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpPitch.Rows)
+                {
+                    PITCH_WISE pitch = new PITCH_WISE();
+                    pitch.PITCH_NAME = row["PITCH_NAME"].ToString();
+                    pitch.LINE_INSPECTION_DEFECTS_COUNT = row["LINE_INSPECTION_DEFECTS_COUNT"].ToString();
+                    pitch.RE_LINE_INSPECTION_DEFECTS_COUNT = row["RE_LINE_INSPECTION_DEFECTS_COUNT"].ToString();
+                    pitch.RE_LINE_INSPECTION_VEH_COUNT = row["RE_LINE_INSPECTION_VEH_COUNT"].ToString();
+                    pitch.PENDING_DEFECTS = row["PENDING_DEFECTS"].ToString();
+                    op.PitchData.Add(pitch);
+                }
+            }
+            tmpPitch.Clear();
+
+            ///Shop Data
+			DataTable tmpShop = new DataTable();
+            #region Shop Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @LineId INT
+						DECLARE @Qtr INT
+						DECLARE @RepairOfflineId INT
+						DECLARE @FinalLineId INT
+						DECLARE @KakuLineId INT
+						
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @LineId = " + ip.LineId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @RepairOfflineId = " + ip.RepairOfflineId + @"
+						SET @FinalLineId = " + ip.FinalLineId + @"
+						SET @KakuLineId = " + ip.KakuLineId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @TOTAL_VEHICLES INT
+						DECLARE @DEFECT_NO VARCHAR(50)
+
+						SELECT @DEFECT_NO = LINE_CODE FROM TB_M_LINE_MASTER WHERE PK_ID = @LineId
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST 
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0
+
+						SELECT PK_ID,DEFECT_RESP_SHOP_NAME,DISPLAY_SEQUENCE,
+						CAST(ROUND(CAST(TOTAL_DEFECTS.DEFECTS_COUNT AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DEFECTS_COUNT,
+						CAST(ROUND(CAST(INSPECTION_DEFECTS.INSPECTION_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) INSPECTION_DEFECTS,
+						CAST(ROUND(CAST(DECLARATION_DEFECTS.DECLARATION_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DECLARATION_DEFECTS,
+						CAST(ROUND(CAST(TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) ONLINE_DEFECTS,
+						CAST(ROUND(CAST(TOTAL_DEFECTS.DEFECTS_COUNT - TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) OFFLINE_DEFECTS
+						FROM TB_M_DEFECT_RESP_MASTER DRM
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) DEFECTS_COUNT FROM #TMP_R_VEH_DEFECT_H VDH 
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+							)DEFECT_STATUS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE DEFECT_STATUS.PK_ID_RESP_SHOP = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							DEFECT_NO like '%' + @DEFECT_NO + '%' AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND 
+							VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+						)TOTAL_DEFECTS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) INSPECTION_DEFECTS FROM #TMP_R_VEH_DEFECT_H VDH 
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID AND VDH.IS_CLOSED = 1 ORDER BY PK_ID DESC
+							)DEFECT_STATUS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE DEFECT_STATUS.PK_ID_RESP_SHOP = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							DEFECT_NO like '%' + @DEFECT_NO + '%' AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND
+							VDH.DECLARATION_TYPE IN(1,2,3) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+						)INSPECTION_DEFECTS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) DECLARATION_DEFECTS FROM #TMP_R_VEH_DEFECT_H VDH 
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID AND VDH.IS_CLOSED = 1 ORDER BY PK_ID DESC
+							)DEFECT_STATUS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE DEFECT_STATUS.PK_ID_RESP_SHOP = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							DEFECT_NO like '%' + @DEFECT_NO + '%' AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+							VDH.DECLARATION_TYPE IN(4) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+						)DECLARATION_DEFECTS
+						OUTER APPLY(
+										SELECT COUNT(DISTINCT PK_ID) ONLINE_DEFECTS FROM (
+									SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+									)
+									FINAL_LINE_SCAN_DTLS
+									OUTER APPLY(
+									SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+									)DEFECT_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE 
+									ORDER BY PK_ID ASC
+									)OFFLINE_LENDSCAN_STATUS
+									WHERE DEFECT_STATUS.PK_ID_RESP_SHOP = DRM.PK_ID AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+									DEFECT_NO like '%' + @DEFECT_NO + '%' AND
+									((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+									VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+									VDH.UPDATE_DATE <= ISNULL(FINAL_LINE_SCAN_DTLS.SCANNED_DATE,GETDATE()) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null 
+									AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+									UNION 
+
+									SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+									)
+									FINAL_LINE_SCAN_DTLS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+									SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @FinalLineId ORDER BY PK_ID ASC
+									)
+									NEXT_SCAN_AFTER_FINAL
+									OUTER APPLY(
+									SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+									)DEFECT_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE 
+									ORDER BY PK_ID ASC
+									)OFFLINE_LENDSCAN_STATUS
+									WHERE DEFECT_STATUS.PK_ID_RESP_SHOP = DRM.PK_ID AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+									DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+									((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+									VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+									VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_FINAL.SCANNED_DATE,GETDATE()) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null 
+									AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+									UNION
+
+									SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+									)
+									FINAL_LINE_SCAN_DTLS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+									SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @FinalLineId ORDER BY PK_ID ASC
+									)
+									NEXT_SCAN_AFTER_FINAL
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @KakuLineId ORDER BY PK_ID ASC
+									)
+									KAKU_LINE_SCAN_DTLS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+									SCANNED_DATE > KAKU_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @KakuLineId ORDER BY PK_ID ASC
+									)
+									NEXT_SCAN_AFTER_KAKU
+									OUTER APPLY(
+									SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+									)DEFECT_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE 
+									ORDER BY PK_ID ASC
+									)OFFLINE_LENDSCAN_STATUS
+									WHERE DEFECT_STATUS.PK_ID_RESP_SHOP = DRM.PK_ID AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.IS_REOCCURED = 0 AND
+									(NEXT_SCAN_AFTER_FINAL.PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_FINAL.PK_ID_LINE IS NULL) AND 
+									((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+									VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+									VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU.SCANNED_DATE,GETDATE()) AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null 
+									AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+									)TMP_ONLINE_CONFIRMED
+						)TOTAL_ONLINE_CONFIRMED
+						WHERE IS_ACTIVE = 1 ORDER BY DISPLAY_SEQUENCE";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpShop);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpShop.Rows != null && tmpShop.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpShop.Rows)
+                {
+                    SHOP_WISE shop = new SHOP_WISE();
+                    shop.PK_ID = row["PK_ID"].ToString();
+                    shop.DEFECT_RESP_SHOP_NAME = row["DEFECT_RESP_SHOP_NAME"].ToString();
+                    shop.DISPLAY_SEQUENCE = row["DISPLAY_SEQUENCE"].ToString();
+                    shop.DEFECTS_COUNT = row["DEFECTS_COUNT"].ToString();
+                    shop.INSPECTION_DEFECTS = row["INSPECTION_DEFECTS"].ToString();
+                    shop.DECLARATION_DEFECTS = row["DECLARATION_DEFECTS"].ToString();
+                    shop.ONLINE_DEFECTS = row["ONLINE_DEFECTS"].ToString();
+                    shop.OFFLINE_DEFECTS = row["OFFLINE_DEFECTS"].ToString();
+                    op.ShopData.Add(shop);
+                }
+            }
+            tmpShop.Clear();
+
+            ///Rank & Shop Data
+			DataTable tmpRankShop = new DataTable();
+            #region Rank & Shop Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @LineId INT
+						DECLARE @Qtr INT
+						DECLARE @RepairOfflineId INT
+						DECLARE @FinalLineId INT
+						DECLARE @KakuLineId INT
+
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @LineId = " + ip.LineId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @RepairOfflineId = " + ip.RepairOfflineId + @"
+						SET @FinalLineId = " + ip.FinalLineId + @"
+						SET @KakuLineId = " + ip.KakuLineId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @TOTAL_VEHICLES INT
+						DECLARE @DEFECT_NO VARCHAR(50)
+
+						SELECT @DEFECT_NO = LINE_CODE FROM TB_M_LINE_MASTER WHERE PK_ID = @LineId
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST 
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						AND PK_ID_LINE = @LineId
+
+						DECLARE @RANK_NAME VARCHAR(100)
+						DECLARE @SHOP_NAME VARCHAR(100)
+						SELECT TOP 1 @RANK_NAME = DEFECT_RANK_NAME FROM TB_M_DEFECT_RANK_MASTER
+						SELECT TOP 1 @SHOP_NAME = DEFECT_RESP_SHOP_NAME FROM TB_M_DEFECT_RESP_MASTER
+
+						SELECT DRM.DISPLAY_SEQUENCE,DRM.PK_ID,DRM.DEFECT_RESP_SHOP_NAME,DRM2.DEFECT_RANK_NAME,DRM2.DISPLAY_SEQUENCE RANK_ORDER INTO #ALL_COMBINATIONS FROM TB_M_DEFECT_RESP_MASTER DRM
+						CROSS JOIN TB_M_DEFECT_RANK_MASTER DRM2
+
+						;SELECT * INTO #CONFIRMED_TEMP from (
+							SELECT DEFECT_STATUS.PK_ID_RESP_SHOP,DEFECT_STATUS.DEFECT_RESP_SHOP_NAME,VDH.DEFECT_RANK,
+							CAST(ROUND(CAST(COUNT(DISTINCT VDH.PK_ID) AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) CONFIRMED_COUNT 
+							FROM TB_M_DEFECT_RESP_MASTER DRM
+							LEFT JOIN #TMP_R_VEH_DEFECT_H VDH ON DRM.PK_ID = VDH.PK_ID_DEFECT_RESP_SHOP
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_DEFECT_D VDD ON VDH.PK_ID = VDD.PK_ID_VEH_DEFECT
+							JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION,DRM1.DEFECT_RESP_SHOP_NAME,VDD1.PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D VDD1
+								LEFT JOIN TB_M_DEFECT_RESP_MASTER DRM1 ON DRM1.PK_ID = VDD1.PK_ID_RESP_SHOP
+								WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY VDD1.PK_ID DESC
+							)DEFECT_STATUS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE DECLARATION_TYPE IN(1,2,3,4) AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+							((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+							GROUP BY VDH.DEFECT_RANK,DEFECT_STATUS.DEFECT_RESP_SHOP_NAME,DEFECT_STATUS.PK_ID_RESP_SHOP
+						) CONFIRMED
+
+						--SELECT * FROM #CONFIRMED_TEMP
+
+						SELECT AC.DISPLAY_SEQUENCE,AC.DEFECT_RESP_SHOP_NAME,AC.DEFECT_RANK_NAME,CONFIRMED.CONFIRMED_COUNT,AC.RANK_ORDER,ISNULL(CONFIRMED.CONFIRMED_COUNT,0) VALUE 
+						FROM #ALL_COMBINATIONS AC
+						OUTER APPLY(
+						SELECT CONFIRMED_COUNT FROM #CONFIRMED_TEMP WHERE PK_ID_RESP_SHOP = AC.PK_ID AND DEFECT_RESP_SHOP_NAME = AC.DEFECT_RESP_SHOP_NAME AND DEFECT_RANK = AC.DEFECT_RANK_NAME
+						)CONFIRMED
+						ORDER BY AC.DISPLAY_SEQUENCE
+
+						DROP TABLE #CONFIRMED_TEMP
+						DROP TABLE #ALL_COMBINATIONS";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpRankShop);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpRankShop.Rows != null && tmpRankShop.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpRankShop.Rows)
+                {
+                    RANK_SHOP_WISE rankShop = new RANK_SHOP_WISE();
+                    rankShop.DISPLAY_SEQUENCE = row["DISPLAY_SEQUENCE"].ToString();
+                    rankShop.DEFECT_RESP_SHOP_NAME = row["DEFECT_RESP_SHOP_NAME"].ToString();
+                    rankShop.DEFECT_RANK_NAME = row["DEFECT_RANK_NAME"].ToString();
+                    rankShop.CONFIRMED_COUNT = row["CONFIRMED_COUNT"].ToString();
+                    rankShop.RANK_ORDER = row["RANK_ORDER"].ToString();
+                    rankShop.VALUE = row["VALUE"].ToString();
+                    op.RankShop.Add(rankShop);
+                }
+
+                if (op.RankShop.Count > 0)
+                {
+                    var result = op.RankShop.GroupBy(x => new { x.DEFECT_RESP_SHOP_NAME }).ToList();
+                    foreach (var item in result)
+                    {
+                        RANK_SHOP_WISE_GROUPED newItem = new RANK_SHOP_WISE_GROUPED();
+                        newItem.DEFECT_RANK_NAME = item.OrderBy(x => x.RANK_ORDER).Select(x => x.DEFECT_RANK_NAME).ToList();
+                        newItem.DEFECT_RESP_SHOP_NAME = item.Key.DEFECT_RESP_SHOP_NAME;
+                        newItem.VALUE = item.OrderBy(x => x.RANK_ORDER).Select(x => x.VALUE).ToList();
+                        op.RankShopData.Add(newItem);
+                    }
+
+                    var tempRanksh = op.RankShopData;
+                    op.ShopData.ForEach(a => a.VALUE = (tempRanksh.SingleOrDefault(x => x.DEFECT_RESP_SHOP_NAME == a.DEFECT_RESP_SHOP_NAME).VALUE));
+                    op.ShopData[0].DEFECT_RANK_NAME = tempRanksh[0].DEFECT_RANK_NAME;
+                }
+                op.RankShop.Clear();
+                op.RankShopData.Clear();
+            }
+            tmpRankShop.Clear();
+
+            ///Vehicle Summary Data
+			DataTable tmpVehicle = new DataTable();
+            #region Vehicle Summary Query
+            SqlQuery = @"DECLARE @REPORTDATE VARCHAR(50)
+						DECLARE @SHIFTID INT
+						DECLARE @LineId INT
+						DECLARE @QTR INT
+
+						SET @REPORTDATE = '" + ip.ReportDate + @"'
+						SET @SHIFTID = " + ip.ShiftId + @"
+						SET @LineId = " + ip.LineId + @"
+						SET @QTR = " + ip.Qtr + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @TOTAL_VEHICLES INT
+						DECLARE @TOTAL_INSPECTION INT
+						DECLARE @RE_INSPECTION_PERCENT NUMERIC(18,0)
+
+						DECLARE @FRESH_VEH INT
+						DECLARE @FRESH_VEH_INSPECTION INT
+						DECLARE @FRESH_VEH_RE_INSPECTION_PERCENT NUMERIC(18,0)
+
+						DECLARE @WIP_VEHICLES INT
+						DECLARE @WIP_VEH_INSPECTION INT
+						DECLARE @WIP_RE_INSPECTION_PERCENT NUMERIC(18,0)
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0
+
+						SELECT @TOTAL_INSPECTION = COUNT(*) FROM
+						(SELECT distinct PK_ID_VEHICLE,VEHICLE_ENTRY FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0)VEH_INSPECTION_DETAILS
+
+						SET @RE_INSPECTION_PERCENT = CAST(ROUND(CAST((@TOTAL_INSPECTION - @TOTAL_VEHICLES) AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2,2) AS numeric(36,2))*100
+
+						SELECT @FRESH_VEH = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @LineId AND VEHICLE_ENTRY = 1
+
+						SELECT @FRESH_VEH_INSPECTION = COUNT(*) FROM 
+						(SELECT distinct PK_ID_VEHICLE,VEHICLE_ENTRY FROM #TMP_R_VEH_PR_SCAN_HIST
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0 AND PK_ID_VEHICLE IN(
+						SELECT DISTINCT PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @LineId AND VEHICLE_ENTRY = 1
+						)
+						)FRESH_VEH_INSPECTION_DETAILS
+
+						SET @FRESH_VEH_RE_INSPECTION_PERCENT = CAST(ROUND(CAST((@FRESH_VEH_INSPECTION - @FRESH_VEH) AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2,2) AS numeric(36,2))*100
+
+						SET @WIP_VEHICLES = @TOTAL_VEHICLES - @FRESH_VEH
+						SET @WIP_VEH_INSPECTION = @TOTAL_INSPECTION - @FRESH_VEH_INSPECTION
+						SET @WIP_RE_INSPECTION_PERCENT = CAST(ROUND(CAST((@WIP_VEH_INSPECTION - @WIP_VEHICLES) AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2,2) AS numeric(36,2))*100
+
+						SELECT @TOTAL_VEHICLES TOTAL_VEHICLES,@TOTAL_INSPECTION TOTAL_INSPECTION,CONCAT(CAST(@RE_INSPECTION_PERCENT AS VARCHAR(20)),'%') RE_INSPECTION_PERCENT,
+						@FRESH_VEH FRESH_VEH,@FRESH_VEH_INSPECTION FRESH_VEH_INSPECTION,CONCAT(CAST(@FRESH_VEH_RE_INSPECTION_PERCENT AS VARCHAR(20)),'%') FRESH_VEH_RE_INSPECTION_PERCENT,
+						@WIP_VEHICLES WIP_VEHICLES,@WIP_VEH_INSPECTION WIP_VEH_INSPECTION,CONCAT(CAST(@WIP_RE_INSPECTION_PERCENT AS VARCHAR(20)),'%') WIP_RE_INSPECTION_PERCENT";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpVehicle);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpVehicle.Rows != null && tmpVehicle.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpVehicle.Rows)
+                {
+                    VEHICLE_SUMMARY vehicle = new VEHICLE_SUMMARY();
+                    vehicle.TOTAL_VEHICLES = row["TOTAL_VEHICLES"].ToString();
+                    vehicle.TOTAL_INSPECTION = row["TOTAL_INSPECTION"].ToString();
+                    vehicle.RE_INSPECTION_PERCENT = row["RE_INSPECTION_PERCENT"].ToString();
+                    vehicle.FRESH_VEH = row["FRESH_VEH"].ToString();
+                    vehicle.FRESH_VEH_INSPECTION = row["FRESH_VEH_INSPECTION"].ToString();
+                    vehicle.FRESH_VEH_RE_INSPECTION_PERCENT = row["FRESH_VEH_RE_INSPECTION_PERCENT"].ToString();
+                    vehicle.WIP_VEHICLES = row["WIP_VEHICLES"].ToString();
+                    vehicle.WIP_VEH_INSPECTION = row["WIP_VEH_INSPECTION"].ToString();
+                    vehicle.WIP_RE_INSPECTION_PERCENT = row["WIP_RE_INSPECTION_PERCENT"].ToString();
+                    op.VehicleData = vehicle;
+                }
+            }
+            tmpVehicle.Clear();
+
+            if (ip.LineCode == "0")
+            {
+                LinecodeCondition = "";
+            }
+            else
+            {
+                LinecodeCondition = " AND SH.LINE_CODE = @Linecode";
+            }
+
+            ///Vehicle Offline Summary Data
+			DataTable tmpVehOff = new DataTable();
+            #region Vehicle Offline Summary Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @LineId INT
+						DECLARE @Qtr INT
+						DECLARE @RepairOfflineId INT
+						DECLARE @ModelId INT
+						DECLARE @Linecode VARCHAR(20)
+						DECLARE @DivisionId INT
+
+					    SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @LineId = " + ip.LineId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @RepairOfflineId = " + ip.RepairOfflineId + @"
+						SET @ModelId = " + ip.ModelId + @"
+						SET @Linecode = '" + ip.LineCode + @"'
+						SET @DivisionId = " + ip.DivisionId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @TOTAL_VEHICLES INT
+						DECLARE @VEH_REPAIR_OFFLINE_COUNT INT
+						DECLARE @VEH_ADVANCE_OK INT
+						DECLARE @ZERO_DEFECT INT
+						DECLARE @WITH_PENDING INT
+						DECLARE @DIRECT_PASS INT
+						DECLARE @DIRECT_PASS_PERCENTAGE NUMERIC(36,2)
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST 
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0
+
+						SELECT @VEH_REPAIR_OFFLINE_COUNT = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+						PK_ID_PROCESS = 0 AND SCANNED_DATE > SH.SCANNED_DATE AND PK_ID_LINE <> SH.PK_ID_LINE
+						)
+						OFFLINE_SCAN_DTLS
+						WHERE SH.SCANNED_DATE >= @FROM_DATE AND SH.SCANNED_DATE <= @TO_DATE AND SH.PK_ID_LINE = @LineId AND SH.PK_ID_PROCESS = 0 AND 
+						OFFLINE_SCAN_DTLS.PK_ID_LINE NOT IN (SELECT PK_ID_DESTINATION_LINE FROM TB_M_LINE_FLOW_DETAILS WHERE PK_ID_LINE = @LineId)
+
+						--IF @LineId = 6
+						IF @LineId = " + _functionInspectionValue + @"
+						BEGIN	
+							SELECT @VEH_ADVANCE_OK = COUNT(DISTINCT PK_ID_VEHICLE) FROM VW_R_VEH_PR_SCAN_HIST SH
+							LEFT JOIN VW_R_VEHICLE WRV ON WRV.PK_ID = SH.PK_ID_VEHICLE
+							LEFT JOIN TB_M_SUFFIX_MASTER SM ON SM.VEHICLE_SUFFIX_CODE = WRV.SUFFIX_CD
+							OUTER APPLY(
+							SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM VW_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE   
+							AND SCANNED_DATE > SH.SCANNED_DATE AND PK_ID_LINE <> SH.PK_ID_LINE
+							)
+							OFFLINE_SCAN_DTLS
+							OUTER APPLY(
+							SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM VW_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE   
+							AND SCANNED_DATE > OFFLINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> SH.PK_ID_LINE
+							)
+							OFFLINE_SCAN_DTLS_2
+							/*WHERE SH.SCANNED_DATE >= @FROM_DATE AND SH.SCANNED_DATE <= @TO_DATE AND SH.PK_ID_LINE = @LineId AND SH.PK_ID_PROCESS = 0 AND 
+							((OFFLINE_SCAN_DTLS.PK_ID_LINE IN (SELECT PK_ID_DESTINATION_LINE FROM TB_M_LINE_FLOW_DETAILS WHERE PK_ID_LINE = @LineId) OR OFFLINE_SCAN_DTLS.PK_ID_LINE IS NULL) OR
+							(OFFLINE_SCAN_DTLS.PK_ID_LINE = 15 AND OFFLINE_SCAN_DTLS_2.PK_ID_LINE = 13)
+							)*/
+
+							WHERE SH.SCANNED_DATE >= @FROM_DATE AND SH.SCANNED_DATE <= @TO_DATE AND SH.PK_ID_LINE = @LineId AND SH.PK_ID_PROCESS = 0 " + modelCondition + @"  AND SH.PK_ID_DIVISION= @DivisionId " + LinecodeCondition +@" AND 
+							((OFFLINE_SCAN_DTLS.PK_ID_LINE IN (SELECT PK_ID_DESTINATION_LINE FROM TB_M_LINE_FLOW_DETAILS WHERE PK_ID_LINE = @LineId) OR OFFLINE_SCAN_DTLS.PK_ID_LINE IS NULL) OR
+							(OFFLINE_SCAN_DTLS.PK_ID_LINE = " + _rclInspectionValue + @" AND OFFLINE_SCAN_DTLS_2.PK_ID_LINE = " + _finalInspectionValue + @")
+							)
+						END
+						--ELSE IF @LineId = 7
+						ELSE IF @LineId = " + _trimInspectionValue + @"
+						BEGIN
+							SELECT @VEH_ADVANCE_OK = COUNT(DISTINCT PK_ID_VEHICLE) FROM VW_R_VEH_PR_SCAN_HIST SH
+							LEFT JOIN VW_R_VEHICLE WRV ON WRV.PK_ID = SH.PK_ID_VEHICLE
+							LEFT JOIN TB_M_SUFFIX_MASTER SM ON SM.VEHICLE_SUFFIX_CODE = WRV.SUFFIX_CD
+							OUTER APPLY(
+							SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM VW_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE   
+							AND SCANNED_DATE > SH.SCANNED_DATE AND PK_ID_LINE <> SH.PK_ID_LINE
+							)
+							OFFLINE_SCAN_DTLS
+							OUTER APPLY(
+							SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM VW_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE   
+							AND SCANNED_DATE > OFFLINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> SH.PK_ID_LINE
+							)
+							OFFLINE_SCAN_DTLS_2
+							WHERE SH.SCANNED_DATE >= @FROM_DATE AND SH.SCANNED_DATE <= @TO_DATE AND SH.PK_ID_LINE = @LineId AND SH.PK_ID_PROCESS = 0 " + modelCondition + @"  AND SH.PK_ID_DIVISION= @DivisionId " + LinecodeCondition +@" AND 
+							((OFFLINE_SCAN_DTLS.PK_ID_LINE IN (SELECT PK_ID_DESTINATION_LINE FROM TB_M_LINE_FLOW_DETAILS WHERE PK_ID_LINE = @LineId) OR OFFLINE_SCAN_DTLS.PK_ID_LINE IS NULL) OR
+							(OFFLINE_SCAN_DTLS.PK_ID_LINE = " + _cngInspectionValue + @" AND OFFLINE_SCAN_DTLS_2.PK_ID_LINE = " + _functionInspectionValue + @"))
+						END
+						ELSE
+						BEGIN
+							SELECT @VEH_ADVANCE_OK = COUNT(DISTINCT PK_ID_VEHICLE) FROM VW_R_VEH_PR_SCAN_HIST SH
+							LEFT JOIN VW_R_VEHICLE WRV ON WRV.PK_ID = SH.PK_ID_VEHICLE
+							LEFT JOIN TB_M_SUFFIX_MASTER SM ON SM.VEHICLE_SUFFIX_CODE = WRV.SUFFIX_CD
+							OUTER APPLY(
+							SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM VW_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE   
+							AND SCANNED_DATE > SH.SCANNED_DATE AND PK_ID_LINE <> SH.PK_ID_LINE
+							)
+							OFFLINE_SCAN_DTLS
+							WHERE SH.SCANNED_DATE >= @FROM_DATE AND SH.SCANNED_DATE <= @TO_DATE AND SH.PK_ID_LINE = @LineId AND SH.PK_ID_PROCESS = 0  " + modelCondition + @" AND SH.PK_ID_DIVISION= @DivisionId " + LinecodeCondition +@" AND 
+							(OFFLINE_SCAN_DTLS.PK_ID_LINE IN (SELECT PK_ID_DESTINATION_LINE FROM TB_M_LINE_FLOW_DETAILS WHERE PK_ID_LINE = @LineId) OR OFFLINE_SCAN_DTLS.PK_ID_LINE IS NULL)
+						END
+
+						SELECT @ZERO_DEFECT = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0 AND PK_ID_VEHICLE NOT IN(
+						SELECT PK_ID_VEHICLE FROM #TMP_R_VEH_DEFECT_H VDH 
+						JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS 
+						OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						WHERE VDH.DECLARATION_TYPE IN(1,2,3,4) AND PM.PK_ID_LINE = @LineId AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL
+						)
+
+						SELECT @WITH_PENDING = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0 AND PK_ID_VEHICLE IN(
+						SELECT PK_ID_VEHICLE FROM #TMP_R_VEH_DEFECT_H VDH 
+						JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS 
+						OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						WHERE VDH.DECLARATION_TYPE IN(1,2,3,4) AND PM.PK_ID_LINE = @LineId AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL
+						)
+
+						--SELECT @DIRECT_PASS = COUNT(DISTINCT SH.PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						--WHERE SH.SCANNED_DATE >= @FROM_DATE AND SH.SCANNED_DATE <= @TO_DATE and SH.PK_ID_PROCESS = 0
+						--AND SH.PK_ID_LINE = @LineId AND SH.PK_ID_VEHICLE NOT IN(
+						--SELECT DISTINCT VDH.PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST SH1
+						--JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH1.PK_ID
+						--JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						--JOIN VW_R_VEH_DEFECT_D VDD ON VDD.PK_ID_VEH_DEFECT = VDH.PK_ID
+						--WHERE SH1.SCANNED_DATE >= @FROM_DATE AND SH1.SCANNED_DATE <= @TO_DATE AND SH1.PK_ID_PROCESS = 0
+						--AND SH1.PK_ID_LINE = @LineId AND PM.PK_ID_LINE = @LineId AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDD.PK_ID_LINE <> @LineId
+						--)
+
+						SET @DIRECT_PASS = @VEH_ADVANCE_OK
+
+						SET @VEH_REPAIR_OFFLINE_COUNT = @TOTAL_VEHICLES - @DIRECT_PASS
+
+						SET @DIRECT_PASS_PERCENTAGE = CAST(ROUND(CAST(@DIRECT_PASS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2,2) AS numeric(36,2))*100
+
+						SELECT @TOTAL_VEHICLES TOTAL_VEHICLES,@VEH_REPAIR_OFFLINE_COUNT VEH_REPAIR_OFFLINE_COUNT,@VEH_ADVANCE_OK VEH_ADVANCE_OK,
+						@ZERO_DEFECT ZERO_DEFECT,@WITH_PENDING WITH_PENDING,@DIRECT_PASS DIRECT_PASS,@DIRECT_PASS_PERCENTAGE DIRECT_PASS_PERCENTAGE";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpVehOff);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpVehOff.Rows != null && tmpVehOff.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpVehOff.Rows)
+                {
+                    VEHICLE_OFFLINE_SUMMARY vehicleOff = new VEHICLE_OFFLINE_SUMMARY();
+                    vehicleOff.TOTAL_VEHICLES = row["TOTAL_VEHICLES"].ToString();
+                    vehicleOff.VEH_REPAIR_OFFLINE_COUNT = row["VEH_REPAIR_OFFLINE_COUNT"].ToString();
+                    vehicleOff.VEH_ADVANCE_OK = row["VEH_ADVANCE_OK"].ToString();
+                    vehicleOff.ZERO_DEFECT = row["ZERO_DEFECT"].ToString();
+                    vehicleOff.WITH_PENDING = row["WITH_PENDING"].ToString();
+                    vehicleOff.DIRECT_PASS = row["DIRECT_PASS"].ToString();
+                    vehicleOff.DIRECT_PASS_PERCENTAGE = row["DIRECT_PASS_PERCENTAGE"].ToString();
+                    op.VehicleOfflineData = vehicleOff;
+                }
+            }
+            tmpVehOff.Clear();
+
+            ///Vehicle Defect Summary Data
+			DataTable tmpVehDef = new DataTable();
+            #region Vehicle Defect Summary Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @LineId INT
+						DECLARE @Qtr INT
+						DECLARE @RepairOfflineId INT
+						DECLARE @FinalLineId INT
+						DECLARE @KakuLineId INT
+
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @LineId = " + ip.LineId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @RepairOfflineId = " + ip.RepairOfflineId + @"
+						SET @FinalLineId = " + ip.FinalLineId + @"
+						SET @KakuLineId = " + ip.KakuLineId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @TOTAL_VEHICLES INT
+						DECLARE @TOTAL_DEFECTS INT
+						DECLARE @TOTAL_DECLARATIONS INT
+						DECLARE @DEFECTS_ONLINE_CONFIRMED INT
+						DECLARE @DEFECTS_OFFLINE_CONFIRMED INT
+
+						DECLARE @TOTAL_FRESH_VEH_DEFECTS INT
+						DECLARE @TOTAL_FRESH_VEH_DECLARATIONS INT
+						DECLARE @DEFECTS_FRESH_VEH_ONLINE_CONFIRMED INT
+						DECLARE @DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED INT
+
+						DECLARE @TOTAL_WIP_VEH_DEFECTS INT
+						DECLARE @TOTAL_WIP_VEH_DECLARATIONS INT
+						DECLARE @DEFECTS_WIP_VEH_ONLINE_CONFIRMED INT
+						DECLARE @DEFECTS_WIP_VEH_OFFLINE_CONFIRMED INT
+						DECLARE @DEFECT_NO VARCHAR(50)
+
+						SELECT @DEFECT_NO = LINE_CODE FROM TB_M_LINE_MASTER WHERE PK_ID = @LineId
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST 
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_LINE = @LineId AND ACTION_INITIATED <> 0
+
+						SELECT @TOTAL_DEFECTS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						DEFECT_NO like '%' + @DEFECT_NO + '%' AND
+						VDH.DECLARATION_TYPE IN(1,2,3) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+
+						SELECT @TOTAL_DECLARATIONS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST SH 
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+						VDH.DECLARATION_TYPE IN(4) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+
+						SELECT @DEFECTS_ONLINE_CONFIRMED = COUNT(DISTINCT PK_ID) FROM (
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+						)
+						FINAL_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE 
+						ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+						VDH.UPDATE_DATE <= ISNULL(FINAL_LINE_SCAN_DTLS.SCANNED_DATE,GETDATE()) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null 
+						AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+						UNION 
+
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+						)
+						FINAL_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+						SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @FinalLineId ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_FINAL
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE 
+						ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+						VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_FINAL.SCANNED_DATE,GETDATE()) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null 
+						AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+						UNION
+
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+						)
+						FINAL_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+						SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @FinalLineId ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_FINAL
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @KakuLineId ORDER BY PK_ID ASC
+						)
+						KAKU_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+						SCANNED_DATE > KAKU_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @KakuLineId ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_KAKU
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE 
+						ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.IS_REOCCURED = 0 AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND
+						(NEXT_SCAN_AFTER_FINAL.PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_FINAL.PK_ID_LINE IS NULL) AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+						VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU.SCANNED_DATE,GETDATE()) AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null 
+						AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+						--AND VDH.PK_ID NOT IN(SELECT DISTINCT PK_ID_VEH_DEFECT FROM VW_R_VEH_DEFECT_D WHERE PK_ID_LINE IN(SELECT PK_ID FROM TB_M_LINE_MASTER WHERE PK_ID NOT IN(@KakuLineId)) AND CREATED_DATE >= FINAL_LINE_SCAN_DTLS.SCANNED_DATE) 
+						)TMP_ONLINE_CONFIRMED
+
+						SET @DEFECTS_OFFLINE_CONFIRMED = @TOTAL_DEFECTS + @TOTAL_DECLARATIONS - @DEFECTS_ONLINE_CONFIRMED
+
+						-------------------------
+
+						SELECT @TOTAL_FRESH_VEH_DEFECTS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						SH.VEHICLE_ENTRY = 1 AND VDH.DECLARATION_TYPE IN(1,2,3) AND VDH.IS_REOCCURED = 0 AND 
+						DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+
+						SELECT @TOTAL_FRESH_VEH_DECLARATIONS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						SH.VEHICLE_ENTRY = 1 AND VDH.DECLARATION_TYPE IN(4) AND VDH.IS_REOCCURED = 0 AND 
+						DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+
+						SELECT @DEFECTS_FRESH_VEH_ONLINE_CONFIRMED = COUNT(DISTINCT PK_ID) FROM (
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+						)
+						FINAL_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE 
+						ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND SH.VEHICLE_ENTRY = 1 AND 
+						VDH.UPDATE_DATE <= ISNULL(FINAL_LINE_SCAN_DTLS.SCANNED_DATE,GETDATE()) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null 
+						AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+						UNION 
+
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+						)
+						FINAL_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+						SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @FinalLineId ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_FINAL
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE 
+						ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND 
+						SH.VEHICLE_ENTRY = 1 AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+						VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_FINAL.SCANNED_DATE,GETDATE()) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null 
+						AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+						UNION
+
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+						)
+						FINAL_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+						SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @FinalLineId ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_FINAL
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @KakuLineId ORDER BY PK_ID ASC
+						)
+						KAKU_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+						SCANNED_DATE > KAKU_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @KakuLineId ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_KAKU
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE 
+						ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.IS_REOCCURED = 0 AND DEFECT_NO like '%' + @DEFECT_NO + '%' AND
+						(NEXT_SCAN_AFTER_FINAL.PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_FINAL.PK_ID_LINE IS NULL) AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND SH.VEHICLE_ENTRY = 1 AND 
+						VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU.SCANNED_DATE,GETDATE()) AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null 
+						AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+						--AND VDH.PK_ID NOT IN(SELECT DISTINCT PK_ID_VEH_DEFECT FROM VW_R_VEH_DEFECT_D WHERE PK_ID_LINE IN(SELECT PK_ID FROM TB_M_LINE_MASTER WHERE PK_ID NOT IN(@KakuLineId)) AND CREATED_DATE >= FINAL_LINE_SCAN_DTLS.SCANNED_DATE)
+						)TMP_ONLINE_CONFIRMED
+
+						SET @DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED = @TOTAL_FRESH_VEH_DEFECTS + @TOTAL_FRESH_VEH_DECLARATIONS - @DEFECTS_FRESH_VEH_ONLINE_CONFIRMED
+
+						SET @TOTAL_WIP_VEH_DEFECTS = @TOTAL_DEFECTS - @TOTAL_FRESH_VEH_DEFECTS
+						SET @TOTAL_WIP_VEH_DECLARATIONS = @TOTAL_DECLARATIONS - @TOTAL_FRESH_VEH_DECLARATIONS
+						SET @DEFECTS_WIP_VEH_ONLINE_CONFIRMED = @DEFECTS_ONLINE_CONFIRMED - @DEFECTS_FRESH_VEH_ONLINE_CONFIRMED
+						SET @DEFECTS_WIP_VEH_OFFLINE_CONFIRMED = @DEFECTS_OFFLINE_CONFIRMED - @DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED
+
+						SELECT CAST(ROUND(CAST(@TOTAL_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) TOTAL_DEFECTS,
+						CAST(ROUND(CAST(@TOTAL_DECLARATIONS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) TOTAL_DECLARATIONS,
+						CAST(ROUND(CAST(@DEFECTS_ONLINE_CONFIRMED AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DEFECTS_ONLINE_CONFIRMED,
+						CAST(ROUND(CAST(@DEFECTS_OFFLINE_CONFIRMED AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DEFECTS_OFFLINE_CONFIRMED,
+						CAST(ROUND(CAST(@TOTAL_FRESH_VEH_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) TOTAL_FRESH_VEH_DEFECTS,
+						CAST(ROUND(CAST(@TOTAL_FRESH_VEH_DECLARATIONS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) TOTAL_FRESH_VEH_DECLARATIONS,
+						CAST(ROUND(CAST(@DEFECTS_FRESH_VEH_ONLINE_CONFIRMED AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DEFECTS_FRESH_VEH_ONLINE_CONFIRMED,
+						CAST(ROUND(CAST(@DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED,
+						CAST(ROUND(CAST(@TOTAL_WIP_VEH_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) TOTAL_WIP_VEH_DEFECTS,
+						CAST(ROUND(CAST(@TOTAL_WIP_VEH_DECLARATIONS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) TOTAL_WIP_VEH_DECLARATIONS,
+						CAST(ROUND(CAST(@DEFECTS_WIP_VEH_ONLINE_CONFIRMED AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DEFECTS_WIP_VEH_ONLINE_CONFIRMED,
+						CAST(ROUND(CAST(@DEFECTS_WIP_VEH_OFFLINE_CONFIRMED AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DEFECTS_WIP_VEH_OFFLINE_CONFIRMED
+
+
+						DROP TABLE #TMP_R_VEH_PR_SCAN_HIST
+						DROP TABLE #TMP_R_VEH_DEFECT_H
+						DROP TABLE #TMP_R_VEH_DEFECT_D
+						DROP TABLE #TMP_OFFLINE_SCAN";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpVehDef);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpVehDef.Rows != null && tmpVehDef.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpVehDef.Rows)
+                {
+                    VEHICLE_DEFECT_SUMMARY vehicleDef = new VEHICLE_DEFECT_SUMMARY();
+                    vehicleDef.TOTAL_DEFECTS = row["TOTAL_DEFECTS"].ToString();
+                    vehicleDef.TOTAL_DECLARATIONS = row["TOTAL_DECLARATIONS"].ToString();
+                    vehicleDef.DEFECTS_ONLINE_CONFIRMED = row["DEFECTS_ONLINE_CONFIRMED"].ToString();
+                    vehicleDef.DEFECTS_OFFLINE_CONFIRMED = row["DEFECTS_OFFLINE_CONFIRMED"].ToString();
+                    vehicleDef.TOTAL_FRESH_VEH_DEFECTS = row["TOTAL_FRESH_VEH_DEFECTS"].ToString();
+                    vehicleDef.TOTAL_FRESH_VEH_DECLARATIONS = row["TOTAL_FRESH_VEH_DECLARATIONS"].ToString();
+                    vehicleDef.DEFECTS_FRESH_VEH_ONLINE_CONFIRMED = row["DEFECTS_FRESH_VEH_ONLINE_CONFIRMED"].ToString();
+                    vehicleDef.DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED = row["DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED"].ToString();
+                    vehicleDef.TOTAL_WIP_VEH_DEFECTS = row["TOTAL_WIP_VEH_DEFECTS"].ToString();
+                    vehicleDef.TOTAL_WIP_VEH_DECLARATIONS = row["TOTAL_WIP_VEH_DECLARATIONS"].ToString();
+                    vehicleDef.DEFECTS_WIP_VEH_ONLINE_CONFIRMED = row["DEFECTS_WIP_VEH_ONLINE_CONFIRMED"].ToString();
+                    vehicleDef.DEFECTS_WIP_VEH_OFFLINE_CONFIRMED = row["DEFECTS_WIP_VEH_OFFLINE_CONFIRMED"].ToString();
+                    op.VehicleDefectData = vehicleDef;
+                }
+            }
+            tmpVehDef.Clear();
+
+            ///Line Data
+			DataTable tmpLine = new DataTable();
+            #region Line Data
+            SqlQuery = @"DECLARE @LineId INT = " + ip.LineId + @"
+                       SELECT LINE_NAME + ' Offline (Direct)' LINE_NAME FROM TB_M_LINE_MASTER WHERE PK_ID = @LineId";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpLine);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpLine.Rows != null && tmpLine.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpLine.Rows)
+                {
+                    op.LineName = row["LINE_NAME"].ToString(); ;
+                }
+            }
+            tmpLine.Clear();
+
+            return rc;
+        }
+
+        public int GetRealTimeReportsPlantData(ref GetRealTimeReportsDataIP ip, ref GetRealTimeReportsDataOP op)
+        {
+            Initialize(ip);
+            ///Rank Data
+            DataTable tmRank = new DataTable();
+            string modelCondition = "";
+            string LinecodeCondition = "";
+            #region Rank Query
+            if (ip.ModelId == 0)
+            {
+                modelCondition = ""; // No condition for ModelId
+            }
+            else
+            {
+                modelCondition = "AND SM.PK_ID_MODEL = @ModelId";
+            }
+            if (ip.LineCode == "0")
+            {
+                LinecodeCondition = "";
+            }
+            else
+            {
+                LinecodeCondition = " AND SH.LINE_CODE = @Linecode";
+            }
+
+            string SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+								DECLARE @ShiftId INT
+								DECLARE @Qtr INT
+								DECLARE @RepairOfflineId INT
+								DECLARE @FinalLineId INT
+								DECLARE @KakuLineId INT
+								DECLARE @ModelId INT
+								DECLARE @Linecode VARCHAR(20)
+								DECLARE @DivisionId INT
+
+								SET @ReportDate = '" + ip.ReportDate + @"'
+								SET @ShiftId = " + ip.ShiftId + @"
+								SET @Qtr = " + ip.Qtr + @"
+								SET @RepairOfflineId = " + ip.RepairOfflineId + @"
+								SET @FinalLineId = " + ip.FinalLineId + @"
+								SET @KakuLineId = " + ip.KakuLineId + @"
+								SET @ModelId = " + ip.ModelId + @"
+								SET @Linecode = '" + ip.LineCode + @"'
+								SET @DivisionId = " + ip.DivisionId + @"
+
+								DECLARE @FROM_DATE DATETIME
+								DECLARE @TO_DATE DATETIME
+
+								EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+								--SELECT * INTO #TMP_R_VEH_PR_SCAN_HIST FROM VW_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE IN(
+								--SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+								--WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+								--)
+
+								
+
+								SELECT SH.* INTO #TMP_R_VEH_PR_SCAN_HIST FROM VW_R_VEH_PR_SCAN_HIST SH
+								LEFT JOIN VW_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+								LEFT JOIN TB_M_SUFFIX_MASTER SM ON SM.VEHICLE_SUFFIX_CODE = RV.SUFFIX_CD
+								WHERE SH.PK_ID_VEHICLE IN(
+								SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+								WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+								) AND SH.PK_ID_DIVISION= @DivisionId " + LinecodeCondition +@" " + modelCondition + @";
+								SELECT * INTO #TMP_OFFLINE_SCAN FROM VW_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE IN (SELECT PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST) AND PK_ID_LINE = 12
+
+								SELECT RV.PK_ID,RV.KAKU_STATUS,RV.UPDATE_ON,
+								FINAL_LINE_SCAN_DTLS.SCANNED_DATE FINAL_LINE_SCAN_DTLS_SCANNED_DATE,
+								NEXT_SCAN_AFTER_FINAL.PK_ID_LINE NEXT_SCAN_AFTER_FINAL_PK_ID_LINE,NEXT_SCAN_AFTER_FINAL.SCANNED_DATE NEXT_SCAN_AFTER_FINAL_SCANNED_DATE,
+								KAKU_LINE_SCAN_DTLS.SCANNED_DATE KAKU_LINE_SCAN_DTLS_SCANNED_DATE,
+								NEXT_SCAN_AFTER_KAKU.PK_ID_LINE NEXT_SCAN_AFTER_KAKU_PK_ID_LINE,NEXT_SCAN_AFTER_KAKU.SCANNED_DATE NEXT_SCAN_AFTER_KAKU_SCANNED_DATE
+								INTO #TMP_R_VEHICLE FROM VW_R_VEHICLE RV
+								LEFT JOIN TB_M_SUFFIX_MASTER SM ON SM.VEHICLE_SUFFIX_CODE = RV.SUFFIX_CD
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = RV.PK_ID AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+								)
+								FINAL_LINE_SCAN_DTLS
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = RV.PK_ID AND 
+								SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @FinalLineId ORDER BY PK_ID ASC
+								)
+								NEXT_SCAN_AFTER_FINAL
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = RV.PK_ID 
+								AND SCANNED_DATE > NEXT_SCAN_AFTER_FINAL.SCANNED_DATE AND PK_ID_LINE = @KakuLineId ORDER BY PK_ID ASC
+								)
+								KAKU_LINE_SCAN_DTLS
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = RV.PK_ID AND 
+								SCANNED_DATE > NEXT_SCAN_AFTER_FINAL.SCANNED_DATE AND PK_ID_LINE <> @KakuLineId ORDER BY PK_ID ASC
+								)
+								NEXT_SCAN_AFTER_KAKU
+								WHERE RV.PK_ID IN(
+								SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+								WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE  AND SH.PK_ID_DIVISION= @DivisionId " + LinecodeCondition +@"
+								)" + modelCondition + @";
+
+								SELECT PK_ID,PK_ID_PROCESS,PK_ID_VEHICLE,PK_ID_DEFECT_RANK,IS_CLOSED,DEFECT_NO,DECLARATION_TYPE,IS_REOCCURED,CREATED_DATE,UPDATE_DATE,DEFECT_STATUS.REINSPECTION_DECISION,DEFECT_STATUS.PK_ID_RESP_SHOP INTO #TMP_R_VEH_DEFECT_H 
+								FROM VW_R_VEH_DEFECT_H VDH
+								OUTER APPLY(
+										SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP FROM VW_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+								)DEFECT_STATUS
+								WHERE PK_ID_VEHICLE IN(SELECT PK_ID FROM #TMP_R_VEHICLE) AND DEFECT_NO NOT LIKE '%EX%'
+
+								SELECT PK_ID,DEFECT_RANK_NAME,DISPLAY_SEQUENCE,TOTAL_DEFECTS.DEFECTS_COUNT,INSPECTION_DEFECTS.INSPECTION_DEFECTS,DECLARATION_DEFECTS.DECLARATION_DEFECTS,
+								TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS,(TOTAL_DEFECTS.DEFECTS_COUNT - TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS) OFFLINE_DEFECTS
+								FROM TB_M_DEFECT_RANK_MASTER DRM
+								OUTER APPLY(
+									SELECT COUNT(DISTINCT VDH.PK_ID) DEFECTS_COUNT FROM #TMP_R_VEH_DEFECT_H VDH
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+									VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DECLARATION_TYPE IN(1,2,3,4) AND 
+									VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL
+									 AND VDH.DEFECT_NO NOT LIKE '%CS%'
+								)TOTAL_DEFECTS
+								OUTER APPLY(
+									SELECT COUNT(DISTINCT VDH.PK_ID) INSPECTION_DEFECTS FROM #TMP_R_VEH_DEFECT_H VDH
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+									VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DECLARATION_TYPE IN(1,2,3) AND 
+									VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL
+									 AND VDH.DEFECT_NO NOT LIKE '%CS%'
+								)INSPECTION_DEFECTS
+								OUTER APPLY(
+									SELECT COUNT(DISTINCT VDH.PK_ID) DECLARATION_DEFECTS FROM #TMP_R_VEH_DEFECT_H VDH
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+									VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DECLARATION_TYPE IN(4) AND 
+									VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL
+									 AND VDH.DEFECT_NO NOT LIKE '%CS%'
+								)DECLARATION_DEFECTS
+								OUTER APPLY(
+									SELECT COUNT(DISTINCT PK_ID) ONLINE_DEFECTS FROM (
+											SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+											JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+											JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+											LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+											JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+											OUTER APPLY(
+											SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+											)LINE_ENDSCAN_STATUS
+											OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+											WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+											VDH.DEFECT_NO NOT LIKE '%CS%' AND
+											VDH.DECLARATION_TYPE IN(1,2,3,4) AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+											VDH.IS_CLOSED = 1 AND VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_FINAL_SCANNED_DATE,GETDATE()) AND 
+											VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+											UNION
+
+											SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+											JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+											JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+											LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+											JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+											OUTER APPLY(
+											SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+											)LINE_ENDSCAN_STATUS
+												OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+											WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.IS_REOCCURED = 0 AND VDH.DEFECT_NO NOT LIKE '%CS%' AND
+											(NEXT_SCAN_AFTER_FINAL_PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_FINAL_PK_ID_LINE IS NULL) AND 
+											VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+											VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU_SCANNED_DATE,GETDATE()) AND 
+											VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+											)TMP_ONLINE_CONFIRMED
+								)TOTAL_ONLINE_CONFIRMED
+								WHERE IS_ACTIVE = 1 ORDER BY DISPLAY_SEQUENCE";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmRank);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmRank.Rows != null && tmRank.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmRank.Rows)
+                {
+                    RANK_WISE rank = new RANK_WISE();
+                    rank.PK_ID = row["PK_ID"].ToString();
+                    rank.DEFECT_RANK_NAME = row["DEFECT_RANK_NAME"].ToString();
+                    rank.DISPLAY_SEQUENCE = row["DISPLAY_SEQUENCE"].ToString();
+                    rank.DEFECTS_COUNT = row["DEFECTS_COUNT"].ToString();
+                    rank.INSPECTION_DEFECTS = row["INSPECTION_DEFECTS"].ToString();
+                    rank.DECLARATION_DEFECTS = row["DECLARATION_DEFECTS"].ToString();
+                    rank.ONLINE_DEFECTS = row["ONLINE_DEFECTS"].ToString();
+                    rank.OFFLINE_DEFECTS = row["OFFLINE_DEFECTS"].ToString();
+                    op.RankData.Add(rank);
+                }
+            }
+            tmRank.Clear();
+
+            ///Shop Data
+			DataTable tmpShop = new DataTable();
+            #region Shop Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @Qtr INT
+						DECLARE @RepairOfflineId INT
+						DECLARE @FinalLineId INT
+						DECLARE @KakuLineId INT
+
+				        SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @RepairOfflineId = " + ip.RepairOfflineId + @"
+						SET @FinalLineId = " + ip.FinalLineId + @"
+						SET @KakuLineId = " + ip.KakuLineId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						SELECT PK_ID,DEFECT_RESP_SHOP_NAME,DISPLAY_SEQUENCE,TOTAL_DEFECTS.DEFECTS_COUNT,INSPECTION_DEFECTS.INSPECTION_DEFECTS,DECLARATION_DEFECTS.DECLARATION_DEFECTS,
+						TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS,(TOTAL_DEFECTS.DEFECTS_COUNT - TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS) OFFLINE_DEFECTS,
+						OFFLINE_VEHICLES.OFFLINE_VEHICLES_COUNT,
+						100 * (FIRST_FINAL_SCAN_DTLS.TOTAL_VEHICLES - OFFLINE_VEHICLES.OFFLINE_VEHICLES_COUNT)/CASE FIRST_FINAL_SCAN_DTLS.TOTAL_VEHICLES WHEN 0 THEN 1 ELSE FIRST_FINAL_SCAN_DTLS.TOTAL_VEHICLES END DOK_PERCENT
+						FROM TB_M_DEFECT_RESP_MASTER DRM
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) DEFECTS_COUNT FROM #TMP_R_VEH_DEFECT_H VDH 
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND 
+							VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION is NOT null
+							AND VDH.DEFECT_NO NOT LIKE '%CS%'
+						)TOTAL_DEFECTS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) INSPECTION_DEFECTS FROM #TMP_R_VEH_DEFECT_H VDH 
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+							VDH.DECLARATION_TYPE IN(1,2,3) AND VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION is NOT null
+							AND VDH.DEFECT_NO NOT LIKE '%CS%'
+						)INSPECTION_DEFECTS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) DECLARATION_DEFECTS FROM #TMP_R_VEH_DEFECT_H VDH 
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+							VDH.DECLARATION_TYPE IN(4) AND VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION is NOT null
+							AND VDH.DEFECT_NO NOT LIKE '%CS%'
+						)DECLARATION_DEFECTS
+						OUTER APPLY(
+									SELECT COUNT(DISTINCT PK_ID) ONLINE_DEFECTS FROM (
+									SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+									JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE
+									ORDER BY PK_ID ASC
+									)OFFLINE_LENDSCAN_STATUS
+									WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+									VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND VDH.DEFECT_NO NOT LIKE '%CS%' AND
+									VDH.DECLARATION_TYPE IN(1,2,3,4) AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+									VDH.IS_CLOSED = 1 AND VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_FINAL_SCANNED_DATE,GETDATE()) AND 
+									VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION is NOT null AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+									UNION
+
+									SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+									JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE
+									ORDER BY PK_ID ASC
+									)OFFLINE_LENDSCAN_STATUS
+									WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.IS_REOCCURED = 0 AND VDH.DEFECT_NO NOT LIKE '%CS%' AND
+									VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND (NEXT_SCAN_AFTER_FINAL_PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_FINAL_PK_ID_LINE IS NULL) AND 
+									VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+									VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU_SCANNED_DATE,GETDATE()) AND 
+									VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION is NOT null AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL
+									AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+									)TMP_ONLINE_CONFIRMED 
+						)TOTAL_ONLINE_CONFIRMED
+						OUTER APPLY
+						(
+							SELECT COUNT(DISTINCT PK_ID_VEHICLE) OFFLINE_VEHICLES_COUNT FROM (
+							SELECT DISTINCT VDH.PK_ID_VEHICLE FROM #TMP_R_VEH_DEFECT_H VDH 
+							JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							FINAL_LINE_SCAN_DTLS_SCANNED_DATE IS NOT NULL AND FINAL_LINE_SCAN_DTLS_SCANNED_DATE >= @FROM_DATE AND FINAL_LINE_SCAN_DTLS_SCANNED_DATE <= @TO_DATE AND 
+							VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION is NOT null
+							AND VDH.DEFECT_NO NOT LIKE '%CS%' AND VDH.PK_ID NOT IN(
+								SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+									JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE
+									ORDER BY PK_ID ASC
+									)OFFLINE_LENDSCAN_STATUS
+									WHERE FINAL_LINE_SCAN_DTLS_SCANNED_DATE IS NOT NULL AND FINAL_LINE_SCAN_DTLS_SCANNED_DATE >= @FROM_DATE AND FINAL_LINE_SCAN_DTLS_SCANNED_DATE <= @TO_DATE AND 
+									VDH.IS_REOCCURED = 0 AND VDH.DEFECT_NO NOT LIKE '%CS%' AND VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND 
+									(NEXT_SCAN_AFTER_FINAL_PK_ID_LINE = @KakuLineId OR VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_FINAL_SCANNED_DATE,GETDATE()) OR NEXT_SCAN_AFTER_FINAL_PK_ID_LINE IS NULL) AND 
+									VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE) OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+									VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU_SCANNED_DATE,GETDATE()) AND 
+									VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION is NOT null AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+							)
+							)TMP_OFFLINE_VEHICLES
+						)OFFLINE_VEHICLES
+						OUTER APPLY(
+									SELECT COUNT(DISTINCT SH.PK_ID_VEHICLE) TOTAL_VEHICLES FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = @FinalLineId AND PK_ID_PROCESS = 0 ORDER BY PK_ID ASC
+									)
+									FINAL_LINE_SCAN_DTLS
+									WHERE SH.PK_ID_PROCESS = 0 AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE >= @FROM_DATE AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE <= @TO_DATE
+						)FIRST_FINAL_SCAN_DTLS
+						WHERE IS_ACTIVE = 1 ORDER BY DISPLAY_SEQUENCE";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpShop);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpShop.Rows != null && tmpShop.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpShop.Rows)
+                {
+                    SHOP_WISE shop = new SHOP_WISE();
+                    shop.PK_ID = row["PK_ID"].ToString();
+                    shop.DEFECT_RESP_SHOP_NAME = row["DEFECT_RESP_SHOP_NAME"].ToString();
+                    shop.DISPLAY_SEQUENCE = row["DISPLAY_SEQUENCE"].ToString();
+                    shop.DEFECTS_COUNT = row["DEFECTS_COUNT"].ToString();
+                    shop.INSPECTION_DEFECTS = row["INSPECTION_DEFECTS"].ToString();
+                    shop.DECLARATION_DEFECTS = row["DECLARATION_DEFECTS"].ToString();
+                    shop.ONLINE_DEFECTS = row["ONLINE_DEFECTS"].ToString();
+                    shop.OFFLINE_DEFECTS = row["OFFLINE_DEFECTS"].ToString();
+                    shop.OFFLINE_VEHICLES_COUNT = row["OFFLINE_VEHICLES_COUNT"].ToString();
+                    shop.DOK_PERCENT = row["DOK_PERCENT"].ToString();
+                    op.ShopData.Add(shop);
+                }
+            }
+            tmpShop.Clear();
+
+            ///Vehicle Defect Summary Data
+            DataTable tmpVehDef = new DataTable();
+            #region Vehicle Defect Summary Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @Qtr INT
+						DECLARE @RepairOfflineId INT
+						DECLARE @FinalLineId INT
+						DECLARE @KakuLineId INT
+
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @RepairOfflineId = " + ip.RepairOfflineId + @"
+						SET @FinalLineId = " + ip.FinalLineId + @"
+						SET @KakuLineId = " + ip.KakuLineId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @TOTAL_VEHICLES INT
+						DECLARE @TOTAL_DEFECTS INT
+						DECLARE @TOTAL_DECLARATIONS INT
+						DECLARE @DEFECTS_ONLINE_CONFIRMED INT
+						DECLARE @DEFECTS_OFFLINE_CONFIRMED INT
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST 
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+
+						SELECT @TOTAL_DEFECTS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+						VDH.DECLARATION_TYPE IN(1,2,3) AND VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL
+						AND VDH.DEFECT_NO NOT LIKE '%CS%'
+
+						SELECT @TOTAL_DECLARATIONS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST SH 
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(4) AND VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL
+						AND VDH.DEFECT_NO NOT LIKE '%CS%'
+
+						SELECT @DEFECTS_ONLINE_CONFIRMED = COUNT(DISTINCT PK_ID) FROM (
+
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND  
+						VDH.DEFECT_NO NOT LIKE '%CS%' AND
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.IS_CLOSED = 1 AND VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_FINAL_SCANNED_DATE,GETDATE()) AND 
+						VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+						UNION
+
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.IS_REOCCURED = 0 AND VDH.DEFECT_NO NOT LIKE '%CS%' AND 
+						(NEXT_SCAN_AFTER_FINAL_PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_FINAL_PK_ID_LINE IS NULL) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU_SCANNED_DATE,GETDATE()) AND 
+						VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL
+						AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+						)TMP_ONLINE_CONFIRMED
+
+						SET @DEFECTS_OFFLINE_CONFIRMED = @TOTAL_DEFECTS + @TOTAL_DECLARATIONS - @DEFECTS_ONLINE_CONFIRMED
+
+						-------------------------
+
+						SELECT @TOTAL_DEFECTS TOTAL_DEFECTS,
+						@TOTAL_DECLARATIONS TOTAL_DECLARATIONS,
+						@DEFECTS_ONLINE_CONFIRMED DEFECTS_ONLINE_CONFIRMED,
+						@DEFECTS_OFFLINE_CONFIRMED DEFECTS_OFFLINE_CONFIRMED";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpVehDef);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpVehDef.Rows != null && tmpVehDef.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpVehDef.Rows)
+                {
+                    VEHICLE_DEFECT_SUMMARY vehicleDef = new VEHICLE_DEFECT_SUMMARY();
+                    vehicleDef.TOTAL_DEFECTS = row["TOTAL_DEFECTS"].ToString();
+                    vehicleDef.TOTAL_DECLARATIONS = row["TOTAL_DECLARATIONS"].ToString();
+                    vehicleDef.DEFECTS_ONLINE_CONFIRMED = row["DEFECTS_ONLINE_CONFIRMED"].ToString();
+                    vehicleDef.DEFECTS_OFFLINE_CONFIRMED = row["DEFECTS_OFFLINE_CONFIRMED"].ToString();
+                    op.VehicleDefectData = vehicleDef;
+                }
+            }
+            tmpVehDef.Clear();
+
+            ///Line Wise Info
+            DataTable tmpLineWise = new DataTable();
+            #region Vehicle Summary Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @Qtr INT
+						DECLARE @RepairOfflineId INT
+						DECLARE @FinalLineId INT
+						DECLARE @KakuLineId INT
+
+					    SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @RepairOfflineId = " + ip.RepairOfflineId + @"
+						SET @FinalLineId = " + ip.FinalLineId + @"
+						SET @KakuLineId = " + ip.KakuLineId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @TOTAL_DEFECTS INT
+						DECLARE @INSPECTION_DEFECTS INT
+						DECLARE @DECLARATION_DEFECTS INT
+						DECLARE @ONLINE_DEFECTS INT
+						DECLARE @OFFLINE_DEFECTS INT
+						DECLARE @TOTAL_VEH_OTHERS INT
+						DECLARE @OFFLINE_VEHICLES INT
+						DECLARE @FIRST_FINAL_SCAN_VEHICLES INT
+
+						--SELECT @TOTAL_VEH_OTHERS = COUNT(DISTINCT PK_ID_VEHICLE)  FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_LINE IN(12,18,19) AND
+						SELECT @TOTAL_VEH_OTHERS = COUNT(DISTINCT PK_ID_VEHICLE)  FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_LINE IN(" + _repairOfflineId + @"," + _XpressBay + @"," + _rclInspectionValue + @") AND
+						SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_PROCESS = 0
+
+						SELECT @TOTAL_DEFECTS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						--WHERE PM.PK_ID_LINE IN(12,11,15) AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND
+						WHERE PM.PK_ID_LINE IN(" + _repairOfflineId + @"," + _XpressBay + @"," + _rclInspectionValue + @") AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL
+						AND VDH.DEFECT_NO NOT LIKE '%CS%'
+
+						SELECT @INSPECTION_DEFECTS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						--WHERE PM.PK_ID_LINE IN(12,18,19) AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND
+						WHERE PM.PK_ID_LINE IN(" + _repairOfflineId + @"," + _XpressBay + @"," + _rclInspectionValue + @") AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+						VDH.DECLARATION_TYPE IN(1,2,3) AND VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL
+						AND VDH.DEFECT_NO NOT LIKE '%CS%'
+
+						SELECT @DECLARATION_DEFECTS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						--WHERE PM.PK_ID_LINE IN(12,18,19) AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+						WHERE PM.PK_ID_LINE IN(" + _repairOfflineId + @"," + _XpressBay + @"," + _rclInspectionValue + @") AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+						VDH.DECLARATION_TYPE IN(4) AND VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL
+						AND VDH.DEFECT_NO NOT LIKE '%CS%'
+
+						SELECT @ONLINE_DEFECTS = COUNT(DISTINCT PK_ID) FROM (
+								SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+								JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+								JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+								LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+								JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+								OUTER APPLY(
+								SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+								)LINE_ENDSCAN_STATUS
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE
+								ORDER BY PK_ID ASC
+								)OFFLINE_LENDSCAN_STATUS
+								WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+								((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+								--SH.PK_ID_LINE IN(12,18,19) AND PM.PK_ID_LINE IN(12,18,19) AND VDH.DEFECT_NO NOT LIKE '%CS%' AND
+								SH.PK_ID_LINE IN(" + _repairOfflineId + @"," + _XpressBay + @"," + _rclInspectionValue + @") AND PM.PK_ID_LINE IN(" + _repairOfflineId + @"," + _XpressBay + @"," + _rclInspectionValue + @") AND VDH.DEFECT_NO NOT LIKE '%CS%' AND
+								VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_FINAL_SCANNED_DATE,GETDATE()) AND 
+								VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+								UNION
+
+								SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+								JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+								JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+								LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+								JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+								OUTER APPLY(
+								SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+								)LINE_ENDSCAN_STATUS
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE
+								ORDER BY PK_ID ASC
+								)OFFLINE_LENDSCAN_STATUS
+								WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.IS_REOCCURED = 0 AND VDH.DEFECT_NO NOT LIKE '%CS%' AND 
+								((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+								--SH.PK_ID_LINE IN(12,18,19) AND PM.PK_ID_LINE IN(12,18,19) AND (NEXT_SCAN_AFTER_FINAL_PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_FINAL_PK_ID_LINE IS NULL) AND 
+								SH.PK_ID_LINE IN(" + _repairOfflineId + @"," + _XpressBay + @"," + _rclInspectionValue + @") AND PM.PK_ID_LINE IN(" + _repairOfflineId + @"," + _XpressBay + @"," + _rclInspectionValue + @") AND (NEXT_SCAN_AFTER_FINAL_PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_FINAL_PK_ID_LINE IS NULL) AND 
+
+								VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU_SCANNED_DATE,GETDATE()) AND 
+								VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL
+								AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+								)TMP_ONLINE_CONFIRMED
+
+						SET @OFFLINE_DEFECTS = @INSPECTION_DEFECTS + @DECLARATION_DEFECTS - @ONLINE_DEFECTS
+
+						SELECT @FIRST_FINAL_SCAN_VEHICLES = COUNT(DISTINCT SH.PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = @FinalLineId AND PK_ID_PROCESS = 0 ORDER BY PK_ID ASC
+									)
+									FINAL_LINE_SCAN_DTLS
+									WHERE FINAL_LINE_SCAN_DTLS.SCANNED_DATE >= @FROM_DATE AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE <= @TO_DATE
+
+						SELECT LM.DISPLAY_SEQUENCE,LM.PK_ID,LM.LINE_NAME,
+						VEH_INSPECTION_DETAILS.VEH_INSPECTION_COUNTS,
+						ZERO_DEFECT.ZERO_DEFECTS_VEHICLES,
+						VEH_REPAIR_OFFLINE.REPAIR_OFFLINE,
+						TOTAL_DEFECTS.DEFECTS_COUNTS,
+						VEH_INSPECTION_DEFECTS.VEH_INSP_DEFECTS_COUNTS,
+						VEH_DECLARATION_DEFECTS.VEH_INSP_DECL_COUNTS,
+						TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS,
+						100 * DIRECT_PASS.DIRECT_PASS_COUNTS/CASE VEH_INSPECTION_DETAILS.VEH_INSPECTION_COUNTS WHEN 0 THEN 1 ELSE VEH_INSPECTION_DETAILS.VEH_INSPECTION_COUNTS END DIRECT_PASS_PERCENT,
+						(TOTAL_DEFECTS.DEFECTS_COUNTS - TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS) OFFLINE_DEFECTS,
+						CAST(ROUND(CAST(RE_INSPECTION.VEH_RE_INSPECTION_COUNTS AS DECIMAL)/CASE VEH_INSPECTION_DETAILS.VEH_INSPECTION_COUNTS WHEN 0 THEN 1 ELSE VEH_INSPECTION_DETAILS.VEH_INSPECTION_COUNTS END,2,2) AS numeric(36,2)) * 100 VEH_RE_INSPECTION_PERCENT,
+						100 *(FIRST_FINAL_SCAN_DTLS.TOTAL_VEHICLES - OFFLINE_VEHICLES.OFFLINE_VEHICLES_COUNT)/CASE FIRST_FINAL_SCAN_DTLS.TOTAL_VEHICLES WHEN 0 THEN 1 ELSE FIRST_FINAL_SCAN_DTLS.TOTAL_VEHICLES END DOK_PERCENT,
+						OFFLINE_VEHICLES.OFFLINE_VEHICLES_COUNT
+						FROM TB_M_LINE_MASTER LM
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT PK_ID_VEHICLE) VEH_INSPECTION_COUNTS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_LINE = LM.PK_ID AND
+							SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_PROCESS = 0
+						)VEH_INSPECTION_DETAILS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT PK_ID_VEHICLE) ZERO_DEFECTS_VEHICLES FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_LINE = LM.PK_ID AND
+							SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_PROCESS = 0 AND PK_ID_VEHICLE NOT IN(
+							SELECT DISTINCT PK_ID_VEHICLE FROM #TMP_R_VEH_DEFECT_H VDH
+							JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+							JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							WHERE VDH.DECLARATION_TYPE IN(1,2,3,4) AND PM.PK_ID_LINE = LM.PK_ID AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL
+							)
+						)ZERO_DEFECT
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT SH.PK_ID_VEHICLE) REPAIR_OFFLINE FROM #TMP_R_VEH_PR_SCAN_HIST SH
+							JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = @RepairOfflineId AND 
+							PK_ID_PROCESS = 0 AND SCANNED_DATE > FINAL_LINE_SCAN_DTLS_SCANNED_DATE ORDER BY PK_ID ASC
+							)
+							OFFLINE_SCAN_DTLS
+							WHERE SH.PK_ID_LINE = LM.PK_ID AND SH.SCANNED_DATE >= @FROM_DATE AND SH.SCANNED_DATE <= @TO_DATE AND SH.PK_ID_PROCESS = 0 AND OFFLINE_SCAN_DTLS.SCANNED_DATE IS NOT NULL
+						)VEH_REPAIR_OFFLINE
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) DEFECTS_COUNTS FROM #TMP_R_VEH_PR_SCAN_HIST SH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+							JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+							JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND
+							VDH.DEFECT_NO NOT LIKE '%CS%' AND DEFECT_NO like '%' + LM.LINE_CODE + '%' AND
+							VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_REOCCURED = 0 AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL
+						)TOTAL_DEFECTS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) VEH_INSP_DEFECTS_COUNTS FROM #TMP_R_VEH_PR_SCAN_HIST SH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+							JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+							JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND
+							VDH.DEFECT_NO NOT LIKE '%CS%' AND PM.PK_ID_LINE = SH.PK_ID_LINE AND DEFECT_NO like '%' + LM.LINE_CODE + '%' AND
+							VDH.DECLARATION_TYPE IN(1,2,3) AND VDH.IS_REOCCURED = 0 AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL
+						)VEH_INSPECTION_DEFECTS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) VEH_INSP_DECL_COUNTS FROM #TMP_R_VEH_PR_SCAN_HIST SH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+							JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+							JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND
+							VDH.DEFECT_NO NOT LIKE '%CS%' AND PM.PK_ID_LINE = SH.PK_ID_LINE AND DEFECT_NO like '%' + LM.LINE_CODE + '%' AND
+							VDH.DECLARATION_TYPE IN(4) AND VDH.IS_REOCCURED = 0 AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL
+						)VEH_DECLARATION_DEFECTS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT PK_ID) ONLINE_DEFECTS FROM (
+									SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+									JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE
+									ORDER BY PK_ID ASC
+									)OFFLINE_LENDSCAN_STATUS
+									WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND PM.PK_ID_LINE = SH.PK_ID_LINE AND DEFECT_NO like '%' + LM.LINE_CODE + '%' AND 
+									((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+									VDH.DEFECT_NO NOT LIKE '%CS%' AND
+									VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_FINAL_SCANNED_DATE,GETDATE()) AND 
+									VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL 
+
+									UNION
+
+									SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+									JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE
+									ORDER BY PK_ID ASC
+									)OFFLINE_LENDSCAN_STATUS
+									WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.IS_REOCCURED = 0 AND VDH.DEFECT_NO NOT LIKE '%CS%' AND
+									((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+									(NEXT_SCAN_AFTER_FINAL_PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_FINAL_PK_ID_LINE IS NULL) AND 
+									VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU_SCANNED_DATE,GETDATE()) AND 
+									VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL AND DEFECT_NO like '%' + LM.LINE_CODE + '%' AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL 
+									)TMP_ONLINE_CONFIRMED
+						)TOTAL_ONLINE_CONFIRMED
+						OUTER APPLY(
+								SELECT COUNT(DISTINCT PK_ID_VEHICLE) DIRECT_PASS_COUNTS FROM #TMP_R_VEH_PR_SCAN_HIST SH
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+								PK_ID_PROCESS = 0 AND SCANNED_DATE > SH.SCANNED_DATE AND PK_ID_LINE <> SH.PK_ID_LINE
+								)
+								OFFLINE_SCAN_DTLS
+								WHERE SH.SCANNED_DATE >= @FROM_DATE AND SH.SCANNED_DATE <= @TO_DATE AND SH.PK_ID_LINE = LM.PK_ID AND SH.PK_ID_PROCESS = 0 AND 
+								(OFFLINE_SCAN_DTLS.PK_ID_LINE NOT IN (SELECT PK_ID_DESTINATION_LINE FROM TB_M_LINE_FLOW_DETAILS WHERE PK_ID_LINE = LM.PK_ID) OR OFFLINE_SCAN_DTLS.PK_ID_LINE IS NULL)
+						)DIRECT_PASS
+						OUTER APPLY(
+								SELECT COUNT(DISTINCT PK_ID_VEHICLE) VEH_RE_INSPECTION_COUNTS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_LINE = LM.PK_ID AND
+							SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_PROCESS = 0 AND VEHICLE_ENTRY > 1
+						)RE_INSPECTION
+						OUTER APPLY
+						(
+						SELECT COUNT(DISTINCT PK_ID_VEHICLE) OFFLINE_VEHICLES_COUNT FROM (
+							SELECT DISTINCT VDH.PK_ID_VEHICLE FROM #TMP_R_VEH_DEFECT_H VDH 
+							JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							LEFT JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE VDH.DEFECT_NO like '%' + LM.LINE_CODE + '%' AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							FINAL_LINE_SCAN_DTLS_SCANNED_DATE IS NOT NULL AND FINAL_LINE_SCAN_DTLS_SCANNED_DATE >= @FROM_DATE AND FINAL_LINE_SCAN_DTLS_SCANNED_DATE <= @TO_DATE AND 
+							VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION is NOT null
+							AND VDH.DEFECT_NO NOT LIKE '%CS%' AND VDH.PK_ID NOT IN(
+								SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+									JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE
+									ORDER BY PK_ID ASC
+									)OFFLINE_LENDSCAN_STATUS
+									WHERE FINAL_LINE_SCAN_DTLS_SCANNED_DATE IS NOT NULL AND FINAL_LINE_SCAN_DTLS_SCANNED_DATE >= @FROM_DATE AND FINAL_LINE_SCAN_DTLS_SCANNED_DATE <= @TO_DATE AND 
+									VDH.IS_REOCCURED = 0 AND VDH.DEFECT_NO NOT LIKE '%CS%' AND VDH.DEFECT_NO like '%' + LM.LINE_CODE + '%' AND 
+									(NEXT_SCAN_AFTER_FINAL_PK_ID_LINE = @KakuLineId OR VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_FINAL_SCANNED_DATE,GETDATE()) OR NEXT_SCAN_AFTER_FINAL_PK_ID_LINE IS NULL) AND 
+									VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE) OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+									VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU_SCANNED_DATE,GETDATE()) AND 
+									VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION is NOT null AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+							)
+							)TMP_OFFLINE_VEHICLES
+						)OFFLINE_VEHICLES
+						OUTER APPLY(
+									SELECT COUNT(DISTINCT SH.PK_ID_VEHICLE) TOTAL_VEHICLES FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = @FinalLineId AND PK_ID_PROCESS = 0 ORDER BY PK_ID ASC
+									)
+									FINAL_LINE_SCAN_DTLS
+									WHERE 
+									--SH.PK_ID_LINE = LM.PK_ID AND SH.PK_ID_PROCESS = 0 AND 
+									FINAL_LINE_SCAN_DTLS.SCANNED_DATE >= @FROM_DATE AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE <= @TO_DATE
+						)FIRST_FINAL_SCAN_DTLS
+						WHERE LM.PK_ID IN(6,7,10,13) --ORDER BY DISPLAY_SEQUENCE ASC
+
+						UNION 
+
+						SELECT 100,0,'Offline Area (OFFLINE + RCL + XP)',0,0,0,
+						@TOTAL_DEFECTS,
+						@INSPECTION_DEFECTS,
+						@DECLARATION_DEFECTS,
+						@ONLINE_DEFECTS,
+						0,
+						@OFFLINE_DEFECTS,
+						0,
+						0,
+						0
+
+						DROP TABLE #TMP_R_VEHICLE
+						DROP TABLE #TMP_R_VEH_DEFECT_H";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpLineWise);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpLineWise.Rows != null && tmpLineWise.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpLineWise.Rows)
+                {
+                    LINE_WISE_INFO lineWise = new LINE_WISE_INFO();
+                    lineWise.DISPLAY_SEQUENCE = row["DISPLAY_SEQUENCE"].ToString();
+                    lineWise.PK_ID = row["PK_ID"].ToString();
+                    lineWise.LINE_NAME = row["LINE_NAME"].ToString();
+                    lineWise.VEH_INSPECTION_COUNTS = row["VEH_INSPECTION_COUNTS"].ToString();
+                    lineWise.ZERO_DEFECTS_VEHICLES = row["ZERO_DEFECTS_VEHICLES"].ToString();
+                    lineWise.REPAIR_OFFLINE = row["REPAIR_OFFLINE"].ToString();
+                    lineWise.DEFECTS_COUNTS = row["DEFECTS_COUNTS"].ToString();
+                    lineWise.VEH_INSP_DEFECTS_COUNTS = row["VEH_INSP_DEFECTS_COUNTS"].ToString();
+                    lineWise.VEH_INSP_DECL_COUNTS = row["VEH_INSP_DECL_COUNTS"].ToString();
+                    lineWise.ONLINE_DEFECTS = row["ONLINE_DEFECTS"].ToString();
+                    lineWise.DIRECT_PASS_PERCENT = row["DIRECT_PASS_PERCENT"].ToString();
+                    lineWise.OFFLINE_DEFECTS = row["OFFLINE_DEFECTS"].ToString();
+                    lineWise.VEH_RE_INSPECTION_PERCENT = row["VEH_RE_INSPECTION_PERCENT"].ToString();
+                    lineWise.DOK_PERCENT = row["DOK_PERCENT"].ToString();
+                    lineWise.OFFLINE_VEHICLES_COUNT = row["OFFLINE_VEHICLES_COUNT"].ToString();
+                    op.LineWiseData.Add(lineWise);
+                }
+                op.LineWiseData = op.LineWiseData.OrderBy(x => int.Parse(x.DISPLAY_SEQUENCE)).ToList();
+            }
+            tmpLineWise.Clear();
+
+            ///Vehicle Summary Data
+            DataTable tmpVehicle = new DataTable();
+            #region Vehicle Summary Query
+            if (ip.ModelId == 0)
+            {
+                modelCondition = ""; // No condition for ModelId
+            }
+            else
+            {
+                modelCondition = "AND SM.PK_ID_MODEL = @ModelId";
+            }
+            if (ip.LineCode == "0")
+            {
+                LinecodeCondition = "";
+            }
+            else
+            {
+                LinecodeCondition = " AND SH.LINE_CODE = @Linecode";
+            }
+
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @Qtr INT
+						DECLARE @RepairOfflineId INT
+						DECLARE @FinalLineId INT
+						DECLARE @KakuLineId INT
+						DECLARE @ModelId INT
+						DECLARE @Linecode VARCHAR(20)
+						DECLARE @DivisionId INT
+
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @RepairOfflineId = " + ip.RepairOfflineId + @"
+						SET @FinalLineId = " + ip.FinalLineId + @"
+						SET @KakuLineId = " + ip.KakuLineId + @"
+						SET @ModelId = " + ip.ModelId + @"
+						SET @Linecode = '" + ip.LineCode + @"'
+						SET @DivisionId = " + ip.DivisionId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @TOTAL_VEHICLES INT
+						DECLARE @TOTAL_FRESH_VEHICLES INT
+						DECLARE @TOTAL_PLANT_STOCK_VEHICLES INT
+
+						DECLARE @TOTAL_FINAL_VEHICLES INT
+						DECLARE @FRESH_VEHICLES INT
+
+						DECLARE @WIP_VEHICLES INT
+						DECLARE @WIP_FRESH_VEHICLES INT
+						DECLARE @WIP_PLANT_STOCK_VEHICLES INT
+
+						DECLARE @REPAIE_OFFLINE_VEHICLES INT
+						DECLARE @REPAIE_OFFLINE_FRESH_VEHICLES INT
+						DECLARE @REPAIE_OFFLINE_PLANT_STOCK_VEHICLES INT
+
+						DECLARE @KAKU_VEHICLES INT
+						DECLARE @KAKU_FRESH_VEHICLES INT
+						DECLARE @KAKU_PLANT_STOCK_VEHICLES INT
+
+						DECLARE @DOK_VEHICLES INT
+						DECLARE @DOK_PERCENT DECIMAL
+						DECLARE @FINAL_LN_FIRST_VEH INT
+
+						SELECT RV.* INTO #TMP_R_VEHICLE FROM VW_R_VEHICLE RV
+						LEFT JOIN TB_M_SUFFIX_MASTER SM ON SM.VEHICLE_SUFFIX_CODE = RV.SUFFIX_CD
+						WHERE RV.PK_ID IN(
+						SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE  AND SH.PK_ID_DIVISION= @DivisionId " + LinecodeCondition +@"
+						)" + modelCondition + @";
+
+						--SELECT * INTO #TMP_R_VEH_DEFECT_H FROM VW_R_VEH_DEFECT_H WHERE PK_ID_VEHICLE IN(
+						--SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+						--WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						--) AND DEFECT_NO NOT LIKE '%EX%'
+						
+						SELECT * INTO #TMP_R_VEH_DEFECT_H FROM VW_R_VEH_DEFECT_H WHERE PK_ID_VEHICLE IN(
+						SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND SH.PK_ID_DIVISION= @DivisionId " + LinecodeCondition +@"
+						) AND DEFECT_NO NOT LIKE '%EX%' AND PK_ID_VEHICLE IN (SELECT PK_ID FROM #TMP_R_VEHICLE)
+
+						SELECT @FRESH_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+						WHERE RV.CREATED_DATE >= @FROM_DATE AND RV.CREATED_DATE <= @TO_DATE
+
+						SELECT @FINAL_LN_FIRST_VEH = COUNT(DISTINCT SH.PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = @FinalLineId AND PK_ID_PROCESS = 0 ORDER BY PK_ID ASC
+						)
+						FINAL_LINE_SCAN_DTLS
+						WHERE SH.PK_ID_PROCESS = 0 AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE >= @FROM_DATE AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE <= @TO_DATE AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE IS NOT NULL
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT SH.PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND ACTION_INITIATED <> 0
+
+						SELECT @TOTAL_FRESH_VEHICLES = COUNT(DISTINCT SH.PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+						WHERE RV.CREATED_DATE >= @FROM_DATE AND RV.CREATED_DATE <= @TO_DATE AND SH.SCANNED_DATE >= @FROM_DATE AND SH.SCANNED_DATE <= @TO_DATE AND ACTION_INITIATED <> 0
+
+						SET @TOTAL_PLANT_STOCK_VEHICLES = @TOTAL_VEHICLES - @TOTAL_FRESH_VEHICLES
+
+						SELECT @TOTAL_FINAL_VEHICLES = COUNT(DISTINCT SH.PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId
+
+						SELECT @REPAIE_OFFLINE_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM (
+						SELECT DISTINCT SH.PK_ID_VEHICLE PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = @FinalLineId AND PK_ID_PROCESS = 0 ORDER BY PK_ID ASC
+						)
+						FINAL_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE <> @FinalLineId AND 
+						PK_ID_PROCESS = 0 AND SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_DTLS
+						WHERE SH.SCANNED_DATE >= @FROM_DATE AND SH.SCANNED_DATE <= @TO_DATE AND PK_ID_PROCESS = 0 AND RV.KAKU_STATUS = 0 AND NEXT_SCAN_DTLS.PK_ID_LINE <> @KakuLineId AND 
+						NEXT_SCAN_DTLS.SCANNED_DATE IS NOT NULL
+
+						UNION 
+
+						SELECT DISTINCT SH.PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID = SH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = @FinalLineId AND PK_ID_PROCESS = 0 ORDER BY PK_ID ASC
+						)
+						FINAL_LINE_SCAN_DTLS
+						WHERE SH.SCANNED_DATE >= @FROM_DATE AND SH.SCANNED_DATE <= @TO_DATE AND SH.PK_ID_PROCESS = 0 AND RV.KAKU_STATUS = 0 AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE IS NOT NULL AND 
+						VDH.DECLARATION_TYPE IN(5,6) AND IS_CLOSED = 0
+						)TMP_OFFLINE_VEH
+
+						SELECT @REPAIE_OFFLINE_FRESH_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM (
+						SELECT DISTINCT SH.PK_ID_VEHICLE PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = @FinalLineId AND PK_ID_PROCESS = 0 ORDER BY PK_ID ASC
+						)
+						FINAL_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE <> @FinalLineId AND 
+						PK_ID_PROCESS = 0 AND SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_DTLS
+						WHERE RV.CREATED_DATE >= @FROM_DATE AND RV.CREATED_DATE <= @TO_DATE AND SH.SCANNED_DATE >= @FROM_DATE AND SH.SCANNED_DATE <= @TO_DATE AND PK_ID_PROCESS = 0 AND RV.KAKU_STATUS = 0 AND 
+						NEXT_SCAN_DTLS.PK_ID_LINE <> @KakuLineId AND NEXT_SCAN_DTLS.SCANNED_DATE IS NOT NULL
+
+						UNION 
+
+						SELECT DISTINCT SH.PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID = SH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = @FinalLineId AND PK_ID_PROCESS = 0 ORDER BY PK_ID ASC
+						)
+						FINAL_LINE_SCAN_DTLS
+						WHERE RV.CREATED_DATE >= @FROM_DATE AND RV.CREATED_DATE <= @TO_DATE AND SH.SCANNED_DATE >= @FROM_DATE AND SH.SCANNED_DATE <= @TO_DATE AND SH.PK_ID_PROCESS = 0 AND 
+						RV.KAKU_STATUS = 0 AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE IS NOT NULL AND VDH.DECLARATION_TYPE IN(5,6) AND IS_CLOSED = 0
+						)TMP_OFFLINE_VEH
+
+						set @REPAIE_OFFLINE_PLANT_STOCK_VEHICLES = @REPAIE_OFFLINE_VEHICLES - @REPAIE_OFFLINE_FRESH_VEHICLES
+
+						SELECT @WIP_VEHICLES = COUNT(*) FROM TB_R_VEHICLE 
+
+						SELECT @WIP_FRESH_VEHICLES = COUNT(*) FROM TB_R_VEHICLE WHERE CREATED_DATE >= @FROM_DATE AND CREATED_DATE <= @TO_DATE 
+
+						SET @WIP_PLANT_STOCK_VEHICLES = @WIP_VEHICLES - @WIP_FRESH_VEHICLES
+
+						SELECT @KAKU_VEHICLES = COUNT(DISTINCT RV.PK_ID) FROM VW_R_VEHICLE RV
+						WHERE RV.GALC_RO_DATE >= @FROM_DATE AND RV.GALC_RO_DATE <= @TO_DATE AND KAKU_STATUS = 1
+
+						SELECT @KAKU_FRESH_VEHICLES = COUNT(DISTINCT RV.PK_ID) FROM VW_R_VEHICLE RV
+						WHERE RV.CREATED_DATE >= @FROM_DATE AND RV.CREATED_DATE <= @TO_DATE AND RV.GALC_RO_DATE >= @FROM_DATE AND RV.GALC_RO_DATE <= @TO_DATE AND KAKU_STATUS = 1
+
+						SET @KAKU_PLANT_STOCK_VEHICLES = @KAKU_VEHICLES - @KAKU_FRESH_VEHICLES
+
+						SELECT @DOK_VEHICLES = COUNT(DISTINCT SH.PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = @FinalLineId AND PK_ID_PROCESS = 0 ORDER BY PK_ID ASC
+						)
+						FINAL_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM TB_R0_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = " + _repairOfflineId + @" AND SCANNED_DATE < FINAL_LINE_SCAN_DTLS.SCANNED_DATE
+						)
+						OFFLINE_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE <> @FinalLineId AND PK_ID_LINE <> 3 AND 
+						SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE <> @KakuLineId AND PK_ID_LINE <> " + _csInspectionValue + @" AND PK_ID_LINE <> " + _ppoInspectionValue + @" AND  
+						SCANNED_DATE > NEXT_SCAN_DTLS.SCANNED_DATE ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_KAKU_DTLS
+						WHERE FINAL_LINE_SCAN_DTLS.SCANNED_DATE >= @FROM_DATE AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE <= @TO_DATE AND SH.PK_ID_PROCESS = 0 
+						--AND (NEXT_SCAN_DTLS.PK_ID_LINE = @KakuLineId or NEXT_SCAN_DTLS.PK_ID_LINE = 17) AND 
+						AND (NEXT_SCAN_DTLS.PK_ID_LINE = @KakuLineId or NEXT_SCAN_DTLS.PK_ID_LINE = " + _ppoInspectionValue + @") AND 
+						NEXT_SCAN_DTLS.SCANNED_DATE IS NOT NULL 
+						AND (RV.KAKU_STATUS = 1 AND RV.UPDATE_ON <= ISNULL(NEXT_SCAN_AFTER_KAKU_DTLS.SCANNED_DATE,GETDATE()) OR 
+						RV.EXPORT_STATUS = 1 AND RV.EXPORT_UPDATE <= ISNULL(NEXT_SCAN_AFTER_KAKU_DTLS.SCANNED_DATE,GETDATE())) AND
+						OFFLINE_LINE_SCAN_DTLS.SCANNED_DATE IS NULL
+
+						SET @DOK_PERCENT = CAST(ROUND(CAST(@DOK_VEHICLES AS DECIMAL)/CASE @FINAL_LN_FIRST_VEH WHEN 0 THEN 1 ELSE @FINAL_LN_FIRST_VEH END,2,2) AS numeric(36,2))*100
+
+						SELECT @TOTAL_VEHICLES TOTAL_VEHICLES,@TOTAL_FRESH_VEHICLES TOTAL_FRESH_VEHICLES,@TOTAL_PLANT_STOCK_VEHICLES TOTAL_PLANT_STOCK_VEHICLES,
+						@TOTAL_FINAL_VEHICLES TOTAL_FINAL_VEHICLES,@FRESH_VEHICLES FRESH_VEHICLES,
+						@WIP_VEHICLES WIP_VEHICLES,@WIP_FRESH_VEHICLES WIP_FRESH_VEHICLES,@WIP_PLANT_STOCK_VEHICLES WIP_PLANT_STOCK_VEHICLES,
+						@REPAIE_OFFLINE_VEHICLES REPAIE_OFFLINE_VEHICLES,@REPAIE_OFFLINE_FRESH_VEHICLES REPAIE_OFFLINE_FRESH_VEHICLES,@REPAIE_OFFLINE_PLANT_STOCK_VEHICLES REPAIE_OFFLINE_PLANT_STOCK_VEHICLES,
+						@KAKU_VEHICLES KAKU_VEHICLES,@KAKU_FRESH_VEHICLES KAKU_FRESH_VEHICLES,@KAKU_PLANT_STOCK_VEHICLES KAKU_PLANT_STOCK_VEHICLES,
+						@DOK_VEHICLES DOK_VEHICLES,@DOK_PERCENT DOK_PERCENT,@FINAL_LN_FIRST_VEH FINAL_LN_FIRST_VEH
+
+						DROP TABLE #TMP_R_VEHICLE";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpVehicle);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpVehicle.Rows != null && tmpVehicle.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpVehicle.Rows)
+                {
+                    VEHICLE_SUMMARY_PLANT vehicle = new VEHICLE_SUMMARY_PLANT();
+                    vehicle.TOTAL_VEHICLES = row["TOTAL_VEHICLES"].ToString();
+                    vehicle.TOTAL_FRESH_VEHICLES = row["TOTAL_FRESH_VEHICLES"].ToString();
+                    vehicle.TOTAL_PLANT_STOCK_VEHICLES = row["TOTAL_PLANT_STOCK_VEHICLES"].ToString();
+                    vehicle.TOTAL_FINAL_VEHICLES = row["TOTAL_FINAL_VEHICLES"].ToString();
+                    vehicle.FRESH_VEHICLES = row["FRESH_VEHICLES"].ToString();
+                    vehicle.WIP_VEHICLES = row["WIP_VEHICLES"].ToString();
+                    vehicle.WIP_FRESH_VEHICLES = row["WIP_FRESH_VEHICLES"].ToString();
+                    vehicle.WIP_PLANT_STOCK_VEHICLES = row["WIP_PLANT_STOCK_VEHICLES"].ToString();
+                    vehicle.REPAIE_OFFLINE_VEHICLES = row["REPAIE_OFFLINE_VEHICLES"].ToString();
+                    vehicle.REPAIE_OFFLINE_FRESH_VEHICLES = row["REPAIE_OFFLINE_FRESH_VEHICLES"].ToString();
+                    vehicle.REPAIE_OFFLINE_PLANT_STOCK_VEHICLES = row["REPAIE_OFFLINE_PLANT_STOCK_VEHICLES"].ToString();
+                    vehicle.KAKU_VEHICLES = row["KAKU_VEHICLES"].ToString();
+                    vehicle.KAKU_FRESH_VEHICLES = row["KAKU_FRESH_VEHICLES"].ToString();
+                    vehicle.KAKU_PLANT_STOCK_VEHICLES = row["KAKU_PLANT_STOCK_VEHICLES"].ToString();
+                    vehicle.DOK_VEHICLES = row["DOK_VEHICLES"].ToString();
+                    vehicle.DOK_PERCENT = row["DOK_PERCENT"].ToString();
+                    vehicle.FINAL_LN_FIRST_VEH = row["FINAL_LN_FIRST_VEH"].ToString();
+                    op.VehicleDataPlant = vehicle;
+                }
+            }
+            tmpVehicle.Clear();
+
+            ///Rank & Shop Data
+            DataTable tmpRankShop = new DataTable();
+            #region Rank & Shop Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @Qtr INT
+						DECLARE @RepairOfflineId INT
+						DECLARE @FinalLineId INT
+						DECLARE @KakuLineId INT
+
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @RepairOfflineId = " + ip.RepairOfflineId + @"
+						SET @FinalLineId = " + ip.FinalLineId + @"
+						SET @KakuLineId = " + ip.KakuLineId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						SELECT * INTO #TMP_R_VEH_DEFECT_D FROM VW_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT IN(
+						SELECT PK_ID FROM #TMP_R_VEH_DEFECT_H
+						)
+
+						DECLARE @RANK_NAME VARCHAR(100)
+						DECLARE @SHOP_NAME VARCHAR(100)
+						SELECT TOP 1 @RANK_NAME = DEFECT_RANK_NAME FROM TB_M_DEFECT_RANK_MASTER
+						SELECT TOP 1 @SHOP_NAME = DEFECT_RESP_SHOP_NAME FROM TB_M_DEFECT_RESP_MASTER
+
+						SELECT DRM.DISPLAY_SEQUENCE,DRM.PK_ID,DRM.DEFECT_RESP_SHOP_NAME,DRM2.DEFECT_RANK_NAME,DRM2.DISPLAY_SEQUENCE RANK_ORDER INTO #ALL_COMBINATIONS FROM TB_M_DEFECT_RESP_MASTER DRM
+						CROSS JOIN TB_M_DEFECT_RANK_MASTER DRM2
+
+						;SELECT * INTO #CONFIRMED_TEMP from (
+							SELECT DEFECT_STATUS.PK_ID_RESP_SHOP,DEFECT_STATUS.DEFECT_RESP_SHOP_NAME,VDH.DEFECT_RANK,COUNT(DISTINCT VDH.PK_ID) CONFIRMED_COUNT FROM TB_M_DEFECT_RESP_MASTER DRM
+							LEFT JOIN #TMP_R_VEH_DEFECT_H VDH ON DRM.PK_ID = VDH.PK_ID_DEFECT_RESP_SHOP
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_DEFECT_D VDD ON VDH.PK_ID = VDD.PK_ID_VEH_DEFECT
+							JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION,DRM1.DEFECT_RESP_SHOP_NAME,vdd1.PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D VDD1
+								LEFT JOIN TB_M_DEFECT_RESP_MASTER DRM1 ON DRM1.PK_ID = VDD1.PK_ID_RESP_SHOP
+								WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY VDD1.PK_ID DESC
+							)DEFECT_STATUS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE DECLARATION_TYPE IN(1,2,3,4) AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND
+							((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL
+							AND VDH.DEFECT_NO NOT LIKE '%CS%'
+							GROUP BY VDH.DEFECT_RANK,DEFECT_STATUS.DEFECT_RESP_SHOP_NAME,DEFECT_STATUS.PK_ID_RESP_SHOP
+						) CONFIRMED
+
+						--SELECT * FROM #CONFIRMED_TEMP
+
+						SELECT AC.DISPLAY_SEQUENCE,AC.DEFECT_RESP_SHOP_NAME,AC.DEFECT_RANK_NAME,CONFIRMED.CONFIRMED_COUNT,AC.RANK_ORDER,ISNULL(CONFIRMED.CONFIRMED_COUNT,0) VALUE 
+						FROM #ALL_COMBINATIONS AC
+						OUTER APPLY(
+						SELECT CONFIRMED_COUNT FROM #CONFIRMED_TEMP WHERE PK_ID_RESP_SHOP = AC.PK_ID AND DEFECT_RESP_SHOP_NAME = AC.DEFECT_RESP_SHOP_NAME AND DEFECT_RANK = AC.DEFECT_RANK_NAME
+						)CONFIRMED
+						ORDER BY AC.DISPLAY_SEQUENCE
+
+						DROP TABLE #CONFIRMED_TEMP
+						DROP TABLE #ALL_COMBINATIONS
+
+						DROP TABLE #TMP_R_VEH_PR_SCAN_HIST
+						DROP TABLE #TMP_R_VEH_DEFECT_H
+						DROP TABLE #TMP_R_VEH_DEFECT_D";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpRankShop);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpRankShop.Rows != null && tmpRankShop.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpRankShop.Rows)
+                {
+                    RANK_SHOP_WISE rankShop = new RANK_SHOP_WISE();
+                    rankShop.DISPLAY_SEQUENCE = row["DISPLAY_SEQUENCE"].ToString();
+                    rankShop.DEFECT_RESP_SHOP_NAME = row["DEFECT_RESP_SHOP_NAME"].ToString();
+                    rankShop.DEFECT_RANK_NAME = row["DEFECT_RANK_NAME"].ToString();
+                    rankShop.CONFIRMED_COUNT = row["CONFIRMED_COUNT"].ToString();
+                    rankShop.RANK_ORDER = row["RANK_ORDER"].ToString();
+                    rankShop.VALUE = row["VALUE"].ToString();
+                    op.RankShop.Add(rankShop);
+                }
+
+                if (op.RankShop.Count > 0)
+                {
+                    var result = op.RankShop.GroupBy(x => new { x.DEFECT_RESP_SHOP_NAME }).ToList();
+                    foreach (var item in result)
+                    {
+                        RANK_SHOP_WISE_GROUPED newItem = new RANK_SHOP_WISE_GROUPED();
+                        newItem.DEFECT_RANK_NAME = item.OrderBy(x => x.RANK_ORDER).Select(x => x.DEFECT_RANK_NAME).ToList();
+                        newItem.DEFECT_RESP_SHOP_NAME = item.Key.DEFECT_RESP_SHOP_NAME;
+                        newItem.VALUE = item.OrderBy(x => x.RANK_ORDER).Select(x => x.VALUE).ToList();
+                        op.RankShopData.Add(newItem);
+                    }
+
+                    var tempRanksh = op.RankShopData;
+                    op.ShopData.ForEach(a => a.VALUE = (tempRanksh.SingleOrDefault(x => x.DEFECT_RESP_SHOP_NAME == a.DEFECT_RESP_SHOP_NAME).VALUE));
+                    op.ShopData[0].DEFECT_RANK_NAME = tempRanksh[0].DEFECT_RANK_NAME;
+                }
+                op.RankShop.Clear();
+                op.RankShopData.Clear();
+            }
+            tmpRankShop.Clear();
+
+            return rc;
+        }
+
+        public int GetRealTimeReportsPlantDataDpv(ref GetRealTimeReportsDataIP ip, ref GetRealTimeReportsDataOP op)
+        {
+            Initialize(ip);
+            ///Rank Data
+            DataTable tmRank = new DataTable();
+            string modelCondition = "";
+
+            #region Rank Query
+            if (ip.ModelId == 0)
+            {
+                modelCondition = ""; // No condition for ModelId
+            }
+            else
+            {
+                modelCondition = "AND SM.PK_ID_MODEL = @ModelId";
+            }
+            String SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+								DECLARE @ShiftId INT
+								DECLARE @Qtr INT
+								DECLARE @RepairOfflineId INT
+								DECLARE @FinalLineId INT
+								DECLARE @KakuLineId INT
+								DECLARE @ModelId INT
+								DECLARE @DivisionId INT
+								SET @ReportDate = '" + ip.ReportDate + @"'
+								SET @ShiftId = " + ip.ShiftId + @"
+								SET @Qtr = " + ip.Qtr + @"
+								SET @RepairOfflineId = " + ip.RepairOfflineId + @"
+								SET @FinalLineId = " + ip.FinalLineId + @"
+								SET @KakuLineId = " + ip.KakuLineId + @"
+								SET @ModelId = " + ip.ModelId + @"
+								SET @DivisionId = " + ip.DivisionId + @"
+								DECLARE @FROM_DATE DATETIME
+								DECLARE @TO_DATE DATETIME
+
+								EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+								
+								SELECT SH.* INTO #TMP_R_VEH_PR_SCAN_HIST FROM VW_R_VEH_PR_SCAN_HIST SH
+								LEFT JOIN VW_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+								LEFT JOIN TB_M_SUFFIX_MASTER SM ON SM.VEHICLE_SUFFIX_CODE = RV.SUFFIX_CD
+								WHERE SH.PK_ID_VEHICLE IN(
+								SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+								WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+								) AND SH.PK_ID_DIVISION= @DivisionId " + modelCondition + @";
+								
+								--SELECT * INTO #TMP_OFFLINE_SCAN FROM VW_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE IN (SELECT PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST) AND PK_ID_LINE = 12
+								SELECT * INTO #TMP_OFFLINE_SCAN FROM VW_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE IN (SELECT PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST) AND PK_ID_LINE = " + _repairOfflineId + @"
+
+								SELECT RV.PK_ID,RV.KAKU_STATUS,RV.UPDATE_ON,
+								FINAL_LINE_SCAN_DTLS.SCANNED_DATE FINAL_LINE_SCAN_DTLS_SCANNED_DATE,
+								NEXT_SCAN_AFTER_FINAL.PK_ID_LINE NEXT_SCAN_AFTER_FINAL_PK_ID_LINE,NEXT_SCAN_AFTER_FINAL.SCANNED_DATE NEXT_SCAN_AFTER_FINAL_SCANNED_DATE,
+								KAKU_LINE_SCAN_DTLS.SCANNED_DATE KAKU_LINE_SCAN_DTLS_SCANNED_DATE,
+								NEXT_SCAN_AFTER_KAKU.PK_ID_LINE NEXT_SCAN_AFTER_KAKU_PK_ID_LINE,NEXT_SCAN_AFTER_KAKU.SCANNED_DATE NEXT_SCAN_AFTER_KAKU_SCANNED_DATE
+								INTO #TMP_R_VEHICLE FROM VW_R_VEHICLE RV
+								LEFT JOIN TB_M_SUFFIX_MASTER SM ON SM.VEHICLE_SUFFIX_CODE = RV.SUFFIX_CD
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = RV.PK_ID AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+								)
+								FINAL_LINE_SCAN_DTLS
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = RV.PK_ID AND 
+								SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @FinalLineId ORDER BY PK_ID ASC
+								)
+								NEXT_SCAN_AFTER_FINAL
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = RV.PK_ID 
+								AND SCANNED_DATE > NEXT_SCAN_AFTER_FINAL.SCANNED_DATE AND PK_ID_LINE = @KakuLineId ORDER BY PK_ID ASC
+								)
+								KAKU_LINE_SCAN_DTLS
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = RV.PK_ID AND 
+								SCANNED_DATE > NEXT_SCAN_AFTER_FINAL.SCANNED_DATE AND PK_ID_LINE <> @KakuLineId ORDER BY PK_ID ASC
+								)
+								NEXT_SCAN_AFTER_KAKU
+								WHERE RV.PK_ID IN(
+								SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+								WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND SH.PK_ID_DIVISION= @DivisionId
+								)" + modelCondition + @";
+
+								SELECT PK_ID,PK_ID_PROCESS,PK_ID_VEHICLE,PK_ID_DEFECT_RANK,IS_CLOSED,DEFECT_NO,DECLARATION_TYPE,IS_REOCCURED,CREATED_DATE,UPDATE_DATE,
+								DEFECT_STATUS.REINSPECTION_DECISION,DEFECT_STATUS.PK_ID_RESP_SHOP INTO #TMP_R_VEH_DEFECT_H 
+								FROM VW_R_VEH_DEFECT_H VDH
+								OUTER APPLY(
+										SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP FROM VW_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+								)DEFECT_STATUS
+								WHERE PK_ID_VEHICLE IN(SELECT PK_ID FROM #TMP_R_VEHICLE) AND DEFECT_NO NOT LIKE '%EX%'
+
+								DECLARE @TOTAL_VEHICLES INT
+
+								SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST 
+								WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND ACTION_INITIATED <> 0
+
+								SELECT PK_ID,DEFECT_RANK_NAME,DISPLAY_SEQUENCE,
+								CAST(ROUND(CAST(TOTAL_DEFECTS.DEFECTS_COUNT AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DEFECTS_COUNT,
+								CAST(ROUND(CAST(INSPECTION_DEFECTS.INSPECTION_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) INSPECTION_DEFECTS,
+								CAST(ROUND(CAST(DECLARATION_DEFECTS.DECLARATION_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DECLARATION_DEFECTS,
+								CAST(ROUND(CAST(TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) ONLINE_DEFECTS,
+								CAST(ROUND(CAST((TOTAL_DEFECTS.DEFECTS_COUNT - TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS) AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) OFFLINE_DEFECTS
+								FROM TB_M_DEFECT_RANK_MASTER DRM
+								OUTER APPLY(
+									SELECT COUNT(DISTINCT VDH.PK_ID) DEFECTS_COUNT FROM #TMP_R_VEH_DEFECT_H VDH
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+									VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DECLARATION_TYPE IN(1,2,3,4) AND 
+									VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL
+									 AND VDH.DEFECT_NO NOT LIKE '%CS%'
+								)TOTAL_DEFECTS
+								OUTER APPLY(
+									SELECT COUNT(DISTINCT VDH.PK_ID) INSPECTION_DEFECTS FROM #TMP_R_VEH_DEFECT_H VDH
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+									VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DECLARATION_TYPE IN(1,2,3) AND 
+									VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL
+									 AND VDH.DEFECT_NO NOT LIKE '%CS%'
+								)INSPECTION_DEFECTS
+								OUTER APPLY(
+									SELECT COUNT(DISTINCT VDH.PK_ID) DECLARATION_DEFECTS FROM #TMP_R_VEH_DEFECT_H VDH
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+									VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DECLARATION_TYPE IN(4) AND 
+									VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL
+									 AND VDH.DEFECT_NO NOT LIKE '%CS%'
+								)DECLARATION_DEFECTS
+								OUTER APPLY(
+									SELECT COUNT(DISTINCT PK_ID) ONLINE_DEFECTS FROM (
+											SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+											JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+											JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+											LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+											JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+											OUTER APPLY(
+											SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+											)LINE_ENDSCAN_STATUS
+											OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+								)OFFLINE_LENDSCAN_STATUS
+											WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+											VDH.DEFECT_NO NOT LIKE '%CS%' AND
+											VDH.DECLARATION_TYPE IN(1,2,3,4) AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+											VDH.IS_CLOSED = 1 AND VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_FINAL_SCANNED_DATE,GETDATE()) AND 
+											VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+											UNION
+
+											SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+											JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+											JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+											LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+											JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+											OUTER APPLY(
+											SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+											)LINE_ENDSCAN_STATUS
+											OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+								)OFFLINE_LENDSCAN_STATUS
+											WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.IS_REOCCURED = 0 AND VDH.DEFECT_NO NOT LIKE '%CS%' AND
+											(NEXT_SCAN_AFTER_FINAL_PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_FINAL_PK_ID_LINE IS NULL) AND 
+											VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+											VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU_SCANNED_DATE,GETDATE()) AND 
+											VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+											)TMP_ONLINE_CONFIRMED
+								)TOTAL_ONLINE_CONFIRMED
+								WHERE IS_ACTIVE = 1 ORDER BY DISPLAY_SEQUENCE";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmRank);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmRank.Rows != null && tmRank.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmRank.Rows)
+                {
+                    RANK_WISE rank = new RANK_WISE();
+                    rank.PK_ID = row["PK_ID"].ToString();
+                    rank.DEFECT_RANK_NAME = row["DEFECT_RANK_NAME"].ToString();
+                    rank.DISPLAY_SEQUENCE = row["DISPLAY_SEQUENCE"].ToString();
+                    rank.DEFECTS_COUNT = row["DEFECTS_COUNT"].ToString();
+                    rank.INSPECTION_DEFECTS = row["INSPECTION_DEFECTS"].ToString();
+                    rank.DECLARATION_DEFECTS = row["DECLARATION_DEFECTS"].ToString();
+                    rank.ONLINE_DEFECTS = row["ONLINE_DEFECTS"].ToString();
+                    rank.OFFLINE_DEFECTS = row["OFFLINE_DEFECTS"].ToString();
+                    op.RankData.Add(rank);
+                }
+            }
+            tmRank.Clear();
+
+            ///Shop Data
+			DataTable tmpShop = new DataTable();
+            #region Shop Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @Qtr INT
+						DECLARE @RepairOfflineId INT
+						DECLARE @FinalLineId INT
+						DECLARE @KakuLineId INT
+
+				        SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @RepairOfflineId = " + ip.RepairOfflineId + @"
+						SET @FinalLineId = " + ip.FinalLineId + @"
+						SET @KakuLineId = " + ip.KakuLineId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @TOTAL_VEHICLES INT
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST 
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND ACTION_INITIATED <> 0
+
+						SELECT PK_ID,DEFECT_RESP_SHOP_NAME,DISPLAY_SEQUENCE,
+						CAST(ROUND(CAST(TOTAL_DEFECTS.DEFECTS_COUNT AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DEFECTS_COUNT,
+						CAST(ROUND(CAST(INSPECTION_DEFECTS.INSPECTION_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) INSPECTION_DEFECTS,
+						CAST(ROUND(CAST(DECLARATION_DEFECTS.DECLARATION_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DECLARATION_DEFECTS,
+						CAST(ROUND(CAST(TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) ONLINE_DEFECTS,
+						CAST(ROUND(CAST((TOTAL_DEFECTS.DEFECTS_COUNT - TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS) AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) OFFLINE_DEFECTS,
+						CAST(ROUND(CAST(OFFLINE_VEHICLES.OFFLINE_VEHICLES_COUNT AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) OFFLINE_VEHICLES_DPV,
+						OFFLINE_VEHICLES.OFFLINE_VEHICLES_COUNT,
+						100 * (FIRST_FINAL_SCAN_DTLS.TOTAL_VEHICLES - OFFLINE_VEHICLES.OFFLINE_VEHICLES_COUNT)/CASE FIRST_FINAL_SCAN_DTLS.TOTAL_VEHICLES WHEN 0 THEN 1 ELSE FIRST_FINAL_SCAN_DTLS.TOTAL_VEHICLES END DOK_PERCENT
+						FROM TB_M_DEFECT_RESP_MASTER DRM
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) DEFECTS_COUNT FROM #TMP_R_VEH_DEFECT_H VDH 
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND 
+							((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND  
+							VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND 
+							VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL
+							AND VDH.DEFECT_NO NOT LIKE '%CS%'
+						)TOTAL_DEFECTS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) INSPECTION_DEFECTS FROM #TMP_R_VEH_DEFECT_H VDH 
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND 
+							((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND  
+							VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+							VDH.DECLARATION_TYPE IN(1,2,3) AND VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL
+							AND VDH.DEFECT_NO NOT LIKE '%CS%'
+						)INSPECTION_DEFECTS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) DECLARATION_DEFECTS FROM #TMP_R_VEH_DEFECT_H VDH 
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND 
+							((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND  
+							VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+							VDH.DECLARATION_TYPE IN(4) AND VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL
+							AND VDH.DEFECT_NO NOT LIKE '%CS%'
+						)DECLARATION_DEFECTS
+						OUTER APPLY(
+										SELECT COUNT(DISTINCT PK_ID) ONLINE_DEFECTS FROM (
+									SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+									JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+									)OFFLINE_LENDSCAN_STATUS
+									WHERE VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+									((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND   
+									VDH.DEFECT_NO NOT LIKE '%CS%' AND
+									VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_FINAL_SCANNED_DATE,GETDATE()) AND 
+									VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+									UNION
+
+									SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+									JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+									)OFFLINE_LENDSCAN_STATUS
+									WHERE VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.IS_REOCCURED = 0 AND VDH.DEFECT_NO NOT LIKE '%CS%' AND
+									(NEXT_SCAN_AFTER_FINAL_PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_FINAL_PK_ID_LINE IS NULL) AND 
+									VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+									VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU_SCANNED_DATE,GETDATE()) AND 
+									VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL
+									AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+									)TMP_ONLINE_CONFIRMED
+						)TOTAL_ONLINE_CONFIRMED
+						OUTER APPLY
+						(
+							SELECT COUNT(DISTINCT PK_ID_VEHICLE) OFFLINE_VEHICLES_COUNT FROM (
+							SELECT DISTINCT VDH.PK_ID_VEHICLE FROM #TMP_R_VEH_DEFECT_H VDH 
+							JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							FINAL_LINE_SCAN_DTLS_SCANNED_DATE IS NOT NULL AND FINAL_LINE_SCAN_DTLS_SCANNED_DATE >= @FROM_DATE AND FINAL_LINE_SCAN_DTLS_SCANNED_DATE <= @TO_DATE AND 
+							VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION is NOT null
+							AND VDH.DEFECT_NO NOT LIKE '%CS%' AND VDH.PK_ID NOT IN(
+								SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+									JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+									)OFFLINE_LENDSCAN_STATUS
+									WHERE FINAL_LINE_SCAN_DTLS_SCANNED_DATE IS NOT NULL AND FINAL_LINE_SCAN_DTLS_SCANNED_DATE >= @FROM_DATE AND FINAL_LINE_SCAN_DTLS_SCANNED_DATE <= @TO_DATE AND 
+									VDH.IS_REOCCURED = 0 AND VDH.DEFECT_NO NOT LIKE '%CS%' AND VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND 
+									(NEXT_SCAN_AFTER_FINAL_PK_ID_LINE = @KakuLineId OR VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_FINAL_SCANNED_DATE,GETDATE()) OR NEXT_SCAN_AFTER_FINAL_PK_ID_LINE IS NULL) AND 
+									VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE) OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+									VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU_SCANNED_DATE,GETDATE()) AND 
+									VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION is NOT null AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+							)
+							)TMP_OFFLINE_VEHICLES
+						)OFFLINE_VEHICLES
+						OUTER APPLY(
+									SELECT COUNT(DISTINCT SH.PK_ID_VEHICLE) TOTAL_VEHICLES FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = @FinalLineId AND PK_ID_PROCESS = 0 ORDER BY PK_ID ASC
+									)
+									FINAL_LINE_SCAN_DTLS
+									WHERE SH.PK_ID_PROCESS = 0 AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE >= @FROM_DATE AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE <= @TO_DATE
+						)FIRST_FINAL_SCAN_DTLS
+						WHERE IS_ACTIVE = 1 ORDER BY DISPLAY_SEQUENCE";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpShop);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpShop.Rows != null && tmpShop.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpShop.Rows)
+                {
+                    SHOP_WISE shop = new SHOP_WISE();
+                    shop.PK_ID = row["PK_ID"].ToString();
+                    shop.DEFECT_RESP_SHOP_NAME = row["DEFECT_RESP_SHOP_NAME"].ToString();
+                    shop.DISPLAY_SEQUENCE = row["DISPLAY_SEQUENCE"].ToString();
+                    shop.DEFECTS_COUNT = row["DEFECTS_COUNT"].ToString();
+                    shop.INSPECTION_DEFECTS = row["INSPECTION_DEFECTS"].ToString();
+                    shop.DECLARATION_DEFECTS = row["DECLARATION_DEFECTS"].ToString();
+                    shop.ONLINE_DEFECTS = row["ONLINE_DEFECTS"].ToString();
+                    shop.OFFLINE_DEFECTS = row["OFFLINE_DEFECTS"].ToString();
+                    shop.OFFLINE_VEHICLES_COUNT = row["OFFLINE_VEHICLES_COUNT"].ToString();
+                    shop.DOK_PERCENT = row["DOK_PERCENT"].ToString();
+                    op.ShopData.Add(shop);
+                }
+            }
+            tmpShop.Clear();
+
+            ///Vehicle Defect Summary Data
+            DataTable tmpVehDef = new DataTable();
+            #region Vehicle Defect Summary Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @Qtr INT
+						DECLARE @RepairOfflineId INT
+						DECLARE @FinalLineId INT
+						DECLARE @KakuLineId INT
+
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @RepairOfflineId = " + ip.RepairOfflineId + @"
+						SET @FinalLineId = " + ip.FinalLineId + @"
+						SET @KakuLineId = " + ip.KakuLineId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @TOTAL_VEHICLES INT
+						DECLARE @TOTAL_DEFECTS INT
+						DECLARE @TOTAL_DECLARATIONS INT
+						DECLARE @DEFECTS_ONLINE_CONFIRMED INT
+						DECLARE @DEFECTS_OFFLINE_CONFIRMED INT
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST 
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND ACTION_INITIATED <> 0
+
+						SELECT @TOTAL_DEFECTS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+						VDH.DECLARATION_TYPE IN(1,2,3) AND VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL
+						AND VDH.DEFECT_NO NOT LIKE '%CS%'
+
+						SELECT @TOTAL_DECLARATIONS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST SH 
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(4) AND VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL
+						AND VDH.DEFECT_NO NOT LIKE '%CS%'
+
+						SELECT @DEFECTS_ONLINE_CONFIRMED = COUNT(DISTINCT PK_ID) FROM (
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DEFECT_NO NOT LIKE '%CS%' AND
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_FINAL_SCANNED_DATE,GETDATE()) AND 
+						VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+						UNION
+
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.IS_REOCCURED = 0 AND VDH.DEFECT_NO NOT LIKE '%CS%' AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+						(NEXT_SCAN_AFTER_FINAL_PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_FINAL_PK_ID_LINE IS NULL) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU_SCANNED_DATE,GETDATE()) AND 
+						VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL
+						AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+						)TMP_ONLINE_CONFIRMED
+
+						SET @DEFECTS_OFFLINE_CONFIRMED = @TOTAL_DEFECTS + @TOTAL_DECLARATIONS - @DEFECTS_ONLINE_CONFIRMED
+
+						-------------------------
+
+
+						SELECT CAST(ROUND(CAST(@TOTAL_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) TOTAL_DEFECTS,
+						CAST(ROUND(CAST(@TOTAL_DECLARATIONS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) TOTAL_DECLARATIONS,
+						CAST(ROUND(CAST(@DEFECTS_ONLINE_CONFIRMED AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DEFECTS_ONLINE_CONFIRMED,
+						CAST(ROUND(CAST(@DEFECTS_OFFLINE_CONFIRMED AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DEFECTS_OFFLINE_CONFIRMED
+
+						DROP TABLE #TMP_R_VEHICLE
+						DROP TABLE #TMP_R_VEH_DEFECT_H";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpVehDef);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpVehDef.Rows != null && tmpVehDef.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpVehDef.Rows)
+                {
+                    VEHICLE_DEFECT_SUMMARY vehicleDef = new VEHICLE_DEFECT_SUMMARY();
+                    vehicleDef.TOTAL_DEFECTS = row["TOTAL_DEFECTS"].ToString();
+                    vehicleDef.TOTAL_DECLARATIONS = row["TOTAL_DECLARATIONS"].ToString();
+                    vehicleDef.DEFECTS_ONLINE_CONFIRMED = row["DEFECTS_ONLINE_CONFIRMED"].ToString();
+                    vehicleDef.DEFECTS_OFFLINE_CONFIRMED = row["DEFECTS_OFFLINE_CONFIRMED"].ToString();
+                    op.VehicleDefectData = vehicleDef;
+                }
+            }
+            tmpVehDef.Clear();
+
+            ///Line Wise Info
+            DataTable tmpLineWise = new DataTable();
+            #region Vehicle Summary Query
+            if (ip.ModelId == 0)
+            {
+                modelCondition = ""; // No condition for ModelId
+            }
+            else
+            {
+                modelCondition = "AND SM.PK_ID_MODEL = @ModelId";
+            }
+
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @Qtr INT
+						DECLARE @RepairOfflineId INT
+						DECLARE @FinalLineId INT
+						DECLARE @KakuLineId INT
+						DECLARE @ModelId INT
+						DECLARE @DivisionId INT
+					    SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @RepairOfflineId = " + ip.RepairOfflineId + @"
+						SET @FinalLineId = " + ip.FinalLineId + @"
+						SET @KakuLineId = " + ip.KakuLineId + @"
+						SET @ModelId = " + ip.ModelId + @"
+						SET @DivisionId = " + ip.DivisionId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @TOTAL_DEFECTS INT
+						DECLARE @INSPECTION_DEFECTS INT
+						DECLARE @DECLARATION_DEFECTS INT
+						DECLARE @ONLINE_DEFECTS INT
+						DECLARE @OFFLINE_DEFECTS INT
+						DECLARE @TOTAL_VEH_OTHERS INT
+						DECLARE @TOTAL_VEHICLES INT
+						DECLARE @OFFLINE_VEHICLES INT
+						DECLARE @FIRST_FINAL_SCAN_VEHICLES INT
+
+						SELECT RV.*
+						INTO #TMP_R_VEHICLE FROM VW_R_VEHICLE RV
+						LEFT JOIN TB_M_SUFFIX_MASTER SM ON SM.VEHICLE_SUFFIX_CODE = RV.SUFFIX_CD
+						WHERE RV.PK_ID IN(
+						SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND SH.PK_ID_DIVISION= @DivisionId
+						)" + modelCondition + @";
+
+						SELECT * INTO #TMP_R_VEH_DEFECT_H FROM VW_R_VEH_DEFECT_H VDH
+						WHERE PK_ID_VEHICLE IN( SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND SH.PK_ID_DIVISION= @DivisionId
+						) AND DEFECT_NO NOT LIKE '%EX%' AND PK_ID_VEHICLE IN (SELECT PK_ID FROM #TMP_R_VEHICLE)
+
+						SELECT * INTO #TMP_R_VEH_DEFECT_D FROM VW_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT IN(
+						SELECT PK_ID FROM #TMP_R_VEH_DEFECT_H
+						)
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST 
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND ACTION_INITIATED <> 0
+
+						SELECT @TOTAL_DEFECTS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+							SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						--WHERE PM.PK_ID_LINE IN(12,18,19) AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+						WHERE PM.PK_ID_LINE IN(" + _repairOfflineId + @"," + _XpressBay + @"," + _rclInspectionValue + @") AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL
+						AND VDH.DEFECT_NO NOT LIKE '%CS%'
+
+						SELECT @INSPECTION_DEFECTS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+							SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						--WHERE PM.PK_ID_LINE IN(12,18,19) AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+						WHERE PM.PK_ID_LINE IN(" + _repairOfflineId + @"," + _XpressBay + @"," + _rclInspectionValue + @") AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+						VDH.DECLARATION_TYPE IN(1,2,3) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL
+						AND VDH.DEFECT_NO NOT LIKE '%CS%'
+
+						SELECT @DECLARATION_DEFECTS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+							SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						--WHERE PM.PK_ID_LINE IN(12,18,19) AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND
+						WHERE PM.PK_ID_LINE IN(" + _repairOfflineId + @"," + _XpressBay + @"," + _rclInspectionValue + @") AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+						VDH.DECLARATION_TYPE IN(4) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL
+						AND VDH.DEFECT_NO NOT LIKE '%CS%'
+
+						SELECT @ONLINE_DEFECTS = COUNT(DISTINCT PK_ID) FROM (
+								SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+								JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+								LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+								JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+								)
+								FINAL_LINE_SCAN_DTLS
+								OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+								)DEFECT_STATUS
+								OUTER APPLY(
+								SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+								)LINE_ENDSCAN_STATUS
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+								)OFFLINE_LENDSCAN_STATUS
+								WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+								VDH.DEFECT_NO NOT LIKE '%CS%' AND 
+								((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+								--SH.PK_ID_LINE IN(12,18,19) AND PM.PK_ID_LINE IN(12,18,19) AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND VDH.UPDATE_DATE <= ISNULL(FINAL_LINE_SCAN_DTLS.SCANNED_DATE,GETDATE()) AND 
+								SH.PK_ID_LINE IN(" + _repairOfflineId + @"," + _XpressBay + @"," + _rclInspectionValue + @") AND PM.PK_ID_LINE IN(" + _repairOfflineId + @"," + _XpressBay + @"," + _rclInspectionValue + @") AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND VDH.UPDATE_DATE <= ISNULL(FINAL_LINE_SCAN_DTLS.SCANNED_DATE,GETDATE()) AND 
+								VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+								UNION 
+
+								SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+								JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+								LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+								JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+								)
+								FINAL_LINE_SCAN_DTLS
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+								SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @FinalLineId ORDER BY PK_ID ASC
+								)
+								NEXT_SCAN_AFTER_FINAL
+								OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+								)DEFECT_STATUS
+								OUTER APPLY(
+								SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+								)LINE_ENDSCAN_STATUS
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+								)OFFLINE_LENDSCAN_STATUS
+								WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+								VDH.DEFECT_NO NOT LIKE '%CS%' AND 
+								((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+								--SH.PK_ID_LINE IN(12,18,19) AND PM.PK_ID_LINE IN(12,18,19) AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_FINAL.SCANNED_DATE,GETDATE()) AND 
+								SH.PK_ID_LINE IN(" + _repairOfflineId + @"," + _XpressBay + @"," + _rclInspectionValue + @") AND PM.PK_ID_LINE IN("+ _repairOfflineId+@","+ _XpressBay + @","+ _rclInspectionValue + @") AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_FINAL.SCANNED_DATE,GETDATE()) AND 
+								VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+								UNION
+
+								SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+								JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+								LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+								JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+								)
+								FINAL_LINE_SCAN_DTLS
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+								SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @FinalLineId ORDER BY PK_ID ASC
+								)
+								NEXT_SCAN_AFTER_FINAL
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 
+								AND SCANNED_DATE > NEXT_SCAN_AFTER_FINAL.SCANNED_DATE AND PK_ID_LINE = @KakuLineId ORDER BY PK_ID ASC
+								)
+								KAKU_LINE_SCAN_DTLS
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+								SCANNED_DATE > NEXT_SCAN_AFTER_FINAL.SCANNED_DATE AND PK_ID_LINE <> @KakuLineId ORDER BY PK_ID ASC
+								)
+								NEXT_SCAN_AFTER_KAKU
+								OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+								)DEFECT_STATUS
+								OUTER APPLY(
+								SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+								)LINE_ENDSCAN_STATUS
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+								)OFFLINE_LENDSCAN_STATUS
+								WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.IS_REOCCURED = 0 AND VDH.DEFECT_NO NOT LIKE '%CS%' AND 
+								((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+								(NEXT_SCAN_AFTER_FINAL.PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_FINAL.PK_ID_LINE IS NULL) AND 
+								--SH.PK_ID_LINE IN(12,18,19) AND PM.PK_ID_LINE IN(12,18,19) AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU.SCANNED_DATE,GETDATE()) AND 
+								SH.PK_ID_LINE IN(" + _repairOfflineId + @"," + _XpressBay + @"," + _rclInspectionValue + @") AND PM.PK_ID_LINE IN(" + _repairOfflineId + @"," + _XpressBay + @"," + _rclInspectionValue + @") AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU.SCANNED_DATE,GETDATE()) AND 
+								DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+								)TMP_ONLINE_CONFIRMED
+
+						SET @OFFLINE_DEFECTS = @INSPECTION_DEFECTS + @DECLARATION_DEFECTS - @ONLINE_DEFECTS
+
+						SELECT @FIRST_FINAL_SCAN_VEHICLES = COUNT(DISTINCT SH.PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = @FinalLineId AND PK_ID_PROCESS = 0 ORDER BY PK_ID ASC
+									)
+									FINAL_LINE_SCAN_DTLS
+									WHERE FINAL_LINE_SCAN_DTLS.SCANNED_DATE >= @FROM_DATE AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE <= @TO_DATE
+
+						SELECT LM.DISPLAY_SEQUENCE,LM.PK_ID,LM.LINE_NAME,
+						VEH_INSPECTION_DETAILS.VEH_INSPECTION_COUNTS,
+						ZERO_DEFECT.ZERO_DEFECTS_VEHICLES,
+						VEH_REPAIR_OFFLINE.REPAIR_OFFLINE,
+						CAST(ROUND(CAST(TOTAL_DEFECTS.DEFECTS_COUNTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DEFECTS_COUNTS,
+						CAST(ROUND(CAST(VEH_INSPECTION_DEFECTS.VEH_INSP_DEFECTS_COUNTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) VEH_INSP_DEFECTS_COUNTS,
+						CAST(ROUND(CAST(VEH_DECLARATION_DEFECTS.VEH_INSP_DECL_COUNTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) VEH_INSP_DECL_COUNTS,
+						CAST(ROUND(CAST(TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) ONLINE_DEFECTS,
+						100 * DIRECT_PASS.DIRECT_PASS_COUNTS/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END DIRECT_PASS_PERCENT,
+						CAST(ROUND(CAST((TOTAL_DEFECTS.DEFECTS_COUNTS - TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS) AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) OFFLINE_DEFECTS,
+						CAST(ROUND(CAST(RE_INSPECTION.VEH_RE_INSPECTION_COUNTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) * 100 VEH_RE_INSPECTION_PERCENT,
+						CAST(ROUND(CAST(OFFLINE_VEHICLES.OFFLINE_VEHICLES_COUNT AS DECIMAL)/CASE FIRST_FINAL_SCAN_DTLS.TOTAL_VEHICLES WHEN 0 THEN 1 ELSE FIRST_FINAL_SCAN_DTLS.TOTAL_VEHICLES END,2) AS numeric(36,2)) OFFLINE_VEHICLES_DPV,
+						100 *(FIRST_FINAL_SCAN_DTLS.TOTAL_VEHICLES - OFFLINE_VEHICLES.OFFLINE_VEHICLES_COUNT)/CASE FIRST_FINAL_SCAN_DTLS.TOTAL_VEHICLES WHEN 0 THEN 1 ELSE FIRST_FINAL_SCAN_DTLS.TOTAL_VEHICLES END DOK_PERCENT,
+						OFFLINE_VEHICLES.OFFLINE_VEHICLES_COUNT OFFLINE_VEHICLES_COUNT
+						FROM TB_M_LINE_MASTER LM
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT PK_ID_VEHICLE) VEH_INSPECTION_COUNTS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE --PK_ID_LINE = LM.PK_ID AND
+							SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_PROCESS = 0
+						)VEH_INSPECTION_DETAILS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT PK_ID_VEHICLE) ZERO_DEFECTS_VEHICLES FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_LINE = LM.PK_ID AND
+							SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_PROCESS = 0 AND PK_ID_VEHICLE NOT IN(
+							SELECT DISTINCT PK_ID_VEHICLE FROM #TMP_R_VEH_DEFECT_H VDH
+							JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+							)DEFECT_STATUS
+							WHERE VDH.DECLARATION_TYPE IN(1,2,3,4) AND PM.PK_ID_LINE = LM.PK_ID AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL
+							)
+						)ZERO_DEFECT
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT SH.PK_ID_VEHICLE) REPAIR_OFFLINE FROM #TMP_R_VEH_PR_SCAN_HIST SH
+							OUTER APPLY(
+							SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = @FinalLineId AND PK_ID_PROCESS = 0 ORDER BY PK_ID ASC
+							)
+							FINAL_LINE_SCAN_DTLS
+							OUTER APPLY(
+							SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = @RepairOfflineId AND 
+							PK_ID_PROCESS = 0 AND SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE ORDER BY PK_ID ASC
+							)
+							OFFLINE_SCAN_DTLS
+							WHERE SH.PK_ID_LINE = LM.PK_ID AND SH.SCANNED_DATE >= @FROM_DATE AND SH.SCANNED_DATE <= @TO_DATE AND SH.PK_ID_PROCESS = 0 AND OFFLINE_SCAN_DTLS.SCANNED_DATE IS NOT NULL
+						)VEH_REPAIR_OFFLINE
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) DEFECTS_COUNTS FROM #TMP_R_VEH_PR_SCAN_HIST SH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+							JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+							)DEFECT_STATUS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND
+							VDH.DEFECT_NO NOT LIKE '%CS%' AND PM.PK_ID_LINE = SH.PK_ID_LINE AND VDH.DEFECT_NO like '%' + LM.LINE_CODE + '%' AND
+							VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_REOCCURED = 0 AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL
+						)TOTAL_DEFECTS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) VEH_INSP_DEFECTS_COUNTS FROM #TMP_R_VEH_PR_SCAN_HIST SH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+							JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+							)DEFECT_STATUS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND
+							VDH.DEFECT_NO NOT LIKE '%CS%' AND PM.PK_ID_LINE = SH.PK_ID_LINE AND VDH.DEFECT_NO like '%' + LM.LINE_CODE + '%' AND
+							VDH.DECLARATION_TYPE IN(1,2,3) AND VDH.IS_REOCCURED = 0 AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL
+						)VEH_INSPECTION_DEFECTS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) VEH_INSP_DECL_COUNTS FROM #TMP_R_VEH_PR_SCAN_HIST SH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+							JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+							)DEFECT_STATUS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND
+							VDH.DEFECT_NO NOT LIKE '%CS%' AND PM.PK_ID_LINE = SH.PK_ID_LINE AND VDH.DEFECT_NO like '%' + LM.LINE_CODE + '%' AND
+							VDH.DECLARATION_TYPE IN(4) AND VDH.IS_REOCCURED = 0 AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL
+						)VEH_DECLARATION_DEFECTS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT PK_ID) ONLINE_DEFECTS FROM (
+									SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+									)
+									FINAL_LINE_SCAN_DTLS
+									OUTER APPLY(
+									SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+									)DEFECT_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+									)OFFLINE_LENDSCAN_STATUS
+									WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND PM.PK_ID_LINE = SH.PK_ID_LINE AND VDH.DEFECT_NO like '%' + LM.LINE_CODE + '%' AND 
+									VDH.DEFECT_NO NOT LIKE '%CS%' AND
+									((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+									VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND VDH.UPDATE_DATE <= ISNULL(FINAL_LINE_SCAN_DTLS.SCANNED_DATE,GETDATE()) AND 
+									VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL
+
+									UNION 
+
+									SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+									)
+									FINAL_LINE_SCAN_DTLS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+									SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @FinalLineId ORDER BY PK_ID ASC
+									)
+									NEXT_SCAN_AFTER_FINAL
+									OUTER APPLY(
+									SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+									)DEFECT_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+									)OFFLINE_LENDSCAN_STATUS
+									WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+									((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+									VDH.DEFECT_NO like '%' + LM.LINE_CODE + '%' AND 
+									VDH.DEFECT_NO NOT LIKE '%CS%' AND
+									PM.PK_ID_LINE = LM.PK_ID AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_FINAL.SCANNED_DATE,GETDATE()) AND 
+									VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL
+
+									UNION
+
+									SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+									)
+									FINAL_LINE_SCAN_DTLS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+									SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @FinalLineId ORDER BY PK_ID ASC
+									)
+									NEXT_SCAN_AFTER_FINAL
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE 
+									AND SCANNED_DATE > NEXT_SCAN_AFTER_FINAL.SCANNED_DATE AND PK_ID_LINE = @KakuLineId ORDER BY PK_ID ASC
+									)
+									KAKU_LINE_SCAN_DTLS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+									SCANNED_DATE > NEXT_SCAN_AFTER_FINAL.SCANNED_DATE AND PK_ID_LINE <> @KakuLineId ORDER BY PK_ID ASC
+									)
+									NEXT_SCAN_AFTER_KAKU
+									OUTER APPLY(
+									SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+									)DEFECT_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+									)OFFLINE_LENDSCAN_STATUS
+									WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.IS_REOCCURED = 0 AND VDH.DEFECT_NO NOT LIKE '%CS%' AND VDH.DEFECT_NO like '%' + LM.LINE_CODE + '%' AND
+									(NEXT_SCAN_AFTER_FINAL.PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_FINAL.PK_ID_LINE IS NULL) AND 
+									((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+									VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU.SCANNED_DATE,GETDATE()) AND 
+									DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL
+									)TMP_ONLINE_CONFIRMED
+						)TOTAL_ONLINE_CONFIRMED
+						OUTER APPLY(
+								SELECT COUNT(DISTINCT PK_ID_VEHICLE) DIRECT_PASS_COUNTS FROM #TMP_R_VEH_PR_SCAN_HIST SH
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+								PK_ID_PROCESS = 0 AND SCANNED_DATE > SH.SCANNED_DATE AND PK_ID_LINE <> SH.PK_ID_LINE
+								)
+								OFFLINE_SCAN_DTLS
+								WHERE SH.SCANNED_DATE >= @FROM_DATE AND SH.SCANNED_DATE <= @TO_DATE AND SH.PK_ID_LINE = LM.PK_ID AND SH.PK_ID_PROCESS = 0 AND 
+								(OFFLINE_SCAN_DTLS.PK_ID_LINE IN (SELECT PK_ID_DESTINATION_LINE FROM TB_M_LINE_FLOW_DETAILS WHERE PK_ID_LINE = LM.PK_ID) OR OFFLINE_SCAN_DTLS.PK_ID_LINE IS NULL)
+						)DIRECT_PASS
+						OUTER APPLY(
+								SELECT COUNT(DISTINCT PK_ID_VEHICLE) VEH_RE_INSPECTION_COUNTS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_LINE = LM.PK_ID AND
+							SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_PROCESS = 0 AND VEHICLE_ENTRY > 1
+						)RE_INSPECTION
+						OUTER APPLY
+						(
+						SELECT COUNT(DISTINCT PK_ID_VEHICLE) OFFLINE_VEHICLES_COUNT FROM (
+								SELECT DISTINCT VDH.PK_ID_VEHICLE FROM #TMP_R_VEH_DEFECT_H VDH 
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							LEFT JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+								)
+								FINAL_LINE_SCAN_DTLS
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+							)DEFECT_STATUS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE VDH.DEFECT_NO like '%' + LM.LINE_CODE + '%' AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							FINAL_LINE_SCAN_DTLS.SCANNED_DATE IS NOT NULL AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE >= @FROM_DATE AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE <= @TO_DATE AND 
+							VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+							AND VDH.DEFECT_NO NOT LIKE '%CS%' AND VDH.PK_ID NOT IN(
+								SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId ORDER BY PK_ID ASC
+									)
+									FINAL_LINE_SCAN_DTLS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+									SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @FinalLineId ORDER BY PK_ID ASC
+									)
+									NEXT_SCAN_AFTER_FINAL
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE 
+									AND SCANNED_DATE > NEXT_SCAN_AFTER_FINAL.SCANNED_DATE AND PK_ID_LINE = @KakuLineId ORDER BY PK_ID ASC
+									)
+									KAKU_LINE_SCAN_DTLS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+									SCANNED_DATE > NEXT_SCAN_AFTER_FINAL.SCANNED_DATE AND PK_ID_LINE <> @KakuLineId ORDER BY PK_ID ASC
+									)
+									NEXT_SCAN_AFTER_KAKU
+									OUTER APPLY(
+									SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+									)DEFECT_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+									)OFFLINE_LENDSCAN_STATUS
+									WHERE FINAL_LINE_SCAN_DTLS.SCANNED_DATE IS NOT NULL AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE >= @FROM_DATE AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE <= @TO_DATE AND 
+									VDH.IS_REOCCURED = 0 AND VDH.DEFECT_NO NOT LIKE '%CS%' AND VDH.DEFECT_NO like '%' + LM.LINE_CODE + '%' AND 
+									(NEXT_SCAN_AFTER_FINAL.PK_ID_LINE = @KakuLineId OR VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_FINAL.SCANNED_DATE,GETDATE()) OR NEXT_SCAN_AFTER_FINAL.PK_ID_LINE IS NULL) AND 
+									VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE) OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+									VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU.SCANNED_DATE,GETDATE()) AND 
+									DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION is NOT null AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+							)
+							)TMP_OFFLINE_VEHICLES
+						)OFFLINE_VEHICLES
+						OUTER APPLY(
+									SELECT COUNT(DISTINCT SH.PK_ID_VEHICLE) TOTAL_VEHICLES FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = @FinalLineId AND PK_ID_PROCESS = 0 ORDER BY PK_ID ASC
+									)
+									FINAL_LINE_SCAN_DTLS
+									WHERE 
+									--SH.PK_ID_LINE = LM.PK_ID AND SH.PK_ID_PROCESS = 0 AND 
+									FINAL_LINE_SCAN_DTLS.SCANNED_DATE >= @FROM_DATE AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE <= @TO_DATE
+						)FIRST_FINAL_SCAN_DTLS
+						WHERE LM.PK_ID IN(6,7,10,13) --ORDER BY DISPLAY_SEQUENCE ASC
+
+						UNION 
+
+						SELECT 100,0,'Offline Area (OFFLINE + RCL + XP)',0,0,0,
+						CAST(ROUND(CAST(@TOTAL_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)),
+						CAST(ROUND(CAST(@INSPECTION_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)),
+						CAST(ROUND(CAST(@DECLARATION_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)),
+						CAST(ROUND(CAST(@ONLINE_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)),
+						0,
+						CAST(ROUND(CAST(@OFFLINE_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)),
+						0,0,
+						0,
+						0";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpLineWise);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpLineWise.Rows != null && tmpLineWise.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpLineWise.Rows)
+                {
+                    LINE_WISE_INFO lineWise = new LINE_WISE_INFO();
+                    lineWise.DISPLAY_SEQUENCE = row["DISPLAY_SEQUENCE"].ToString();
+                    lineWise.PK_ID = row["PK_ID"].ToString();
+                    lineWise.LINE_NAME = row["LINE_NAME"].ToString();
+                    lineWise.VEH_INSPECTION_COUNTS = row["VEH_INSPECTION_COUNTS"].ToString();
+                    lineWise.ZERO_DEFECTS_VEHICLES = row["ZERO_DEFECTS_VEHICLES"].ToString();
+                    lineWise.REPAIR_OFFLINE = row["REPAIR_OFFLINE"].ToString();
+                    lineWise.DEFECTS_COUNTS = row["DEFECTS_COUNTS"].ToString();
+                    lineWise.VEH_INSP_DEFECTS_COUNTS = row["VEH_INSP_DEFECTS_COUNTS"].ToString();
+                    lineWise.VEH_INSP_DECL_COUNTS = row["VEH_INSP_DECL_COUNTS"].ToString();
+                    lineWise.ONLINE_DEFECTS = row["ONLINE_DEFECTS"].ToString();
+                    lineWise.DIRECT_PASS_PERCENT = row["DIRECT_PASS_PERCENT"].ToString();
+                    lineWise.OFFLINE_DEFECTS = row["OFFLINE_DEFECTS"].ToString();
+                    lineWise.VEH_RE_INSPECTION_PERCENT = row["VEH_RE_INSPECTION_PERCENT"].ToString();
+                    lineWise.DOK_PERCENT = row["DOK_PERCENT"].ToString();
+                    lineWise.OFFLINE_VEHICLES_COUNT = row["OFFLINE_VEHICLES_COUNT"].ToString();
+                    op.LineWiseData.Add(lineWise);
+                }
+                op.LineWiseData = op.LineWiseData.OrderBy(x => int.Parse(x.DISPLAY_SEQUENCE)).ToList();
+            }
+            tmpLineWise.Clear();
+
+            ///Vehicle Summary Data
+            DataTable tmpVehicle = new DataTable();
+            #region Vehicle Summary Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @Qtr INT
+						DECLARE @RepairOfflineId INT
+						DECLARE @FinalLineId INT
+						DECLARE @KakuLineId INT
+						DECLARE @ModelId INT						
+
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @RepairOfflineId = " + ip.RepairOfflineId + @"
+						SET @FinalLineId = " + ip.FinalLineId + @"
+						SET @KakuLineId = " + ip.KakuLineId + @"
+						SET @ModelId = " + ip.ModelId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @TOTAL_VEHICLES INT
+						DECLARE @TOTAL_FRESH_VEHICLES INT
+						DECLARE @TOTAL_PLANT_STOCK_VEHICLES INT
+
+						DECLARE @TOTAL_FINAL_VEHICLES INT
+						DECLARE @FRESH_VEHICLES INT
+
+						DECLARE @WIP_VEHICLES INT
+						DECLARE @WIP_FRESH_VEHICLES INT
+						DECLARE @WIP_PLANT_STOCK_VEHICLES INT
+
+						DECLARE @REPAIE_OFFLINE_VEHICLES INT
+						DECLARE @REPAIE_OFFLINE_FRESH_VEHICLES INT
+						DECLARE @REPAIE_OFFLINE_PLANT_STOCK_VEHICLES INT
+
+						DECLARE @KAKU_VEHICLES INT
+						DECLARE @KAKU_FRESH_VEHICLES INT
+						DECLARE @KAKU_PLANT_STOCK_VEHICLES INT
+
+						DECLARE @DOK_VEHICLES INT
+						DECLARE @DOK_PERCENT DECIMAL
+						DECLARE @FINAL_LN_FIRST_VEH INT
+
+						SELECT @FRESH_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+						WHERE RV.CREATED_DATE >= @FROM_DATE AND RV.CREATED_DATE <= @TO_DATE 
+
+						SELECT @FINAL_LN_FIRST_VEH = COUNT(DISTINCT SH.PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = @FinalLineId AND PK_ID_PROCESS = 0 ORDER BY PK_ID ASC
+						)
+						FINAL_LINE_SCAN_DTLS
+						WHERE SH.PK_ID_PROCESS = 0 AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE >= @FROM_DATE AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE <= @TO_DATE AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE IS NOT NULL
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT SH.PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND ACTION_INITIATED <> 0
+
+						SELECT @TOTAL_FRESH_VEHICLES = COUNT(DISTINCT SH.PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+						WHERE RV.CREATED_DATE >= @FROM_DATE AND RV.CREATED_DATE <= @TO_DATE AND SH.SCANNED_DATE >= @FROM_DATE AND SH.SCANNED_DATE <= @TO_DATE AND ACTION_INITIATED <> 0
+
+						SET @TOTAL_PLANT_STOCK_VEHICLES = @TOTAL_VEHICLES - @TOTAL_FRESH_VEHICLES
+
+						SELECT @TOTAL_FINAL_VEHICLES = COUNT(DISTINCT SH.PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @FinalLineId
+
+						SELECT @REPAIE_OFFLINE_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM (
+						SELECT DISTINCT SH.PK_ID_VEHICLE PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = @FinalLineId AND PK_ID_PROCESS = 0 ORDER BY PK_ID ASC
+						)
+						FINAL_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE <> @FinalLineId AND 
+						PK_ID_PROCESS = 0 AND SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_DTLS
+						WHERE SH.SCANNED_DATE >= @FROM_DATE AND SH.SCANNED_DATE <= @TO_DATE AND PK_ID_PROCESS = 0 AND RV.KAKU_STATUS = 0 AND NEXT_SCAN_DTLS.PK_ID_LINE <> @KakuLineId AND 
+						NEXT_SCAN_DTLS.SCANNED_DATE IS NOT NULL
+
+						UNION 
+
+						SELECT DISTINCT SH.PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID = SH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = @FinalLineId AND PK_ID_PROCESS = 0 ORDER BY PK_ID ASC
+						)
+						FINAL_LINE_SCAN_DTLS
+						WHERE SH.SCANNED_DATE >= @FROM_DATE AND SH.SCANNED_DATE <= @TO_DATE AND SH.PK_ID_PROCESS = 0 AND RV.KAKU_STATUS = 0 AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE IS NOT NULL AND 
+						VDH.DECLARATION_TYPE IN(5,6) AND IS_CLOSED = 0
+						)TMP_OFFLINE_VEH
+
+						SELECT @REPAIE_OFFLINE_FRESH_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM (
+						SELECT DISTINCT SH.PK_ID_VEHICLE PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = @FinalLineId AND PK_ID_PROCESS = 0 ORDER BY PK_ID ASC
+						)
+						FINAL_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE <> @FinalLineId AND 
+						PK_ID_PROCESS = 0 AND SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_DTLS
+						WHERE RV.CREATED_DATE >= @FROM_DATE AND RV.CREATED_DATE <= @TO_DATE AND SH.SCANNED_DATE >= @FROM_DATE AND SH.SCANNED_DATE <= @TO_DATE AND PK_ID_PROCESS = 0 AND RV.KAKU_STATUS = 0 AND 
+						NEXT_SCAN_DTLS.PK_ID_LINE <> @KakuLineId AND NEXT_SCAN_DTLS.SCANNED_DATE IS NOT NULL
+
+						UNION 
+
+						SELECT DISTINCT SH.PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID = SH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = @FinalLineId AND PK_ID_PROCESS = 0 ORDER BY PK_ID ASC
+						)
+						FINAL_LINE_SCAN_DTLS
+						WHERE RV.CREATED_DATE >= @FROM_DATE AND RV.CREATED_DATE <= @TO_DATE AND SH.SCANNED_DATE >= @FROM_DATE AND SH.SCANNED_DATE <= @TO_DATE AND SH.PK_ID_PROCESS = 0 AND 
+						RV.KAKU_STATUS = 0 AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE IS NOT NULL AND VDH.DECLARATION_TYPE IN(5,6) AND IS_CLOSED = 0
+						)TMP_OFFLINE_VEH
+
+						set @REPAIE_OFFLINE_PLANT_STOCK_VEHICLES = @REPAIE_OFFLINE_VEHICLES - @REPAIE_OFFLINE_FRESH_VEHICLES
+
+						SELECT @WIP_VEHICLES = COUNT(*) FROM TB_R_VEHICLE 
+
+						SELECT @WIP_FRESH_VEHICLES = COUNT(*) FROM TB_R_VEHICLE WHERE CREATED_DATE >= @FROM_DATE AND CREATED_DATE <= @TO_DATE 
+
+						SET @WIP_PLANT_STOCK_VEHICLES = @WIP_VEHICLES - @WIP_FRESH_VEHICLES
+
+						SELECT @KAKU_VEHICLES = COUNT(DISTINCT RV.PK_ID) FROM VW_R_VEHICLE RV
+						LEFT JOIN TB_M_SUFFIX_MASTER SM ON SM.VEHICLE_SUFFIX_CODE = RV.SUFFIX_CD
+						WHERE RV.GALC_RO_DATE >= @FROM_DATE AND RV.GALC_RO_DATE <= @TO_DATE AND RV.KAKU_STATUS = 1 " + modelCondition + @"
+
+						SELECT @KAKU_FRESH_VEHICLES = COUNT(DISTINCT RV.PK_ID) FROM VW_R_VEHICLE RV
+						LEFT JOIN TB_M_SUFFIX_MASTER SM ON SM.VEHICLE_SUFFIX_CODE = RV.SUFFIX_CD
+						WHERE RV.CREATED_DATE >= @FROM_DATE AND RV.CREATED_DATE <= @TO_DATE AND RV.GALC_RO_DATE >= @FROM_DATE AND RV.GALC_RO_DATE <= @TO_DATE AND KAKU_STATUS = 1 " + modelCondition + @"
+
+						SET @KAKU_PLANT_STOCK_VEHICLES = @KAKU_VEHICLES - @KAKU_FRESH_VEHICLES
+
+						SELECT @DOK_VEHICLES = COUNT(DISTINCT SH.PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = @FinalLineId AND PK_ID_PROCESS = 0 ORDER BY PK_ID ASC
+						)
+						FINAL_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM TB_R0_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = " + _repairOfflineId + @" AND SCANNED_DATE < FINAL_LINE_SCAN_DTLS.SCANNED_DATE
+						)
+						OFFLINE_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE <> @FinalLineId AND PK_ID_LINE <> " + _csInspectionValue + @" AND 
+						SCANNED_DATE > FINAL_LINE_SCAN_DTLS.SCANNED_DATE ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE <> @KakuLineId AND PK_ID_LINE <> " + _ppoInspectionValue + @"  AND  
+						SCANNED_DATE > NEXT_SCAN_DTLS.SCANNED_DATE ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_KAKU_DTLS
+						WHERE FINAL_LINE_SCAN_DTLS.SCANNED_DATE >= @FROM_DATE AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE <= @TO_DATE AND SH.PK_ID_PROCESS = 0
+						--AND (NEXT_SCAN_DTLS.PK_ID_LINE = @KakuLineId or NEXT_SCAN_DTLS.PK_ID_LINE = 17) AND 
+						AND (NEXT_SCAN_DTLS.PK_ID_LINE = @KakuLineId or NEXT_SCAN_DTLS.PK_ID_LINE = " + _ppoInspectionValue + @") AND 
+						NEXT_SCAN_DTLS.SCANNED_DATE IS NOT NULL 
+						AND (RV.KAKU_STATUS = 1 AND RV.UPDATE_ON <= ISNULL(NEXT_SCAN_AFTER_KAKU_DTLS.SCANNED_DATE,GETDATE()) OR 
+						RV.EXPORT_STATUS = 1 AND RV.EXPORT_UPDATE <= ISNULL(NEXT_SCAN_AFTER_KAKU_DTLS.SCANNED_DATE,GETDATE())) AND
+						OFFLINE_LINE_SCAN_DTLS.SCANNED_DATE IS NULL
+
+						SET @DOK_PERCENT = CAST(ROUND(CAST(@DOK_VEHICLES AS DECIMAL)/CASE @FINAL_LN_FIRST_VEH WHEN 0 THEN 1 ELSE @FINAL_LN_FIRST_VEH END,2,2) AS numeric(36,2))*100
+
+						SELECT @TOTAL_VEHICLES TOTAL_VEHICLES,@TOTAL_FRESH_VEHICLES TOTAL_FRESH_VEHICLES,@TOTAL_PLANT_STOCK_VEHICLES TOTAL_PLANT_STOCK_VEHICLES,
+						@TOTAL_FINAL_VEHICLES TOTAL_FINAL_VEHICLES,@FRESH_VEHICLES FRESH_VEHICLES,
+						@WIP_VEHICLES WIP_VEHICLES,@WIP_FRESH_VEHICLES WIP_FRESH_VEHICLES,@WIP_PLANT_STOCK_VEHICLES WIP_PLANT_STOCK_VEHICLES,
+						@REPAIE_OFFLINE_VEHICLES REPAIE_OFFLINE_VEHICLES,@REPAIE_OFFLINE_FRESH_VEHICLES REPAIE_OFFLINE_FRESH_VEHICLES,@REPAIE_OFFLINE_PLANT_STOCK_VEHICLES REPAIE_OFFLINE_PLANT_STOCK_VEHICLES,
+						@KAKU_VEHICLES KAKU_VEHICLES,@KAKU_FRESH_VEHICLES KAKU_FRESH_VEHICLES,@KAKU_PLANT_STOCK_VEHICLES KAKU_PLANT_STOCK_VEHICLES,
+						@DOK_VEHICLES DOK_VEHICLES,@DOK_PERCENT DOK_PERCENT,@FINAL_LN_FIRST_VEH FINAL_LN_FIRST_VEH
+
+                        DROP TABLE #TMP_R_VEHICLE";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpVehicle);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpVehicle.Rows != null && tmpVehicle.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpVehicle.Rows)
+                {
+                    VEHICLE_SUMMARY_PLANT vehicle = new VEHICLE_SUMMARY_PLANT();
+                    vehicle.TOTAL_VEHICLES = row["TOTAL_VEHICLES"].ToString();
+                    vehicle.TOTAL_FRESH_VEHICLES = row["TOTAL_FRESH_VEHICLES"].ToString();
+                    vehicle.TOTAL_PLANT_STOCK_VEHICLES = row["TOTAL_PLANT_STOCK_VEHICLES"].ToString();
+                    vehicle.TOTAL_FINAL_VEHICLES = row["TOTAL_FINAL_VEHICLES"].ToString();
+                    vehicle.FRESH_VEHICLES = row["FRESH_VEHICLES"].ToString();
+                    vehicle.WIP_VEHICLES = row["WIP_VEHICLES"].ToString();
+                    vehicle.WIP_FRESH_VEHICLES = row["WIP_FRESH_VEHICLES"].ToString();
+                    vehicle.WIP_PLANT_STOCK_VEHICLES = row["WIP_PLANT_STOCK_VEHICLES"].ToString();
+                    vehicle.REPAIE_OFFLINE_VEHICLES = row["REPAIE_OFFLINE_VEHICLES"].ToString();
+                    vehicle.REPAIE_OFFLINE_FRESH_VEHICLES = row["REPAIE_OFFLINE_FRESH_VEHICLES"].ToString();
+                    vehicle.REPAIE_OFFLINE_PLANT_STOCK_VEHICLES = row["REPAIE_OFFLINE_PLANT_STOCK_VEHICLES"].ToString();
+                    vehicle.KAKU_VEHICLES = row["KAKU_VEHICLES"].ToString();
+                    vehicle.KAKU_FRESH_VEHICLES = row["KAKU_FRESH_VEHICLES"].ToString();
+                    vehicle.KAKU_PLANT_STOCK_VEHICLES = row["KAKU_PLANT_STOCK_VEHICLES"].ToString();
+                    vehicle.DOK_VEHICLES = row["DOK_VEHICLES"].ToString();
+                    vehicle.DOK_PERCENT = row["DOK_PERCENT"].ToString();
+                    vehicle.FINAL_LN_FIRST_VEH = row["FINAL_LN_FIRST_VEH"].ToString();
+                    op.VehicleDataPlant = vehicle;
+                }
+            }
+            tmpVehicle.Clear();
+
+            ///Rank & Shop Data
+            DataTable tmpRankShop = new DataTable();
+            #region Rank & Shop Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @Qtr INT
+						DECLARE @RepairOfflineId INT
+						DECLARE @FinalLineId INT
+						DECLARE @KakuLineId INT
+
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @RepairOfflineId = " + ip.RepairOfflineId + @"
+						SET @FinalLineId = " + ip.FinalLineId + @"
+						SET @KakuLineId = " + ip.KakuLineId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @RANK_NAME VARCHAR(100)
+						DECLARE @SHOP_NAME VARCHAR(100)
+						SELECT TOP 1 @RANK_NAME = DEFECT_RANK_NAME FROM TB_M_DEFECT_RANK_MASTER
+						SELECT TOP 1 @SHOP_NAME = DEFECT_RESP_SHOP_NAME FROM TB_M_DEFECT_RESP_MASTER
+
+						SELECT DRM.DISPLAY_SEQUENCE,DRM.PK_ID,DRM.DEFECT_RESP_SHOP_NAME,DRM2.DEFECT_RANK_NAME,DRM2.DISPLAY_SEQUENCE RANK_ORDER INTO #ALL_COMBINATIONS FROM TB_M_DEFECT_RESP_MASTER DRM
+						CROSS JOIN TB_M_DEFECT_RANK_MASTER DRM2
+
+						DECLARE @TOTAL_VEHICLES INT
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST 
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND ACTION_INITIATED <> 0
+
+						;SELECT * INTO #CONFIRMED_TEMP from (
+							SELECT DEFECT_STATUS.PK_ID_RESP_SHOP,DEFECT_STATUS.DEFECT_RESP_SHOP_NAME,VDH.DEFECT_RANK,
+							CAST(ROUND(CAST(COUNT(DISTINCT VDH.PK_ID) AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) CONFIRMED_COUNT
+							FROM TB_M_DEFECT_RESP_MASTER DRM
+							LEFT JOIN #TMP_R_VEH_DEFECT_H VDH ON DRM.PK_ID = VDH.PK_ID_DEFECT_RESP_SHOP
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_DEFECT_D VDD ON VDH.PK_ID = VDD.PK_ID_VEH_DEFECT
+							JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION,DRM1.DEFECT_RESP_SHOP_NAME,vdd1.PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D VDD1
+								LEFT JOIN TB_M_DEFECT_RESP_MASTER DRM1 ON DRM1.PK_ID = VDD1.PK_ID_RESP_SHOP
+								WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY VDD1.PK_ID DESC
+							)DEFECT_STATUS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE DECLARATION_TYPE IN(1,2,3,4) AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+							((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL
+							AND VDH.DEFECT_NO NOT LIKE '%CS%'
+							GROUP BY VDH.DEFECT_RANK,DEFECT_STATUS.DEFECT_RESP_SHOP_NAME,DEFECT_STATUS.PK_ID_RESP_SHOP
+						) CONFIRMED
+
+						--SELECT * FROM #CONFIRMED_TEMP
+
+						SELECT AC.DISPLAY_SEQUENCE,AC.DEFECT_RESP_SHOP_NAME,AC.DEFECT_RANK_NAME,CONFIRMED.CONFIRMED_COUNT,AC.RANK_ORDER,ISNULL(CONFIRMED.CONFIRMED_COUNT,0) VALUE 
+						FROM #ALL_COMBINATIONS AC
+						OUTER APPLY(
+						SELECT CONFIRMED_COUNT FROM #CONFIRMED_TEMP WHERE PK_ID_RESP_SHOP = AC.PK_ID AND DEFECT_RESP_SHOP_NAME = AC.DEFECT_RESP_SHOP_NAME AND DEFECT_RANK = AC.DEFECT_RANK_NAME
+						)CONFIRMED
+						ORDER BY AC.DISPLAY_SEQUENCE
+
+						DROP TABLE #CONFIRMED_TEMP
+						DROP TABLE #ALL_COMBINATIONS
+
+						DROP TABLE #TMP_R_VEH_PR_SCAN_HIST
+						DROP TABLE #TMP_R_VEH_DEFECT_H
+						DROP TABLE #TMP_R_VEH_DEFECT_D";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpRankShop);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpRankShop.Rows != null && tmpRankShop.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpRankShop.Rows)
+                {
+                    RANK_SHOP_WISE rankShop = new RANK_SHOP_WISE();
+                    rankShop.DISPLAY_SEQUENCE = row["DISPLAY_SEQUENCE"].ToString();
+                    rankShop.DEFECT_RESP_SHOP_NAME = row["DEFECT_RESP_SHOP_NAME"].ToString();
+                    rankShop.DEFECT_RANK_NAME = row["DEFECT_RANK_NAME"].ToString();
+                    rankShop.CONFIRMED_COUNT = row["CONFIRMED_COUNT"].ToString();
+                    rankShop.RANK_ORDER = row["RANK_ORDER"].ToString();
+                    rankShop.VALUE = row["VALUE"].ToString();
+                    op.RankShop.Add(rankShop);
+                }
+
+                if (op.RankShop.Count > 0)
+                {
+                    var result = op.RankShop.GroupBy(x => new { x.DEFECT_RESP_SHOP_NAME }).ToList();
+                    foreach (var item in result)
+                    {
+                        RANK_SHOP_WISE_GROUPED newItem = new RANK_SHOP_WISE_GROUPED();
+                        newItem.DEFECT_RANK_NAME = item.OrderBy(x => x.RANK_ORDER).Select(x => x.DEFECT_RANK_NAME).ToList();
+                        newItem.DEFECT_RESP_SHOP_NAME = item.Key.DEFECT_RESP_SHOP_NAME;
+                        newItem.VALUE = item.OrderBy(x => x.RANK_ORDER).Select(x => x.VALUE).ToList();
+                        op.RankShopData.Add(newItem);
+                    }
+
+                    var tempRanksh = op.RankShopData;
+                    op.ShopData.ForEach(a => a.VALUE = (tempRanksh.SingleOrDefault(x => x.DEFECT_RESP_SHOP_NAME == a.DEFECT_RESP_SHOP_NAME).VALUE));
+                    op.ShopData[0].DEFECT_RANK_NAME = tempRanksh[0].DEFECT_RANK_NAME;
+                }
+                op.RankShop.Clear();
+                op.RankShopData.Clear();
+            }
+            tmpRankShop.Clear();
+
+            return rc;
+        }
+
+        public int GetRealTimeReportsExportData(ref GetRealTimeReportsDataIP ip, ref GetRealTimeReportsDataOP op)
+        {
+            Initialize(ip);
+            ///Rank Data
+            DataTable tmRank = new DataTable();
+            string modelCondition = "";
+            string LinecodeCondition = "";
+            #region Rank Query
+            if (ip.ModelId == 0)
+            {
+                modelCondition = ""; // No condition for ModelId
+            }
+            else
+            {
+                modelCondition = "AND SM.PK_ID_MODEL = @ModelId";
+            }
+            if (ip.LineCode == "0")
+            {
+                LinecodeCondition = "";
+            }
+            else
+            {
+                LinecodeCondition = " AND LINE_CODE = @Linecode";
+            }
+
+            string SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+								DECLARE @ShiftId INT
+								DECLARE @Qtr INT
+								DECLARE @ExportLineId INT
+								DECLARE @KakuLineId INT
+								DECLARE @ModelId INT
+								DECLARE @Linecode VARCHAR(20)
+								DECLARE @DivisionId INT
+
+								SET @ReportDate = '" + ip.ReportDate + @"'
+								SET @ShiftId = " + ip.ShiftId + @"
+								SET @Qtr = " + ip.Qtr + @"
+								--SET @ExportLineId = 17
+								SET @ExportLineId = " + _ppoInspectionValue + @"
+								SET @KakuLineId = " + ip.KakuLineId + @"
+								SET @ModelId = " + ip.ModelId + @"
+								SET @Linecode = '" + ip.LineCode + @"'
+								SET @DivisionId = " + ip.DivisionId + @"
+
+								DECLARE @FROM_DATE DATETIME
+								DECLARE @TO_DATE DATETIME
+
+								EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+								--SELECT * INTO #TMP_R_VEH_PR_SCAN_HIST FROM VW_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE IN(
+								--SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+								--WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+								--)
+								
+								
+								SELECT SH.* INTO #TMP_R_VEH_PR_SCAN_HIST FROM VW_R_VEH_PR_SCAN_HIST SH
+								LEFT JOIN VW_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+								LEFT JOIN TB_M_SUFFIX_MASTER SM ON SM.VEHICLE_SUFFIX_CODE = RV.SUFFIX_CD
+								WHERE SH.PK_ID_VEHICLE IN(
+								SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+								WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+								) AND SH.PK_ID_DIVISION= @DivisionId " + LinecodeCondition +@" " + modelCondition + @";
+								
+								--SELECT * INTO #TMP_OFFLINE_SCAN FROM VW_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE IN		(SELECT PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST) AND PK_ID_LINE = 12
+								SELECT * INTO #TMP_OFFLINE_SCAN FROM VW_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE IN		(SELECT PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST) AND PK_ID_LINE = " + _repairOfflineId + @"
+
+								SELECT RV.PK_ID,RV.KAKU_STATUS,RV.UPDATE_ON,
+								EXPORT_LINE_SCAN_DTLS.SCANNED_DATE EXPORT_LINE_SCAN_DTLS_SCANNED_DATE,
+								NEXT_SCAN_AFTER_EXPORT.PK_ID_LINE NEXT_SCAN_AFTER_EXPORT_PK_ID_LINE,NEXT_SCAN_AFTER_EXPORT.SCANNED_DATE NEXT_SCAN_AFTER_EXPORT_SCANNED_DATE,
+								KAKU_LINE_SCAN_DTLS.SCANNED_DATE KAKU_LINE_SCAN_DTLS_SCANNED_DATE,
+								NEXT_SCAN_AFTER_KAKU.PK_ID_LINE NEXT_SCAN_AFTER_KAKU_PK_ID_LINE,NEXT_SCAN_AFTER_KAKU.SCANNED_DATE NEXT_SCAN_AFTER_KAKU_SCANNED_DATE
+								INTO #TMP_R_VEHICLE FROM VW_R_VEHICLE RV
+								LEFT JOIN TB_M_SUFFIX_MASTER SM ON SM.VEHICLE_SUFFIX_CODE = RV.SUFFIX_CD
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = RV.PK_ID AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @ExportLineId ORDER BY PK_ID ASC
+								)
+								EXPORT_LINE_SCAN_DTLS
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = RV.PK_ID AND 
+								SCANNED_DATE > EXPORT_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @ExportLineId ORDER BY PK_ID ASC
+								)
+								NEXT_SCAN_AFTER_EXPORT
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = RV.PK_ID 
+								AND SCANNED_DATE > NEXT_SCAN_AFTER_EXPORT.SCANNED_DATE AND PK_ID_LINE = @KakuLineId ORDER BY PK_ID ASC
+								)
+								KAKU_LINE_SCAN_DTLS
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = RV.PK_ID AND 
+								SCANNED_DATE > NEXT_SCAN_AFTER_EXPORT.SCANNED_DATE AND PK_ID_LINE <> @KakuLineId ORDER BY PK_ID ASC
+								)
+								NEXT_SCAN_AFTER_KAKU
+								WHERE RV.PK_ID IN(
+								SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+								WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE  AND SH.PK_ID_DIVISION= @DivisionId " + LinecodeCondition +@"	
+								)" + modelCondition + @";
+
+								SELECT PK_ID,PK_ID_PROCESS,PK_ID_VEHICLE,PK_ID_DEFECT_RANK,IS_CLOSED,DEFECT_NO,DECLARATION_TYPE,IS_REOCCURED,CREATED_DATE,UPDATE_DATE,DEFECT_STATUS.REINSPECTION_DECISION,DEFECT_STATUS.PK_ID_RESP_SHOP INTO #TMP_R_VEH_DEFECT_H 
+								FROM VW_R_VEH_DEFECT_H VDH
+								OUTER APPLY(
+										SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP FROM VW_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+								)DEFECT_STATUS
+								WHERE PK_ID_VEHICLE IN(SELECT PK_ID FROM #TMP_R_VEHICLE) AND DEFECT_NO LIKE '%EX%'
+
+								SELECT PK_ID,DEFECT_RANK_NAME,DISPLAY_SEQUENCE,TOTAL_DEFECTS.DEFECTS_COUNT,INSPECTION_DEFECTS.INSPECTION_DEFECTS,DECLARATION_DEFECTS.DECLARATION_DEFECTS,
+								TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS,(TOTAL_DEFECTS.DEFECTS_COUNT - TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS) OFFLINE_DEFECTS
+								FROM TB_M_DEFECT_RANK_MASTER DRM
+								OUTER APPLY(
+									SELECT COUNT(DISTINCT VDH.PK_ID) DEFECTS_COUNT FROM #TMP_R_VEH_DEFECT_H VDH
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+									VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DECLARATION_TYPE IN(1,2,3,4) AND 
+									VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL
+								)TOTAL_DEFECTS
+								OUTER APPLY(
+									SELECT COUNT(DISTINCT VDH.PK_ID) INSPECTION_DEFECTS FROM #TMP_R_VEH_DEFECT_H VDH
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+									VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DECLARATION_TYPE IN(1,2,3) AND 
+									VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL
+								)INSPECTION_DEFECTS
+								OUTER APPLY(
+									SELECT COUNT(DISTINCT VDH.PK_ID) DECLARATION_DEFECTS FROM #TMP_R_VEH_DEFECT_H VDH
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+									VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DECLARATION_TYPE IN(4) AND 
+									VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL
+								)DECLARATION_DEFECTS
+								OUTER APPLY(
+									SELECT COUNT(DISTINCT PK_ID) ONLINE_DEFECTS FROM (
+			
+											SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+											JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+											JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+											LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+											JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+											OUTER APPLY(
+											SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+											)LINE_ENDSCAN_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE
+									ORDER BY PK_ID ASC
+									)OFFLINE_LENDSCAN_STATUS
+											WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+											VDH.DEFECT_NO NOT LIKE '%CS%' AND
+											VDH.DECLARATION_TYPE IN(1,2,3,4) AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+											VDH.IS_CLOSED = 1 AND VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_EXPORT_SCANNED_DATE,GETDATE()) AND 
+											VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+											UNION
+
+											SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+											JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+											JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+											LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+											JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+											OUTER APPLY(
+											SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+											)LINE_ENDSCAN_STATUS
+											OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE
+									ORDER BY PK_ID ASC
+									)OFFLINE_LENDSCAN_STATUS
+											WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.IS_REOCCURED = 0 AND VDH.DEFECT_NO NOT LIKE '%CS%' AND
+											(NEXT_SCAN_AFTER_EXPORT_PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_EXPORT_PK_ID_LINE IS NULL) AND 
+											VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+											VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU_SCANNED_DATE,GETDATE()) AND 
+											VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+											)TMP_ONLINE_CONFIRMED
+								)TOTAL_ONLINE_CONFIRMED
+								WHERE IS_ACTIVE = 1 ORDER BY DISPLAY_SEQUENCE";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmRank);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmRank.Rows != null && tmRank.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmRank.Rows)
+                {
+                    RANK_WISE rank = new RANK_WISE();
+                    rank.PK_ID = row["PK_ID"].ToString();
+                    rank.DEFECT_RANK_NAME = row["DEFECT_RANK_NAME"].ToString();
+                    rank.DISPLAY_SEQUENCE = row["DISPLAY_SEQUENCE"].ToString();
+                    rank.DEFECTS_COUNT = row["DEFECTS_COUNT"].ToString();
+                    rank.INSPECTION_DEFECTS = row["INSPECTION_DEFECTS"].ToString();
+                    rank.DECLARATION_DEFECTS = row["DECLARATION_DEFECTS"].ToString();
+                    rank.ONLINE_DEFECTS = row["ONLINE_DEFECTS"].ToString();
+                    rank.OFFLINE_DEFECTS = row["OFFLINE_DEFECTS"].ToString();
+                    op.RankData.Add(rank);
+                }
+            }
+            tmRank.Clear();
+
+            ///Shop Data
+			DataTable tmpShop = new DataTable();
+            #region Shop Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @Qtr INT
+						DECLARE @ExportLineId INT
+						DECLARE @KakuLineId INT
+
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						--SET @ExportLineId = 17
+						SET @ExportLineId = " + _ppoInspectionValue + @"
+						SET @KakuLineId = " + ip.KakuLineId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						SELECT PK_ID,DEFECT_RESP_SHOP_NAME,DISPLAY_SEQUENCE,TOTAL_DEFECTS.DEFECTS_COUNT,INSPECTION_DEFECTS.INSPECTION_DEFECTS,DECLARATION_DEFECTS.DECLARATION_DEFECTS,
+						TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS,(TOTAL_DEFECTS.DEFECTS_COUNT - TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS) OFFLINE_DEFECTS,
+						OFFLINE_VEHICLES.OFFLINE_VEHICLES_COUNT,
+						100 * (FIRST_EXPORT_SCAN_DTLS.TOTAL_VEHICLES - OFFLINE_VEHICLES.OFFLINE_VEHICLES_COUNT)/CASE FIRST_EXPORT_SCAN_DTLS.TOTAL_VEHICLES WHEN 0 THEN 1 ELSE FIRST_EXPORT_SCAN_DTLS.TOTAL_VEHICLES END DOK_PERCENT
+						FROM TB_M_DEFECT_RESP_MASTER DRM
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) DEFECTS_COUNT FROM #TMP_R_VEH_DEFECT_H VDH 
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND 
+							VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION is NOT null
+						)TOTAL_DEFECTS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) INSPECTION_DEFECTS FROM #TMP_R_VEH_DEFECT_H VDH 
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+							VDH.DECLARATION_TYPE IN(1,2,3) AND VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION is NOT null
+							AND VDH.DEFECT_NO NOT LIKE '%CS%'
+						)INSPECTION_DEFECTS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) DECLARATION_DEFECTS FROM #TMP_R_VEH_DEFECT_H VDH 
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+							VDH.DECLARATION_TYPE IN(4) AND VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION is NOT null
+							AND VDH.DEFECT_NO NOT LIKE '%CS%'
+						)DECLARATION_DEFECTS
+						OUTER APPLY(
+									SELECT COUNT(DISTINCT PK_ID) ONLINE_DEFECTS FROM (
+									SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+									JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE
+									ORDER BY PK_ID ASC
+									)OFFLINE_LENDSCAN_STATUS
+									WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+									VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND VDH.DEFECT_NO NOT LIKE '%CS%' AND
+									VDH.DECLARATION_TYPE IN(1,2,3,4) AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+									VDH.IS_CLOSED = 1 AND VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_EXPORT_SCANNED_DATE,GETDATE()) AND 
+									VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION is NOT null AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+									UNION
+
+									SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+									JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE
+									ORDER BY PK_ID ASC
+									)OFFLINE_LENDSCAN_STATUS
+									WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.IS_REOCCURED = 0 AND VDH.DEFECT_NO NOT LIKE '%CS%' AND
+									VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND (NEXT_SCAN_AFTER_EXPORT_PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_EXPORT_PK_ID_LINE IS NULL) AND 
+									VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+									VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU_SCANNED_DATE,GETDATE()) AND 
+									VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION is NOT null AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL
+									AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+									)TMP_ONLINE_CONFIRMED
+						)TOTAL_ONLINE_CONFIRMED
+						OUTER APPLY
+						(
+							SELECT COUNT(DISTINCT PK_ID_VEHICLE) OFFLINE_VEHICLES_COUNT FROM (
+							SELECT DISTINCT VDH.PK_ID_VEHICLE FROM #TMP_R_VEH_DEFECT_H VDH 
+							JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							EXPORT_LINE_SCAN_DTLS_SCANNED_DATE IS NOT NULL AND EXPORT_LINE_SCAN_DTLS_SCANNED_DATE >= @FROM_DATE AND EXPORT_LINE_SCAN_DTLS_SCANNED_DATE <= @TO_DATE AND 
+							VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION is NOT null
+							AND VDH.PK_ID NOT IN(
+								SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+									JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									WHERE EXPORT_LINE_SCAN_DTLS_SCANNED_DATE IS NOT NULL AND EXPORT_LINE_SCAN_DTLS_SCANNED_DATE >= @FROM_DATE AND EXPORT_LINE_SCAN_DTLS_SCANNED_DATE <= @TO_DATE AND 
+									VDH.IS_REOCCURED = 0 AND VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND 
+									(NEXT_SCAN_AFTER_EXPORT_PK_ID_LINE = @KakuLineId OR VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_EXPORT_SCANNED_DATE,GETDATE()) OR NEXT_SCAN_AFTER_EXPORT_PK_ID_LINE IS NULL) AND 
+									VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE) OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+									VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU_SCANNED_DATE,GETDATE()) AND 
+									VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION is NOT null
+							)
+							)TMP_OFFLINE_VEHICLES
+						)OFFLINE_VEHICLES
+						OUTER APPLY(
+									SELECT COUNT(DISTINCT SH.PK_ID_VEHICLE) TOTAL_VEHICLES FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = @ExportLineId AND PK_ID_PROCESS = 0 ORDER BY PK_ID ASC
+									)
+									FINAL_LINE_SCAN_DTLS
+									WHERE SH.PK_ID_PROCESS = 0 AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE >= @FROM_DATE AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE <= @TO_DATE
+						)FIRST_EXPORT_SCAN_DTLS
+						WHERE IS_ACTIVE = 1 ORDER BY DISPLAY_SEQUENCE
+
+						DROP TABLE #TMP_R_VEHICLE
+						DROP TABLE #TMP_R_VEH_DEFECT_H";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpShop);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpShop.Rows != null && tmpShop.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpShop.Rows)
+                {
+                    SHOP_WISE shop = new SHOP_WISE();
+                    shop.PK_ID = row["PK_ID"].ToString();
+                    shop.DEFECT_RESP_SHOP_NAME = row["DEFECT_RESP_SHOP_NAME"].ToString();
+                    shop.DISPLAY_SEQUENCE = row["DISPLAY_SEQUENCE"].ToString();
+                    shop.DEFECTS_COUNT = row["DEFECTS_COUNT"].ToString();
+                    shop.INSPECTION_DEFECTS = row["INSPECTION_DEFECTS"].ToString();
+                    shop.DECLARATION_DEFECTS = row["DECLARATION_DEFECTS"].ToString();
+                    shop.ONLINE_DEFECTS = row["ONLINE_DEFECTS"].ToString();
+                    shop.OFFLINE_DEFECTS = row["OFFLINE_DEFECTS"].ToString();
+                    shop.OFFLINE_VEHICLES_COUNT = row["OFFLINE_VEHICLES_COUNT"].ToString();
+                    shop.DOK_PERCENT = row["DOK_PERCENT"].ToString();
+                    op.ShopData.Add(shop);
+                }
+            }
+            tmpShop.Clear();
+
+            ///Rank & Shop Data
+            DataTable tmpRankShop = new DataTable();
+            #region Rank & Shop Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @Qtr INT
+
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						--SELECT * INTO #TMP_R_VEH_DEFECT_H FROM VW_R_VEH_DEFECT_H WHERE PK_ID_VEHICLE IN(
+						--SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+						--WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						--) AND DEFECT_NO LIKE '%EX%'
+
+						SELECT * INTO #TMP_R_VEH_DEFECT_H FROM VW_R_VEH_DEFECT_H WHERE PK_ID_VEHICLE IN(
+						SELECT DISTINCT SH.PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						) AND DEFECT_NO LIKE '%EX%'
+
+						SELECT * INTO #TMP_R_VEH_DEFECT_D FROM VW_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT IN(
+						SELECT PK_ID FROM #TMP_R_VEH_DEFECT_H
+						)
+
+						DECLARE @RANK_NAME VARCHAR(100)
+						DECLARE @SHOP_NAME VARCHAR(100)
+						SELECT TOP 1 @RANK_NAME = DEFECT_RANK_NAME FROM TB_M_DEFECT_RANK_MASTER
+						SELECT TOP 1 @SHOP_NAME = DEFECT_RESP_SHOP_NAME FROM TB_M_DEFECT_RESP_MASTER
+
+						SELECT DRM.DISPLAY_SEQUENCE,DRM.PK_ID,DRM.DEFECT_RESP_SHOP_NAME,DRM2.DEFECT_RANK_NAME,DRM2.DISPLAY_SEQUENCE RANK_ORDER INTO #ALL_COMBINATIONS FROM TB_M_DEFECT_RESP_MASTER DRM
+						CROSS JOIN TB_M_DEFECT_RANK_MASTER DRM2
+
+						;SELECT * INTO #CONFIRMED_TEMP from (
+							SELECT DEFECT_STATUS.PK_ID_RESP_SHOP,DEFECT_STATUS.DEFECT_RESP_SHOP_NAME,VDH.DEFECT_RANK,COUNT(DISTINCT VDH.PK_ID) CONFIRMED_COUNT FROM TB_M_DEFECT_RESP_MASTER DRM
+							LEFT JOIN #TMP_R_VEH_DEFECT_H VDH ON DRM.PK_ID = VDH.PK_ID_DEFECT_RESP_SHOP
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_DEFECT_D VDD ON VDH.PK_ID = VDD.PK_ID_VEH_DEFECT
+							JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION,DRM1.DEFECT_RESP_SHOP_NAME,vdd1.PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D VDD1
+								LEFT JOIN TB_M_DEFECT_RESP_MASTER DRM1 ON DRM1.PK_ID = VDD1.PK_ID_RESP_SHOP
+								WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY VDD1.PK_ID DESC
+							)DEFECT_STATUS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE DECLARATION_TYPE IN(1,2,3,4) AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND
+							((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL
+							GROUP BY VDH.DEFECT_RANK,DEFECT_STATUS.DEFECT_RESP_SHOP_NAME,DEFECT_STATUS.PK_ID_RESP_SHOP
+						) CONFIRMED
+
+
+						SELECT AC.DISPLAY_SEQUENCE,AC.DEFECT_RESP_SHOP_NAME,AC.DEFECT_RANK_NAME,CONFIRMED.CONFIRMED_COUNT,AC.RANK_ORDER,ISNULL(CONFIRMED.CONFIRMED_COUNT,0) VALUE 
+						FROM #ALL_COMBINATIONS AC
+						OUTER APPLY(
+						SELECT CONFIRMED_COUNT FROM #CONFIRMED_TEMP WHERE PK_ID_RESP_SHOP = AC.PK_ID AND DEFECT_RESP_SHOP_NAME = AC.DEFECT_RESP_SHOP_NAME AND DEFECT_RANK = AC.DEFECT_RANK_NAME
+						)CONFIRMED
+						ORDER BY AC.DISPLAY_SEQUENCE
+
+						DROP TABLE #CONFIRMED_TEMP
+						DROP TABLE #ALL_COMBINATIONS";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpRankShop);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpRankShop.Rows != null && tmpRankShop.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpRankShop.Rows)
+                {
+                    RANK_SHOP_WISE rankShop = new RANK_SHOP_WISE();
+                    rankShop.DISPLAY_SEQUENCE = row["DISPLAY_SEQUENCE"].ToString();
+                    rankShop.DEFECT_RESP_SHOP_NAME = row["DEFECT_RESP_SHOP_NAME"].ToString();
+                    rankShop.DEFECT_RANK_NAME = row["DEFECT_RANK_NAME"].ToString();
+                    rankShop.CONFIRMED_COUNT = row["CONFIRMED_COUNT"].ToString();
+                    rankShop.RANK_ORDER = row["RANK_ORDER"].ToString();
+                    rankShop.VALUE = row["VALUE"].ToString();
+                    op.RankShop.Add(rankShop);
+                }
+
+                if (op.RankShop.Count > 0)
+                {
+                    var result = op.RankShop.GroupBy(x => new { x.DEFECT_RESP_SHOP_NAME }).ToList();
+                    foreach (var item in result)
+                    {
+                        RANK_SHOP_WISE_GROUPED newItem = new RANK_SHOP_WISE_GROUPED();
+                        newItem.DEFECT_RANK_NAME = item.OrderBy(x => x.RANK_ORDER).Select(x => x.DEFECT_RANK_NAME).ToList();
+                        newItem.DEFECT_RESP_SHOP_NAME = item.Key.DEFECT_RESP_SHOP_NAME;
+                        newItem.VALUE = item.OrderBy(x => x.RANK_ORDER).Select(x => x.VALUE).ToList();
+                        op.RankShopData.Add(newItem);
+                    }
+
+                    var tempRanksh = op.RankShopData;
+                    op.ShopData.ForEach(a => a.VALUE = (tempRanksh.SingleOrDefault(x => x.DEFECT_RESP_SHOP_NAME == a.DEFECT_RESP_SHOP_NAME).VALUE));
+                    op.ShopData[0].DEFECT_RANK_NAME = tempRanksh[0].DEFECT_RANK_NAME;
+                }
+                op.RankShop.Clear();
+                op.RankShopData.Clear();
+            }
+            tmpRankShop.Clear();
+
+            ///Vehicle Defect Summary Data
+            DataTable tmpVehDef = new DataTable();
+            #region Vehicle Defect Summary Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @Qtr INT
+						DECLARE @ExportLineId INT
+						DECLARE @KakuLineId INT
+
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						--SET @ExportLineId = 17
+						SET @ExportLineId = " + _ppoInspectionValue + @"
+						SET @KakuLineId = " + ip.KakuLineId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @TOTAL_VEHICLES INT
+						DECLARE @TOTAL_DEFECTS INT
+						DECLARE @TOTAL_DECLARATIONS INT
+						DECLARE @DEFECTS_ONLINE_CONFIRMED INT
+						DECLARE @DEFECTS_OFFLINE_CONFIRMED INT
+
+						DECLARE @TOTAL_FRESH_VEH_DEFECTS INT
+						DECLARE @TOTAL_FRESH_VEH_DECLARATIONS INT
+						DECLARE @DEFECTS_FRESH_VEH_ONLINE_CONFIRMED INT
+						DECLARE @DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED INT
+
+						DECLARE @TOTAL_WIP_VEH_DEFECTS INT
+						DECLARE @TOTAL_WIP_VEH_DECLARATIONS INT
+						DECLARE @DEFECTS_WIP_VEH_ONLINE_CONFIRMED INT
+						DECLARE @DEFECTS_WIP_VEH_OFFLINE_CONFIRMED INT
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST 
+						--WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_LINE = 17 AND ACTION_INITIATED <> 0
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_LINE = " + _ppoInspectionValue + @" AND ACTION_INITIATED <> 0
+						SELECT @TOTAL_DEFECTS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+
+						SELECT @TOTAL_DECLARATIONS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST SH 
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(4) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+
+						SELECT @DEFECTS_ONLINE_CONFIRMED = COUNT(DISTINCT PK_ID) FROM (
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND VEHICLE_ENTRY = 1 AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @ExportLineId ORDER BY PK_ID ASC
+						)
+						EXPORT_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE  AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+						VDH.UPDATE_DATE <= ISNULL(EXPORT_LINE_SCAN_DTLS.SCANNED_DATE,GETDATE()) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+						UNION 
+
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND VEHICLE_ENTRY = 1 AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @ExportLineId ORDER BY PK_ID ASC
+						)
+						EXPORT_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+						SCANNED_DATE > EXPORT_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @ExportLineId ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_EXPORT
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+						VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_EXPORT.SCANNED_DATE,GETDATE()) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+						UNION
+
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND VEHICLE_ENTRY = 1 AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @ExportLineId ORDER BY PK_ID ASC
+						)
+						EXPORT_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+						SCANNED_DATE > EXPORT_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @ExportLineId ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_EXPORT
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+						SCANNED_DATE > NEXT_SCAN_AFTER_EXPORT.SCANNED_DATE AND PK_ID_LINE <> @KakuLineId ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_KAKU
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.IS_REOCCURED = 0 AND 
+						(NEXT_SCAN_AFTER_EXPORT.PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_EXPORT.PK_ID_LINE IS NULL) AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+						VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU.SCANNED_DATE,GETDATE()) AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+						)TMP_ONLINE_CONFIRMED
+
+						SET @DEFECTS_OFFLINE_CONFIRMED = @TOTAL_DEFECTS + @TOTAL_DECLARATIONS - @DEFECTS_ONLINE_CONFIRMED
+
+						-------------------------
+
+						SELECT @TOTAL_FRESH_VEH_DEFECTS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND  
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						SH.VEHICLE_ENTRY = 1 AND VDH.DECLARATION_TYPE IN(1,2,3) AND VDH.IS_REOCCURED = 0 AND 
+						DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+
+						SELECT @TOTAL_FRESH_VEH_DECLARATIONS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND  
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						SH.VEHICLE_ENTRY = 1 AND VDH.DECLARATION_TYPE IN(4) AND VDH.IS_REOCCURED = 0 AND 
+						DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+
+						SELECT @DEFECTS_FRESH_VEH_ONLINE_CONFIRMED = COUNT(DISTINCT PK_ID) FROM (
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND VEHICLE_ENTRY = 1 AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @ExportLineId ORDER BY PK_ID ASC
+						)
+						EXPORT_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+						SH.VEHICLE_ENTRY = 1 AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND  
+						VDH.UPDATE_DATE <= ISNULL(EXPORT_LINE_SCAN_DTLS.SCANNED_DATE,GETDATE()) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL 
+
+						UNION 
+
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND VEHICLE_ENTRY = 1 AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @ExportLineId ORDER BY PK_ID ASC
+						)
+						EXPORT_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+						SCANNED_DATE > EXPORT_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @ExportLineId ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_EXPORT
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND  
+						SH.VEHICLE_ENTRY = 1 AND  
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+						VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_EXPORT.SCANNED_DATE,GETDATE()) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL 
+
+						UNION
+
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND VEHICLE_ENTRY = 1 AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @ExportLineId ORDER BY PK_ID ASC
+						)
+						EXPORT_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+						SCANNED_DATE > EXPORT_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @ExportLineId ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_EXPORT
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+						SCANNED_DATE > NEXT_SCAN_AFTER_EXPORT.SCANNED_DATE AND PK_ID_LINE <> @KakuLineId ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_KAKU
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.IS_REOCCURED = 0 AND 
+						(NEXT_SCAN_AFTER_EXPORT.PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_EXPORT.PK_ID_LINE IS NULL) AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND SH.VEHICLE_ENTRY = 1 AND  
+						VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU.SCANNED_DATE,GETDATE()) AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL 
+						)TMP_ONLINE_CONFIRMED
+
+						SET @DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED = @TOTAL_FRESH_VEH_DEFECTS + @TOTAL_FRESH_VEH_DECLARATIONS - @DEFECTS_FRESH_VEH_ONLINE_CONFIRMED
+
+						SET @TOTAL_WIP_VEH_DEFECTS = @TOTAL_DEFECTS - @TOTAL_FRESH_VEH_DEFECTS
+						SET @TOTAL_WIP_VEH_DECLARATIONS = @TOTAL_DECLARATIONS - @TOTAL_FRESH_VEH_DECLARATIONS
+						SET @DEFECTS_WIP_VEH_ONLINE_CONFIRMED = @DEFECTS_ONLINE_CONFIRMED - @DEFECTS_FRESH_VEH_ONLINE_CONFIRMED
+						SET @DEFECTS_WIP_VEH_OFFLINE_CONFIRMED = @DEFECTS_OFFLINE_CONFIRMED - @DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED
+
+						SELECT @TOTAL_DEFECTS TOTAL_DEFECTS,
+						@TOTAL_DECLARATIONS TOTAL_DECLARATIONS,
+						@DEFECTS_ONLINE_CONFIRMED DEFECTS_ONLINE_CONFIRMED,
+						@DEFECTS_OFFLINE_CONFIRMED DEFECTS_OFFLINE_CONFIRMED,
+						@TOTAL_FRESH_VEH_DEFECTS TOTAL_FRESH_VEH_DEFECTS,
+						@TOTAL_FRESH_VEH_DECLARATIONS TOTAL_FRESH_VEH_DECLARATIONS,
+						@DEFECTS_FRESH_VEH_ONLINE_CONFIRMED DEFECTS_FRESH_VEH_ONLINE_CONFIRMED,
+						@DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED,
+						@TOTAL_WIP_VEH_DEFECTS TOTAL_WIP_VEH_DEFECTS,
+						@TOTAL_WIP_VEH_DECLARATIONS TOTAL_WIP_VEH_DECLARATIONS,
+						@DEFECTS_WIP_VEH_ONLINE_CONFIRMED DEFECTS_WIP_VEH_ONLINE_CONFIRMED,
+						@DEFECTS_WIP_VEH_OFFLINE_CONFIRMED DEFECTS_WIP_VEH_OFFLINE_CONFIRMED
+
+						DROP TABLE #TMP_R_VEH_DEFECT_H
+						DROP TABLE #TMP_R_VEH_DEFECT_D";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpVehDef);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpVehDef.Rows != null && tmpVehDef.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpVehDef.Rows)
+                {
+                    VEHICLE_DEFECT_SUMMARY vehicleDef = new VEHICLE_DEFECT_SUMMARY();
+                    vehicleDef.TOTAL_DEFECTS = row["TOTAL_DEFECTS"].ToString();
+                    vehicleDef.TOTAL_DECLARATIONS = row["TOTAL_DECLARATIONS"].ToString();
+                    vehicleDef.DEFECTS_ONLINE_CONFIRMED = row["DEFECTS_ONLINE_CONFIRMED"].ToString();
+                    vehicleDef.DEFECTS_OFFLINE_CONFIRMED = row["DEFECTS_OFFLINE_CONFIRMED"].ToString();
+                    vehicleDef.TOTAL_FRESH_VEH_DEFECTS = row["TOTAL_FRESH_VEH_DEFECTS"].ToString();
+                    vehicleDef.TOTAL_FRESH_VEH_DECLARATIONS = row["TOTAL_FRESH_VEH_DECLARATIONS"].ToString();
+                    vehicleDef.DEFECTS_FRESH_VEH_ONLINE_CONFIRMED = row["DEFECTS_FRESH_VEH_ONLINE_CONFIRMED"].ToString();
+                    vehicleDef.DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED = row["DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED"].ToString();
+                    vehicleDef.TOTAL_WIP_VEH_DEFECTS = row["TOTAL_WIP_VEH_DEFECTS"].ToString();
+                    vehicleDef.TOTAL_WIP_VEH_DECLARATIONS = row["TOTAL_WIP_VEH_DECLARATIONS"].ToString();
+                    vehicleDef.DEFECTS_WIP_VEH_ONLINE_CONFIRMED = row["DEFECTS_WIP_VEH_ONLINE_CONFIRMED"].ToString();
+                    vehicleDef.DEFECTS_WIP_VEH_OFFLINE_CONFIRMED = row["DEFECTS_WIP_VEH_OFFLINE_CONFIRMED"].ToString();
+                    op.VehicleDefectData = vehicleDef;
+                }
+            }
+            tmpVehDef.Clear();
+
+            ///Vehicle Summary Data
+            DataTable tmpVehicle = new DataTable();
+            #region Vehicle Summary Query
+            if (ip.ModelId == 0)
+            {
+                modelCondition = ""; // No condition for ModelId
+            }
+            else
+            {
+                modelCondition = "AND SM.PK_ID_MODEL = @ModelId";
+            }
+            if (ip.LineCode == "0")
+            {
+                LinecodeCondition = "";
+            }
+            else
+            {
+                LinecodeCondition = " AND SH.LINE_CODE = @Linecode";
+            }
+
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @Qtr INT
+						DECLARE @ModelId INT
+						DECLARE @Linecode VARCHAR(20)
+						DECLARE @DivisionId INT
+
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @ModelId = " + ip.ModelId + @"
+						SET @Linecode = '" + ip.LineCode + @"'
+						SET @DivisionId = " + ip.DivisionId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						SELECT RV.* INTO #TMP_R_VEHICLE FROM VW_R_VEHICLE RV
+						LEFT JOIN TB_M_SUFFIX_MASTER SM ON SM.VEHICLE_SUFFIX_CODE = RV.SUFFIX_CD
+						WHERE RV.PK_ID IN(
+						SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE  AND SH.PK_ID_DIVISION= @DivisionId " + LinecodeCondition +@"
+						)" + modelCondition + @";
+
+						DECLARE @TOTAL_VEHICLES INT
+						DECLARE @TOTAL_INSPECTION INT
+						DECLARE @RE_INSPECTION_PERCENT NUMERIC(18,0)
+
+						DECLARE @FRESH_VEH INT
+						DECLARE @FRESH_VEH_INSPECTION INT
+						DECLARE @FRESH_VEH_RE_INSPECTION_PERCENT NUMERIC(18,0)
+
+						DECLARE @WIP_VEHICLES INT
+						DECLARE @WIP_VEH_INSPECTION INT
+						DECLARE @WIP_RE_INSPECTION_PERCENT NUMERIC(18,0)
+
+						DECLARE @TOTAL_EXPORT_VEHICLES INT
+						DECLARE @EXPORT_LN_FIRST_VEH INT
+						DECLARE @DOK_VEHICLES INT
+						DECLARE @DOK_PERCENT DECIMAL
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						--AND PK_ID_LINE = 17 AND PK_ID_PROCESS = 0
+						AND PK_ID_LINE = " + _ppoInspectionValue + @" AND PK_ID_PROCESS = 0
+						SELECT @TOTAL_INSPECTION = COUNT(*) FROM
+						(SELECT distinct PK_ID_VEHICLE,VEHICLE_ENTRY FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						--AND PK_ID_LINE = 17 AND PK_ID_PROCESS = 0)VEH_INSPECTION_DETAILS
+						AND PK_ID_LINE = " + _ppoInspectionValue + @" AND PK_ID_PROCESS = 0)VEH_INSPECTION_DETAILS
+
+						SELECT @EXPORT_LN_FIRST_VEH = COUNT(DISTINCT SH.PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = " + _ppoInspectionValue + @" AND PK_ID_PROCESS = 0 ORDER BY PK_ID ASC
+						)
+						EXPORT_LINE_SCAN_DTLS
+						WHERE SH.PK_ID_PROCESS = 0 AND EXPORT_LINE_SCAN_DTLS.SCANNED_DATE >= @FROM_DATE AND EXPORT_LINE_SCAN_DTLS.SCANNED_DATE <= @TO_DATE AND EXPORT_LINE_SCAN_DTLS.SCANNED_DATE IS NOT NULL
+
+						SET @RE_INSPECTION_PERCENT = CAST(ROUND(CAST((@TOTAL_INSPECTION - @TOTAL_VEHICLES) AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2,2) AS numeric(36,2))*100
+
+						SELECT @FRESH_VEH = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST
+						--WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = 17 AND VEHICLE_ENTRY = 1
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = " + _ppoInspectionValue + @" AND VEHICLE_ENTRY = 1
+						SELECT @FRESH_VEH_INSPECTION = COUNT(*) FROM 
+						(SELECT distinct PK_ID_VEHICLE,VEHICLE_ENTRY FROM #TMP_R_VEH_PR_SCAN_HIST
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_LINE = " + _ppoInspectionValue + @" AND PK_ID_PROCESS = 0 AND PK_ID_VEHICLE IN(
+						SELECT DISTINCT PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = " + _ppoInspectionValue + @" AND VEHICLE_ENTRY = 1
+						)
+						)FRESH_VEH_INSPECTION_DETAILS
+
+						SELECT @DOK_VEHICLES = COUNT(DISTINCT SH.PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = " + _ppoInspectionValue + @" AND PK_ID_PROCESS = 0 ORDER BY PK_ID ASC
+						)
+						EXPORT_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE <>" + _ppoInspectionValue + @" AND PK_ID_LINE <> " + _csInspectionValue + @" AND 
+						SCANNED_DATE > EXPORT_LINE_SCAN_DTLS.SCANNED_DATE ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE <> 10 AND PK_ID_LINE <> 3 AND  
+						SCANNED_DATE > NEXT_SCAN_DTLS.SCANNED_DATE ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_KAKU_DTLS
+						WHERE EXPORT_LINE_SCAN_DTLS.SCANNED_DATE >= @FROM_DATE AND EXPORT_LINE_SCAN_DTLS.SCANNED_DATE <= @TO_DATE AND SH.PK_ID_PROCESS = 0 
+						AND NEXT_SCAN_DTLS.PK_ID_LINE = 10 AND 
+						NEXT_SCAN_DTLS.SCANNED_DATE IS NOT NULL 
+						AND RV.KAKU_STATUS = 1 AND RV.UPDATE_ON <= ISNULL(NEXT_SCAN_AFTER_KAKU_DTLS.SCANNED_DATE,GETDATE()) 
+
+						SET @DOK_PERCENT = CAST(ROUND(CAST(@DOK_VEHICLES AS DECIMAL)/CASE @EXPORT_LN_FIRST_VEH WHEN 0 THEN 1 ELSE @EXPORT_LN_FIRST_VEH END,2,2) AS numeric(36,2))*100
+
+						SET @FRESH_VEH_RE_INSPECTION_PERCENT = CAST(ROUND(CAST((@FRESH_VEH_INSPECTION - @FRESH_VEH) AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2,2) AS numeric(36,2))*100
+
+						SET @WIP_VEHICLES = @TOTAL_VEHICLES - @FRESH_VEH
+						SET @WIP_VEH_INSPECTION = @TOTAL_INSPECTION - @FRESH_VEH_INSPECTION
+						SET @WIP_RE_INSPECTION_PERCENT = CAST(ROUND(CAST((@WIP_VEH_INSPECTION - @WIP_VEHICLES) AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2,2) AS numeric(36,2))*100
+
+						SELECT @TOTAL_VEHICLES TOTAL_VEHICLES,
+						@TOTAL_INSPECTION TOTAL_INSPECTION,
+						CONCAT(CAST(@RE_INSPECTION_PERCENT AS VARCHAR(20)),'%') RE_INSPECTION_PERCENT,
+						@FRESH_VEH FRESH_VEH,
+						@FRESH_VEH_INSPECTION FRESH_VEH_INSPECTION,
+						CONCAT(CAST(@FRESH_VEH_RE_INSPECTION_PERCENT AS VARCHAR(20)),'%') FRESH_VEH_RE_INSPECTION_PERCENT,
+						@WIP_VEHICLES WIP_VEHICLES,
+						@WIP_VEH_INSPECTION WIP_VEH_INSPECTION,
+						CONCAT(CAST(@WIP_RE_INSPECTION_PERCENT AS VARCHAR(20)),'%') WIP_RE_INSPECTION_PERCENT,
+						@TOTAL_VEHICLES TOTAL_EXPORT_VEHICLES,
+						@EXPORT_LN_FIRST_VEH EXPORT_LN_FIRST_VEH,
+						@DOK_VEHICLES DOK_VEHICLES,
+						@DOK_PERCENT DOK_PERCENT
+
+						DROP TABLE #TMP_R_VEHICLE";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpVehicle);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpVehicle.Rows != null && tmpVehicle.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpVehicle.Rows)
+                {
+                    VEHICLE_SUMMARY vehicle = new VEHICLE_SUMMARY();
+                    vehicle.TOTAL_VEHICLES = row["TOTAL_VEHICLES"].ToString();
+                    vehicle.TOTAL_INSPECTION = row["TOTAL_INSPECTION"].ToString();
+                    vehicle.RE_INSPECTION_PERCENT = row["RE_INSPECTION_PERCENT"].ToString();
+                    vehicle.FRESH_VEH = row["FRESH_VEH"].ToString();
+                    vehicle.FRESH_VEH_INSPECTION = row["FRESH_VEH_INSPECTION"].ToString();
+                    vehicle.FRESH_VEH_RE_INSPECTION_PERCENT = row["FRESH_VEH_RE_INSPECTION_PERCENT"].ToString();
+                    vehicle.WIP_VEHICLES = row["WIP_VEHICLES"].ToString();
+                    vehicle.WIP_VEH_INSPECTION = row["WIP_VEH_INSPECTION"].ToString();
+                    vehicle.WIP_RE_INSPECTION_PERCENT = row["WIP_RE_INSPECTION_PERCENT"].ToString();
+                    vehicle.TOTAL_EXPORT_VEHICLES = row["TOTAL_EXPORT_VEHICLES"].ToString();
+                    vehicle.EXPORT_LN_FIRST_VEH = row["EXPORT_LN_FIRST_VEH"].ToString();
+                    vehicle.DOK_VEHICLES = row["DOK_VEHICLES"].ToString();
+                    vehicle.DOK_PERCENT = row["DOK_PERCENT"].ToString();
+                    op.VehicleData = vehicle;
+                }
+            }
+            tmpVehicle.Clear();
+
+            ///Vehicle Offline Summary Data
+            DataTable tmpVehOff = new DataTable();
+            #region Vehicle Offline Summary Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @Qtr INT
+
+					    SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+
+						DECLARE @LineId INT
+						--SET @LineId = 17
+						SET @LineId = " + _ppoInspectionValue + @"
+
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						--SELECT * INTO #TMP_R_VEH_DEFECT_H FROM VW_R_VEH_DEFECT_H WHERE PK_ID_VEHICLE IN(
+						--SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+						--WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						--)
+	
+						SELECT * INTO #TMP_R_VEH_DEFECT_H FROM VW_R_VEH_DEFECT_H WHERE PK_ID_VEHICLE IN(
+						SELECT DISTINCT SH.PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						)
+
+						SELECT * INTO #TMP_R_VEH_DEFECT_D FROM VW_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT IN(
+						SELECT PK_ID FROM #TMP_R_VEH_DEFECT_H
+						)
+
+						DECLARE @TOTAL_VEHICLES INT
+						DECLARE @ZERO_DEFECT INT
+						DECLARE @WITH_PENDING INT
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST 
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0
+
+						SELECT @ZERO_DEFECT = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0 AND PK_ID_VEHICLE NOT IN(
+						SELECT PK_ID_VEHICLE FROM #TMP_R_VEH_DEFECT_H VDH 
+						JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS 
+						OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						WHERE VDH.DECLARATION_TYPE IN(1,2,3,4) AND PM.PK_ID_LINE = @LineId AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL
+						)
+
+						SELECT @WITH_PENDING = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0 AND PK_ID_VEHICLE IN(
+						SELECT PK_ID_VEHICLE FROM #TMP_R_VEH_DEFECT_H VDH 
+						JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS 
+						OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						WHERE VDH.DECLARATION_TYPE IN(1,2,3,4) AND PM.PK_ID_LINE = @LineId AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL
+						)
+
+						SELECT @TOTAL_VEHICLES TOTAL_VEHICLES,@ZERO_DEFECT ZERO_DEFECT,@WITH_PENDING WITH_PENDING
+
+						DROP TABLE #TMP_R_VEH_PR_SCAN_HIST
+						DROP TABLE #TMP_R_VEH_DEFECT_H
+						DROP TABLE #TMP_R_VEH_DEFECT_D";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpVehOff);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpVehOff.Rows != null && tmpVehOff.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpVehOff.Rows)
+                {
+                    VEHICLE_OFFLINE_SUMMARY vehicleOff = new VEHICLE_OFFLINE_SUMMARY();
+                    vehicleOff.TOTAL_VEHICLES = row["TOTAL_VEHICLES"].ToString();
+                    vehicleOff.ZERO_DEFECT = row["ZERO_DEFECT"].ToString();
+                    vehicleOff.WITH_PENDING = row["WITH_PENDING"].ToString();
+                    op.VehicleOfflineData = vehicleOff;
+                }
+            }
+            tmpVehOff.Clear();
+
+            return rc;
+        }
+
+        public int GetRealTimeReportsExportDataDpv(ref GetRealTimeReportsDataIP ip, ref GetRealTimeReportsDataOP op)
+        {
+            Initialize(ip);
+            ///Rank Data
+            DataTable tmRank = new DataTable();
+            string modelCondition = "";
+            string LinecodeCondition = "";
+            #region Rank Query
+            if (ip.ModelId == 0)
+            {
+                modelCondition = ""; // No condition for ModelId
+            }
+            else
+            {
+                modelCondition = "AND SM.PK_ID_MODEL = @ModelId";
+            }
+            if (ip.LineCode == "0")
+            {
+                LinecodeCondition = "";
+            }
+            else
+            {
+                LinecodeCondition = " AND SH.LINE_CODE = @Linecode";
+            }
+
+            string SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+								DECLARE @ShiftId INT
+								DECLARE @Qtr INT
+								DECLARE @ExportLineId INT
+								DECLARE @KakuLineId INT
+								DECLARE @ModelId INT
+								DECLARE @Linecode VARCHAR(20)
+								DECLARE @DivisionId INT
+
+								SET @ReportDate = '" + ip.ReportDate + @"'
+								SET @ShiftId = " + ip.ShiftId + @"
+								SET @Qtr = " + ip.Qtr + @"
+								--SET @ExportLineId = 17
+								SET @ExportLineId = " + _ppoInspectionValue + @"
+								SET @KakuLineId = " + ip.KakuLineId + @"
+								SET @ModelId = " + ip.ModelId + @"
+								SET @Linecode = '" + ip.LineCode + @"'
+								SET @DivisionId = " + ip.DivisionId + @"
+
+								DECLARE @FROM_DATE DATETIME
+								DECLARE @TO_DATE DATETIME
+
+								EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+								--SELECT * INTO #TMP_R_VEH_PR_SCAN_HIST FROM VW_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE IN(
+								--SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+								--WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+								--)
+
+								
+								SELECT SH.* INTO #TMP_R_VEH_PR_SCAN_HIST FROM VW_R_VEH_PR_SCAN_HIST SH
+								LEFT JOIN VW_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+								LEFT JOIN TB_M_SUFFIX_MASTER SM ON SM.VEHICLE_SUFFIX_CODE = RV.SUFFIX_CD
+								WHERE SH.PK_ID_VEHICLE IN(
+								SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+								WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+								) AND SH.PK_ID_DIVISION= @DivisionId " + LinecodeCondition +@" " + modelCondition + @";
+								
+								--SELECT * INTO #TMP_OFFLINE_SCAN FROM VW_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE IN		(SELECT PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST) AND PK_ID_LINE = 12
+								SELECT * INTO #TMP_OFFLINE_SCAN FROM VW_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE IN		(SELECT PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST) AND PK_ID_LINE = " + _repairOfflineId + @"
+								SELECT RV.PK_ID,RV.KAKU_STATUS,RV.UPDATE_ON,
+								EXPORT_LINE_SCAN_DTLS.SCANNED_DATE EXPORT_LINE_SCAN_DTLS_SCANNED_DATE,
+								NEXT_SCAN_AFTER_EXPORT.PK_ID_LINE NEXT_SCAN_AFTER_EXPORT_PK_ID_LINE,NEXT_SCAN_AFTER_EXPORT.SCANNED_DATE NEXT_SCAN_AFTER_EXPORT_SCANNED_DATE,
+								KAKU_LINE_SCAN_DTLS.SCANNED_DATE KAKU_LINE_SCAN_DTLS_SCANNED_DATE,
+								NEXT_SCAN_AFTER_KAKU.PK_ID_LINE NEXT_SCAN_AFTER_KAKU_PK_ID_LINE,NEXT_SCAN_AFTER_KAKU.SCANNED_DATE NEXT_SCAN_AFTER_KAKU_SCANNED_DATE
+								INTO #TMP_R_VEHICLE FROM VW_R_VEHICLE RV
+								LEFT JOIN TB_M_SUFFIX_MASTER SM ON SM.VEHICLE_SUFFIX_CODE = RV.SUFFIX_CD
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = RV.PK_ID AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @ExportLineId ORDER BY PK_ID ASC
+								)
+								EXPORT_LINE_SCAN_DTLS
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = RV.PK_ID AND 
+								SCANNED_DATE > EXPORT_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @ExportLineId ORDER BY PK_ID ASC
+								)
+								NEXT_SCAN_AFTER_EXPORT
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = RV.PK_ID 
+								AND SCANNED_DATE > NEXT_SCAN_AFTER_EXPORT.SCANNED_DATE AND PK_ID_LINE = @KakuLineId ORDER BY PK_ID ASC
+								)
+								KAKU_LINE_SCAN_DTLS
+								OUTER APPLY(
+								SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = RV.PK_ID AND 
+								SCANNED_DATE > NEXT_SCAN_AFTER_EXPORT.SCANNED_DATE AND PK_ID_LINE <> @KakuLineId ORDER BY PK_ID ASC
+								)
+								NEXT_SCAN_AFTER_KAKU
+								WHERE RV.PK_ID IN(
+								SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+								WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE  AND SH.PK_ID_DIVISION= @DivisionId " + LinecodeCondition +@"
+								)" + modelCondition + @";
+
+								SELECT PK_ID,PK_ID_PROCESS,PK_ID_VEHICLE,PK_ID_DEFECT_RANK,IS_CLOSED,DEFECT_NO,DECLARATION_TYPE,IS_REOCCURED,CREATED_DATE,UPDATE_DATE,
+								DEFECT_STATUS.REINSPECTION_DECISION,DEFECT_STATUS.PK_ID_RESP_SHOP INTO #TMP_R_VEH_DEFECT_H 
+								FROM VW_R_VEH_DEFECT_H VDH
+								OUTER APPLY(
+										SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP FROM VW_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+								)DEFECT_STATUS
+								WHERE PK_ID_VEHICLE IN(SELECT PK_ID FROM #TMP_R_VEHICLE) AND DEFECT_NO LIKE '%EX%'
+
+								DECLARE @TOTAL_VEHICLES INT
+
+								SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST 
+								--WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND ACTION_INITIATED <> 0 AND PK_ID_LINE = 17
+								WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND ACTION_INITIATED <> 0 AND PK_ID_LINE = " + _ppoInspectionValue + @"
+								SELECT PK_ID,DEFECT_RANK_NAME,DISPLAY_SEQUENCE,
+								CAST(ROUND(CAST(TOTAL_DEFECTS.DEFECTS_COUNT AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DEFECTS_COUNT,
+								CAST(ROUND(CAST(INSPECTION_DEFECTS.INSPECTION_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) INSPECTION_DEFECTS,
+								CAST(ROUND(CAST(DECLARATION_DEFECTS.DECLARATION_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DECLARATION_DEFECTS,
+								CAST(ROUND(CAST(TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) ONLINE_DEFECTS,
+								CAST(ROUND(CAST((TOTAL_DEFECTS.DEFECTS_COUNT - TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS) AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) OFFLINE_DEFECTS
+								FROM TB_M_DEFECT_RANK_MASTER DRM
+								OUTER APPLY(
+									SELECT COUNT(DISTINCT VDH.PK_ID) DEFECTS_COUNT FROM #TMP_R_VEH_DEFECT_H VDH
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+									VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DECLARATION_TYPE IN(1,2,3,4) AND 
+									VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL
+								)TOTAL_DEFECTS
+								OUTER APPLY(
+									SELECT COUNT(DISTINCT VDH.PK_ID) INSPECTION_DEFECTS FROM #TMP_R_VEH_DEFECT_H VDH
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+									VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DECLARATION_TYPE IN(1,2,3) AND 
+									VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL
+								)INSPECTION_DEFECTS
+								OUTER APPLY(
+									SELECT COUNT(DISTINCT VDH.PK_ID) DECLARATION_DEFECTS FROM #TMP_R_VEH_DEFECT_H VDH
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND
+									VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND DECLARATION_TYPE IN(4) AND 
+									VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL
+								)DECLARATION_DEFECTS
+								OUTER APPLY(
+									SELECT COUNT(DISTINCT PK_ID) ONLINE_DEFECTS FROM (
+			
+											SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+											JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+											JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+											LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+											JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+											OUTER APPLY(
+											SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+											)LINE_ENDSCAN_STATUS
+											OUTER APPLY(
+										SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE
+										ORDER BY PK_ID ASC
+										)OFFLINE_LENDSCAN_STATUS
+											WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+											VDH.DEFECT_NO NOT LIKE '%CS%' AND
+											VDH.DECLARATION_TYPE IN(1,2,3,4) AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+											VDH.IS_CLOSED = 1 AND VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_EXPORT_SCANNED_DATE,GETDATE()) AND 
+											VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+											UNION
+
+											SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+											JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+											JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+											LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+											JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+											OUTER APPLY(
+											SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+											)LINE_ENDSCAN_STATUS
+											OUTER APPLY(
+										SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE
+										ORDER BY PK_ID ASC
+										)OFFLINE_LENDSCAN_STATUS
+											WHERE PK_ID_DEFECT_RANK = DRM.PK_ID AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.IS_REOCCURED = 0 AND VDH.DEFECT_NO NOT LIKE '%CS%' AND
+											(NEXT_SCAN_AFTER_EXPORT_PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_EXPORT_PK_ID_LINE IS NULL) AND 
+											VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+											VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU_SCANNED_DATE,GETDATE()) AND 
+											VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION IS NOT NULL AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+											)TMP_ONLINE_CONFIRMED
+								)TOTAL_ONLINE_CONFIRMED
+								WHERE IS_ACTIVE = 1 ORDER BY DISPLAY_SEQUENCE";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmRank);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmRank.Rows != null && tmRank.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmRank.Rows)
+                {
+                    RANK_WISE rank = new RANK_WISE();
+                    rank.PK_ID = row["PK_ID"].ToString();
+                    rank.DEFECT_RANK_NAME = row["DEFECT_RANK_NAME"].ToString();
+                    rank.DISPLAY_SEQUENCE = row["DISPLAY_SEQUENCE"].ToString();
+                    rank.DEFECTS_COUNT = row["DEFECTS_COUNT"].ToString();
+                    rank.INSPECTION_DEFECTS = row["INSPECTION_DEFECTS"].ToString();
+                    rank.DECLARATION_DEFECTS = row["DECLARATION_DEFECTS"].ToString();
+                    rank.ONLINE_DEFECTS = row["ONLINE_DEFECTS"].ToString();
+                    rank.OFFLINE_DEFECTS = row["OFFLINE_DEFECTS"].ToString();
+                    op.RankData.Add(rank);
+                }
+            }
+            tmRank.Clear();
+
+            ///Shop Data
+			DataTable tmpShop = new DataTable();
+            #region Shop Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @Qtr INT
+						DECLARE @ExportLineId INT
+						DECLARE @KakuLineId INT
+
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						--SET @ExportLineId = 17
+						SET @ExportLineId = " + _ppoInspectionValue + @"
+
+                        SET @KakuLineId = " + ip.KakuLineId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @TOTAL_VEHICLES INT
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST 
+						--WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND ACTION_INITIATED <> 0 AND PK_ID_LINE = 17
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND ACTION_INITIATED <> 0 AND PK_ID_LINE = " + _ppoInspectionValue + @"
+						SELECT PK_ID,DEFECT_RESP_SHOP_NAME,DISPLAY_SEQUENCE,
+						CAST(ROUND(CAST(TOTAL_DEFECTS.DEFECTS_COUNT AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DEFECTS_COUNT,
+						CAST(ROUND(CAST(INSPECTION_DEFECTS.INSPECTION_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) INSPECTION_DEFECTS,
+						CAST(ROUND(CAST(DECLARATION_DEFECTS.DECLARATION_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DECLARATION_DEFECTS,
+						CAST(ROUND(CAST(TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) ONLINE_DEFECTS,
+						CAST(ROUND(CAST((TOTAL_DEFECTS.DEFECTS_COUNT - TOTAL_ONLINE_CONFIRMED.ONLINE_DEFECTS) AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) OFFLINE_DEFECTS,
+						CAST(ROUND(CAST(OFFLINE_VEHICLES.OFFLINE_VEHICLES_COUNT AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) OFFLINE_VEHICLES_DPV,
+						OFFLINE_VEHICLES.OFFLINE_VEHICLES_COUNT,
+						100 * (FIRST_EXPORT_SCAN_DTLS.TOTAL_VEHICLES - OFFLINE_VEHICLES.OFFLINE_VEHICLES_COUNT)/CASE FIRST_EXPORT_SCAN_DTLS.TOTAL_VEHICLES WHEN 0 THEN 1 ELSE FIRST_EXPORT_SCAN_DTLS.TOTAL_VEHICLES END DOK_PERCENT
+						FROM TB_M_DEFECT_RESP_MASTER DRM
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) DEFECTS_COUNT FROM #TMP_R_VEH_DEFECT_H VDH 
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND 
+							((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND 
+							VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION is NOT null
+						)TOTAL_DEFECTS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) INSPECTION_DEFECTS FROM #TMP_R_VEH_DEFECT_H VDH 
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+							VDH.DECLARATION_TYPE IN(1,2,3) AND VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION is NOT null
+							AND VDH.DEFECT_NO NOT LIKE '%CS%'
+						)INSPECTION_DEFECTS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) DECLARATION_DEFECTS FROM #TMP_R_VEH_DEFECT_H VDH 
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+							VDH.DECLARATION_TYPE IN(4) AND VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION is NOT null
+							AND VDH.DEFECT_NO NOT LIKE '%CS%'
+						)DECLARATION_DEFECTS
+						OUTER APPLY(
+									SELECT COUNT(DISTINCT PK_ID) ONLINE_DEFECTS FROM (
+									SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+									JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE
+									ORDER BY PK_ID ASC
+									)OFFLINE_LENDSCAN_STATUS
+									WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+									VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND VDH.DEFECT_NO NOT LIKE '%CS%' AND
+									VDH.DECLARATION_TYPE IN(1,2,3,4) AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+									VDH.IS_CLOSED = 1 AND VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_EXPORT_SCANNED_DATE,GETDATE()) AND 
+									VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION is NOT null AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+
+									UNION
+
+									SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+									JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE
+									ORDER BY PK_ID ASC
+									)OFFLINE_LENDSCAN_STATUS
+									WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.IS_REOCCURED = 0 AND VDH.DEFECT_NO NOT LIKE '%CS%' AND
+									VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND (NEXT_SCAN_AFTER_EXPORT_PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_EXPORT_PK_ID_LINE IS NULL) AND 
+									VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+									VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU_SCANNED_DATE,GETDATE()) AND 
+									VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION is NOT null AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL
+									AND SUBSTRING(VDH.DEFECT_NO, 1, 2) <> 'OF'
+									)TMP_ONLINE_CONFIRMED
+						)TOTAL_ONLINE_CONFIRMED
+						OUTER APPLY
+						(
+							SELECT COUNT(DISTINCT PK_ID_VEHICLE) OFFLINE_VEHICLES_COUNT FROM (
+							SELECT DISTINCT VDH.PK_ID_VEHICLE FROM #TMP_R_VEH_DEFECT_H VDH 
+							JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							EXPORT_LINE_SCAN_DTLS_SCANNED_DATE IS NOT NULL AND EXPORT_LINE_SCAN_DTLS_SCANNED_DATE >= @FROM_DATE AND EXPORT_LINE_SCAN_DTLS_SCANNED_DATE <= @TO_DATE AND 
+							VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_REOCCURED = 0 AND VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION is NOT null
+							AND VDH.PK_ID NOT IN(
+								SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+									JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = VDH.PK_ID_VEHICLE
+									LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+									JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+									OUTER APPLY(
+									SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+									)LINE_ENDSCAN_STATUS
+									WHERE EXPORT_LINE_SCAN_DTLS_SCANNED_DATE IS NOT NULL AND EXPORT_LINE_SCAN_DTLS_SCANNED_DATE >= @FROM_DATE AND EXPORT_LINE_SCAN_DTLS_SCANNED_DATE <= @TO_DATE AND 
+									VDH.IS_REOCCURED = 0 AND VDH.PK_ID_RESP_SHOP = DRM.PK_ID AND 
+									(NEXT_SCAN_AFTER_EXPORT_PK_ID_LINE = @KakuLineId OR VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_EXPORT_SCANNED_DATE,GETDATE()) OR NEXT_SCAN_AFTER_EXPORT_PK_ID_LINE IS NULL) AND 
+									VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE) OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+									VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU_SCANNED_DATE,GETDATE()) AND 
+									VDH.REINSPECTION_DECISION <> 'Not a Defect' AND  VDH.REINSPECTION_DECISION is NOT null
+							)
+							)TMP_OFFLINE_VEHICLES
+						)OFFLINE_VEHICLES
+						OUTER APPLY(
+									SELECT COUNT(DISTINCT SH.PK_ID_VEHICLE) TOTAL_VEHICLES FROM #TMP_R_VEH_PR_SCAN_HIST SH
+									JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+									OUTER APPLY(
+									SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = @ExportLineId AND PK_ID_PROCESS = 0 ORDER BY PK_ID ASC
+									)
+									FINAL_LINE_SCAN_DTLS
+									WHERE SH.PK_ID_PROCESS = 0 AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE >= @FROM_DATE AND FINAL_LINE_SCAN_DTLS.SCANNED_DATE <= @TO_DATE
+						)FIRST_EXPORT_SCAN_DTLS
+						WHERE IS_ACTIVE = 1 ORDER BY DISPLAY_SEQUENCE
+
+						DROP TABLE #TMP_R_VEHICLE
+						DROP TABLE #TMP_R_VEH_DEFECT_H";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpShop);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpShop.Rows != null && tmpShop.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpShop.Rows)
+                {
+                    SHOP_WISE shop = new SHOP_WISE();
+                    shop.PK_ID = row["PK_ID"].ToString();
+                    shop.DEFECT_RESP_SHOP_NAME = row["DEFECT_RESP_SHOP_NAME"].ToString();
+                    shop.DISPLAY_SEQUENCE = row["DISPLAY_SEQUENCE"].ToString();
+                    shop.DEFECTS_COUNT = row["DEFECTS_COUNT"].ToString();
+                    shop.INSPECTION_DEFECTS = row["INSPECTION_DEFECTS"].ToString();
+                    shop.DECLARATION_DEFECTS = row["DECLARATION_DEFECTS"].ToString();
+                    shop.ONLINE_DEFECTS = row["ONLINE_DEFECTS"].ToString();
+                    shop.OFFLINE_DEFECTS = row["OFFLINE_DEFECTS"].ToString();
+                    shop.OFFLINE_VEHICLES_COUNT = row["OFFLINE_VEHICLES_COUNT"].ToString();
+                    shop.DOK_PERCENT = row["DOK_PERCENT"].ToString();
+                    op.ShopData.Add(shop);
+                }
+            }
+            tmpShop.Clear();
+
+            ///Rank & Shop Data
+            DataTable tmpRankShop = new DataTable();
+            #region Rank & Shop Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @Qtr INT
+
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						--SELECT * INTO #TMP_R_VEH_DEFECT_H FROM VW_R_VEH_DEFECT_H WHERE PK_ID_VEHICLE IN(
+						--SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+						--WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						--) AND DEFECT_NO LIKE '%EX%'
+
+						SELECT * INTO #TMP_R_VEH_DEFECT_H FROM VW_R_VEH_DEFECT_H WHERE PK_ID_VEHICLE IN(
+						SELECT DISTINCT SH.PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						) AND DEFECT_NO LIKE '%EX%'
+
+
+						SELECT * INTO #TMP_R_VEH_DEFECT_D FROM VW_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT IN(
+						SELECT PK_ID FROM #TMP_R_VEH_DEFECT_H
+						)
+
+						DECLARE @RANK_NAME VARCHAR(100)
+						DECLARE @SHOP_NAME VARCHAR(100)
+						SELECT TOP 1 @RANK_NAME = DEFECT_RANK_NAME FROM TB_M_DEFECT_RANK_MASTER
+						SELECT TOP 1 @SHOP_NAME = DEFECT_RESP_SHOP_NAME FROM TB_M_DEFECT_RESP_MASTER
+
+						SELECT DRM.DISPLAY_SEQUENCE,DRM.PK_ID,DRM.DEFECT_RESP_SHOP_NAME,DRM2.DEFECT_RANK_NAME,DRM2.DISPLAY_SEQUENCE RANK_ORDER INTO #ALL_COMBINATIONS FROM TB_M_DEFECT_RESP_MASTER DRM
+						CROSS JOIN TB_M_DEFECT_RANK_MASTER DRM2
+
+						DECLARE @TOTAL_VEHICLES INT
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST 
+						--WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND ACTION_INITIATED <> 0 AND PK_ID_LINE = 17
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND ACTION_INITIATED <> 0 AND PK_ID_LINE = " + _ppoInspectionValue + @"
+						;SELECT * INTO #CONFIRMED_TEMP from (
+							SELECT DEFECT_STATUS.PK_ID_RESP_SHOP,DEFECT_STATUS.DEFECT_RESP_SHOP_NAME,VDH.DEFECT_RANK,
+							CAST(ROUND(CAST(COUNT(DISTINCT VDH.PK_ID) AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) CONFIRMED_COUNT
+							FROM TB_M_DEFECT_RESP_MASTER DRM
+							LEFT JOIN #TMP_R_VEH_DEFECT_H VDH ON DRM.PK_ID = VDH.PK_ID_DEFECT_RESP_SHOP
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_DEFECT_D VDD ON VDH.PK_ID = VDD.PK_ID_VEH_DEFECT
+							JOIN #TMP_R_VEH_PR_SCAN_HIST SH ON SH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION,DRM1.DEFECT_RESP_SHOP_NAME,vdd1.PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D VDD1
+								LEFT JOIN TB_M_DEFECT_RESP_MASTER DRM1 ON DRM1.PK_ID = VDD1.PK_ID_RESP_SHOP
+								WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY VDD1.PK_ID DESC
+							)DEFECT_STATUS
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE DECLARATION_TYPE IN(1,2,3,4) AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND
+							((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+							VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND  DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL
+							GROUP BY VDH.DEFECT_RANK,DEFECT_STATUS.DEFECT_RESP_SHOP_NAME,DEFECT_STATUS.PK_ID_RESP_SHOP
+						) CONFIRMED
+
+
+						SELECT AC.DISPLAY_SEQUENCE,AC.DEFECT_RESP_SHOP_NAME,AC.DEFECT_RANK_NAME,CONFIRMED.CONFIRMED_COUNT,AC.RANK_ORDER,ISNULL(CONFIRMED.CONFIRMED_COUNT,0) VALUE 
+						FROM #ALL_COMBINATIONS AC
+						OUTER APPLY(
+						SELECT CONFIRMED_COUNT FROM #CONFIRMED_TEMP WHERE PK_ID_RESP_SHOP = AC.PK_ID AND DEFECT_RESP_SHOP_NAME = AC.DEFECT_RESP_SHOP_NAME AND DEFECT_RANK = AC.DEFECT_RANK_NAME
+						)CONFIRMED
+						ORDER BY AC.DISPLAY_SEQUENCE
+
+						DROP TABLE #CONFIRMED_TEMP
+						DROP TABLE #ALL_COMBINATIONS";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpRankShop);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpRankShop.Rows != null && tmpRankShop.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpRankShop.Rows)
+                {
+                    RANK_SHOP_WISE rankShop = new RANK_SHOP_WISE();
+                    rankShop.DISPLAY_SEQUENCE = row["DISPLAY_SEQUENCE"].ToString();
+                    rankShop.DEFECT_RESP_SHOP_NAME = row["DEFECT_RESP_SHOP_NAME"].ToString();
+                    rankShop.DEFECT_RANK_NAME = row["DEFECT_RANK_NAME"].ToString();
+                    rankShop.CONFIRMED_COUNT = row["CONFIRMED_COUNT"].ToString();
+                    rankShop.RANK_ORDER = row["RANK_ORDER"].ToString();
+                    rankShop.VALUE = row["VALUE"].ToString();
+                    op.RankShop.Add(rankShop);
+                }
+
+                if (op.RankShop.Count > 0)
+                {
+                    var result = op.RankShop.GroupBy(x => new { x.DEFECT_RESP_SHOP_NAME }).ToList();
+                    foreach (var item in result)
+                    {
+                        RANK_SHOP_WISE_GROUPED newItem = new RANK_SHOP_WISE_GROUPED();
+                        newItem.DEFECT_RANK_NAME = item.OrderBy(x => x.RANK_ORDER).Select(x => x.DEFECT_RANK_NAME).ToList();
+                        newItem.DEFECT_RESP_SHOP_NAME = item.Key.DEFECT_RESP_SHOP_NAME;
+                        newItem.VALUE = item.OrderBy(x => x.RANK_ORDER).Select(x => x.VALUE).ToList();
+                        op.RankShopData.Add(newItem);
+                    }
+
+                    var tempRanksh = op.RankShopData;
+                    op.ShopData.ForEach(a => a.VALUE = (tempRanksh.SingleOrDefault(x => x.DEFECT_RESP_SHOP_NAME == a.DEFECT_RESP_SHOP_NAME).VALUE));
+                    op.ShopData[0].DEFECT_RANK_NAME = tempRanksh[0].DEFECT_RANK_NAME;
+                }
+                op.RankShop.Clear();
+                op.RankShopData.Clear();
+            }
+            tmpRankShop.Clear();
+
+            ///Vehicle Defect Summary Data
+            DataTable tmpVehDef = new DataTable();
+            #region Vehicle Defect Summary Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @Qtr INT
+						DECLARE @ExportLineId INT
+						DECLARE @KakuLineId INT
+
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						--SET @ExportLineId = 17
+						SET @ExportLineId = " + _ppoInspectionValue + @"
+						SET @KakuLineId = " + ip.KakuLineId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @TOTAL_VEHICLES INT
+						DECLARE @TOTAL_DEFECTS INT
+						DECLARE @TOTAL_DECLARATIONS INT
+						DECLARE @DEFECTS_ONLINE_CONFIRMED INT
+						DECLARE @DEFECTS_OFFLINE_CONFIRMED INT
+
+						DECLARE @TOTAL_FRESH_VEH_DEFECTS INT
+						DECLARE @TOTAL_FRESH_VEH_DECLARATIONS INT
+						DECLARE @DEFECTS_FRESH_VEH_ONLINE_CONFIRMED INT
+						DECLARE @DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED INT
+
+						DECLARE @TOTAL_WIP_VEH_DEFECTS INT
+						DECLARE @TOTAL_WIP_VEH_DECLARATIONS INT
+						DECLARE @DEFECTS_WIP_VEH_ONLINE_CONFIRMED INT
+						DECLARE @DEFECTS_WIP_VEH_OFFLINE_CONFIRMED INT
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST 
+						--WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_LINE = 17 AND ACTION_INITIATED <> 0
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_LINE = " + _ppoInspectionValue + @" AND ACTION_INITIATED <> 0
+
+						SELECT @TOTAL_DEFECTS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+
+						SELECT @TOTAL_DECLARATIONS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST SH 
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND ((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(4) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+
+						SELECT @DEFECTS_ONLINE_CONFIRMED = COUNT(DISTINCT PK_ID) FROM (
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND VEHICLE_ENTRY = 1 AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @ExportLineId ORDER BY PK_ID ASC
+						)
+						EXPORT_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE
+						ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE  AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+						VDH.UPDATE_DATE <= ISNULL(EXPORT_LINE_SCAN_DTLS.SCANNED_DATE,GETDATE()) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL
+
+						UNION 
+
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND VEHICLE_ENTRY = 1 AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @ExportLineId ORDER BY PK_ID ASC
+						)
+						EXPORT_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+						SCANNED_DATE > EXPORT_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @ExportLineId ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_EXPORT
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE
+						ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+						VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_EXPORT.SCANNED_DATE,GETDATE()) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL 
+
+						UNION
+
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND VEHICLE_ENTRY = 1 AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @ExportLineId ORDER BY PK_ID ASC
+						)
+						EXPORT_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+						SCANNED_DATE > EXPORT_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @ExportLineId ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_EXPORT
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+						SCANNED_DATE > NEXT_SCAN_AFTER_EXPORT.SCANNED_DATE AND PK_ID_LINE <> @KakuLineId ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_KAKU
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE
+						ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.IS_REOCCURED = 0 AND 
+						(NEXT_SCAN_AFTER_EXPORT.PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_EXPORT.PK_ID_LINE IS NULL) AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+						VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU.SCANNED_DATE,GETDATE()) AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL 
+						)TMP_ONLINE_CONFIRMED
+
+						SET @DEFECTS_OFFLINE_CONFIRMED = @TOTAL_DEFECTS + @TOTAL_DECLARATIONS - @DEFECTS_ONLINE_CONFIRMED
+
+						-------------------------
+
+						SELECT @TOTAL_FRESH_VEH_DEFECTS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND  
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						SH.VEHICLE_ENTRY = 1 AND VDH.DECLARATION_TYPE IN(1,2,3) AND VDH.IS_REOCCURED = 0 AND 
+						DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+
+						SELECT @TOTAL_FRESH_VEH_DECLARATIONS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND  
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						SH.VEHICLE_ENTRY = 1 AND VDH.DECLARATION_TYPE IN(4) AND VDH.IS_REOCCURED = 0 AND 
+						DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null
+
+						SELECT @DEFECTS_FRESH_VEH_ONLINE_CONFIRMED = COUNT(DISTINCT PK_ID) FROM (
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE  AND VEHICLE_ENTRY = 1 AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @ExportLineId ORDER BY PK_ID ASC
+						)
+						EXPORT_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND 
+						SH.VEHICLE_ENTRY = 1 AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+						VDH.UPDATE_DATE <= ISNULL(EXPORT_LINE_SCAN_DTLS.SCANNED_DATE,GETDATE()) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL 
+
+						UNION 
+
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND VEHICLE_ENTRY = 1 AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @ExportLineId ORDER BY PK_ID ASC
+						)
+						EXPORT_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+						SCANNED_DATE > EXPORT_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @ExportLineId ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_EXPORT
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND  
+						SH.VEHICLE_ENTRY = 1 AND  
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND 
+						VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_EXPORT.SCANNED_DATE,GETDATE()) AND VDH.IS_REOCCURED = 0 AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL 
+
+						UNION
+
+						SELECT DISTINCT VDH.PK_ID FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VDH.PK_ID_VEHICLE = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+						JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND VEHICLE_ENTRY = 1 AND PK_ID_PROCESS = 0 AND PK_ID_LINE = @ExportLineId ORDER BY PK_ID ASC
+						)
+						EXPORT_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+						SCANNED_DATE > EXPORT_LINE_SCAN_DTLS.SCANNED_DATE AND PK_ID_LINE <> @ExportLineId ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_EXPORT
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND 
+						SCANNED_DATE > NEXT_SCAN_AFTER_EXPORT.SCANNED_DATE AND PK_ID_LINE <> @KakuLineId ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_KAKU
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+						)LINE_ENDSCAN_STATUS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_OFFLINE_SCAN WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND SCANNED_DATE > VDH.CREATED_DATE AND SCANNED_DATE < VDH.UPDATE_DATE  ORDER BY PK_ID ASC
+						)OFFLINE_LENDSCAN_STATUS
+						WHERE VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE AND VDH.IS_REOCCURED = 0 AND 
+						(NEXT_SCAN_AFTER_EXPORT.PK_ID_LINE = @KakuLineId OR NEXT_SCAN_AFTER_EXPORT.PK_ID_LINE IS NULL) AND 
+						((SH.PK_ID_PROCESS = 0 AND PM.PK_ID_LINE = SH.PK_ID_LINE)  OR (LM.IS_MANDATORY = 0 AND LINE_ENDSCAN_STATUS.PK_ID_PROCESS = 0)) AND 
+						VDH.DECLARATION_TYPE IN(1,2,3,4) AND VDH.IS_CLOSED = 1 AND SH.VEHICLE_ENTRY = 1 AND  
+						VDH.UPDATE_DATE <= ISNULL(NEXT_SCAN_AFTER_KAKU.SCANNED_DATE,GETDATE()) AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION is NOT null AND OFFLINE_LENDSCAN_STATUS.SCANNED_DATE IS NULL 
+						)TMP_ONLINE_CONFIRMED
+
+						SET @DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED = @TOTAL_FRESH_VEH_DEFECTS + @TOTAL_FRESH_VEH_DECLARATIONS - @DEFECTS_FRESH_VEH_ONLINE_CONFIRMED
+
+						SET @TOTAL_WIP_VEH_DEFECTS = @TOTAL_DEFECTS - @TOTAL_FRESH_VEH_DEFECTS
+						SET @TOTAL_WIP_VEH_DECLARATIONS = @TOTAL_DECLARATIONS - @TOTAL_FRESH_VEH_DECLARATIONS
+						SET @DEFECTS_WIP_VEH_ONLINE_CONFIRMED = @DEFECTS_ONLINE_CONFIRMED - @DEFECTS_FRESH_VEH_ONLINE_CONFIRMED
+						SET @DEFECTS_WIP_VEH_OFFLINE_CONFIRMED = @DEFECTS_OFFLINE_CONFIRMED - @DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED
+
+						SELECT CAST(ROUND(CAST(@TOTAL_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) TOTAL_DEFECTS,
+						CAST(ROUND(CAST(@TOTAL_DECLARATIONS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) TOTAL_DECLARATIONS,
+						CAST(ROUND(CAST(@DEFECTS_ONLINE_CONFIRMED AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DEFECTS_ONLINE_CONFIRMED,
+						CAST(ROUND(CAST(@DEFECTS_OFFLINE_CONFIRMED AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DEFECTS_OFFLINE_CONFIRMED,
+						CAST(ROUND(CAST(@TOTAL_FRESH_VEH_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) TOTAL_FRESH_VEH_DEFECTS,
+						CAST(ROUND(CAST(@TOTAL_FRESH_VEH_DECLARATIONS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) TOTAL_FRESH_VEH_DECLARATIONS,
+						CAST(ROUND(CAST(@DEFECTS_FRESH_VEH_ONLINE_CONFIRMED AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DEFECTS_FRESH_VEH_ONLINE_CONFIRMED,
+						CAST(ROUND(CAST(@DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED,
+						CAST(ROUND(CAST(@TOTAL_WIP_VEH_DEFECTS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) TOTAL_WIP_VEH_DEFECTS,
+						CAST(ROUND(CAST(@TOTAL_WIP_VEH_DECLARATIONS AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) TOTAL_WIP_VEH_DECLARATIONS,
+						CAST(ROUND(CAST(@DEFECTS_WIP_VEH_ONLINE_CONFIRMED AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DEFECTS_WIP_VEH_ONLINE_CONFIRMED,
+						CAST(ROUND(CAST(@DEFECTS_WIP_VEH_OFFLINE_CONFIRMED AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2) AS numeric(36,2)) DEFECTS_WIP_VEH_OFFLINE_CONFIRMED
+
+						DROP TABLE #TMP_R_VEH_DEFECT_H
+						DROP TABLE #TMP_R_VEH_DEFECT_D";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpVehDef);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpVehDef.Rows != null && tmpVehDef.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpVehDef.Rows)
+                {
+                    VEHICLE_DEFECT_SUMMARY vehicleDef = new VEHICLE_DEFECT_SUMMARY();
+                    vehicleDef.TOTAL_DEFECTS = row["TOTAL_DEFECTS"].ToString();
+                    vehicleDef.TOTAL_DECLARATIONS = row["TOTAL_DECLARATIONS"].ToString();
+                    vehicleDef.DEFECTS_ONLINE_CONFIRMED = row["DEFECTS_ONLINE_CONFIRMED"].ToString();
+                    vehicleDef.DEFECTS_OFFLINE_CONFIRMED = row["DEFECTS_OFFLINE_CONFIRMED"].ToString();
+                    vehicleDef.TOTAL_FRESH_VEH_DEFECTS = row["TOTAL_FRESH_VEH_DEFECTS"].ToString();
+                    vehicleDef.TOTAL_FRESH_VEH_DECLARATIONS = row["TOTAL_FRESH_VEH_DECLARATIONS"].ToString();
+                    vehicleDef.DEFECTS_FRESH_VEH_ONLINE_CONFIRMED = row["DEFECTS_FRESH_VEH_ONLINE_CONFIRMED"].ToString();
+                    vehicleDef.DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED = row["DEFECTS_FRESH_VEH_OFFLINE_CONFIRMED"].ToString();
+                    vehicleDef.TOTAL_WIP_VEH_DEFECTS = row["TOTAL_WIP_VEH_DEFECTS"].ToString();
+                    vehicleDef.TOTAL_WIP_VEH_DECLARATIONS = row["TOTAL_WIP_VEH_DECLARATIONS"].ToString();
+                    vehicleDef.DEFECTS_WIP_VEH_ONLINE_CONFIRMED = row["DEFECTS_WIP_VEH_ONLINE_CONFIRMED"].ToString();
+                    vehicleDef.DEFECTS_WIP_VEH_OFFLINE_CONFIRMED = row["DEFECTS_WIP_VEH_OFFLINE_CONFIRMED"].ToString();
+                    op.VehicleDefectData = vehicleDef;
+                }
+            }
+            tmpVehDef.Clear();
+
+            ///Vehicle Summary Data
+            DataTable tmpVehicle = new DataTable();
+            #region Vehicle Summary Query
+            if (ip.ModelId == 0)
+            {
+                modelCondition = ""; // No condition for ModelId
+            }
+            else
+            {
+                modelCondition = "AND SM.PK_ID_MODEL = @ModelId";
+            }
+            if (ip.LineCode == "0")
+            {
+                LinecodeCondition = "";
+            }
+            else
+            {
+                LinecodeCondition = " AND SH.LINE_CODE = @Linecode";
+            }
+
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @Qtr INT
+						DECLARE @ModelId INT
+						DECLARE @Linecode VARCHAR(20)
+						DECLARE @DivisionId INT
+
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @ModelId = " + ip.ModelId + @"
+						SET @Linecode = '" + ip.LineCode + @"'
+						SET @DivisionId = " + ip.DivisionId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						SELECT RV.* INTO #TMP_R_VEHICLE FROM VW_R_VEHICLE RV
+						LEFT JOIN TB_M_SUFFIX_MASTER SM ON SM.VEHICLE_SUFFIX_CODE = RV.SUFFIX_CD
+						WHERE RV.PK_ID IN(
+						SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE  AND SH.PK_ID_DIVISION= @DivisionId " + LinecodeCondition +@"	
+
+						)" + modelCondition + @";
+
+						DECLARE @TOTAL_VEHICLES INT
+						DECLARE @TOTAL_INSPECTION INT
+						DECLARE @RE_INSPECTION_PERCENT NUMERIC(18,0)
+
+						DECLARE @FRESH_VEH INT
+						DECLARE @FRESH_VEH_INSPECTION INT
+						DECLARE @FRESH_VEH_RE_INSPECTION_PERCENT NUMERIC(18,0)
+
+						DECLARE @WIP_VEHICLES INT
+						DECLARE @WIP_VEH_INSPECTION INT
+						DECLARE @WIP_RE_INSPECTION_PERCENT NUMERIC(18,0)
+
+						DECLARE @TOTAL_EXPORT_VEHICLES INT
+						DECLARE @EXPORT_LN_FIRST_VEH INT
+						DECLARE @DOK_VEHICLES INT
+						DECLARE @DOK_PERCENT DECIMAL
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						--AND PK_ID_LINE = 17 AND PK_ID_PROCESS = 0
+						AND PK_ID_LINE = " + _ppoInspectionValue + @" AND PK_ID_PROCESS = 0
+						SELECT @TOTAL_INSPECTION = COUNT(*) FROM
+						(SELECT distinct PK_ID_VEHICLE,VEHICLE_ENTRY FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						--AND PK_ID_LINE = 17 AND PK_ID_PROCESS = 0)VEH_INSPECTION_DETAILS
+						AND PK_ID_LINE = " + _ppoInspectionValue + @" AND PK_ID_PROCESS = 0)VEH_INSPECTION_DETAILS
+						SELECT @EXPORT_LN_FIRST_VEH = COUNT(DISTINCT SH.PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = " + _ppoInspectionValue + @" AND PK_ID_PROCESS = 0 ORDER BY PK_ID ASC
+						)
+						EXPORT_LINE_SCAN_DTLS
+						WHERE SH.PK_ID_PROCESS = 0 AND EXPORT_LINE_SCAN_DTLS.SCANNED_DATE >= @FROM_DATE AND EXPORT_LINE_SCAN_DTLS.SCANNED_DATE <= @TO_DATE AND EXPORT_LINE_SCAN_DTLS.SCANNED_DATE IS NOT NULL
+
+						SET @RE_INSPECTION_PERCENT = CAST(ROUND(CAST((@TOTAL_INSPECTION - @TOTAL_VEHICLES) AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2,2) AS numeric(36,2))*100
+
+						SELECT @FRESH_VEH = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST
+						--WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = 17 AND VEHICLE_ENTRY = 1
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = " + _ppoInspectionValue + @" AND VEHICLE_ENTRY = 1
+						SELECT @FRESH_VEH_INSPECTION = COUNT(*) FROM 
+						(SELECT distinct PK_ID_VEHICLE,VEHICLE_ENTRY FROM #TMP_R_VEH_PR_SCAN_HIST
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_LINE = " + _ppoInspectionValue + @" AND PK_ID_PROCESS = 0 AND PK_ID_VEHICLE IN(
+						SELECT DISTINCT PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_PROCESS = 0 AND PK_ID_LINE = " + _ppoInspectionValue + @" AND VEHICLE_ENTRY = 1
+						)
+						)FRESH_VEH_INSPECTION_DETAILS
+						SELECT @DOK_VEHICLES = COUNT(DISTINCT SH.PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						JOIN #TMP_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE = " + _ppoInspectionValue + @" AND PK_ID_PROCESS = 0 ORDER BY PK_ID ASC
+						)
+						EXPORT_LINE_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE <> " + _ppoInspectionValue + @" AND PK_ID_LINE <> " + _csInspectionValue + @" AND 
+						SCANNED_DATE > EXPORT_LINE_SCAN_DTLS.SCANNED_DATE ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_DTLS
+						OUTER APPLY(
+						SELECT TOP 1 SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = SH.PK_ID_VEHICLE AND PK_ID_LINE <> 10 AND PK_ID_LINE <> " + _csInspectionValue + @" AND  
+						SCANNED_DATE > NEXT_SCAN_DTLS.SCANNED_DATE ORDER BY PK_ID ASC
+						)
+						NEXT_SCAN_AFTER_KAKU_DTLS
+						WHERE EXPORT_LINE_SCAN_DTLS.SCANNED_DATE >= @FROM_DATE AND EXPORT_LINE_SCAN_DTLS.SCANNED_DATE <= @TO_DATE AND SH.PK_ID_PROCESS = 0 
+						AND NEXT_SCAN_DTLS.PK_ID_LINE = 10 AND 
+						NEXT_SCAN_DTLS.SCANNED_DATE IS NOT NULL 
+						-- AND RV.KAKU_STATUS=1 OR RV.EXPORT_STATUS = 1  OR RV.UPDATE_ON <= ISNULL(NEXT_SCAN_AFTER_KAKU_DTLS.SCANNED_DATE,GETDATE())OR RV.EXPORT_UPDATE <= ISNULL(NEXT_SCAN_AFTER_KAKU_DTLS.SCANNED_DATE,GETDATE()))
+						AND RV.KAKU_STATUS = 1 AND RV.UPDATE_ON <= ISNULL(NEXT_SCAN_AFTER_KAKU_DTLS.SCANNED_DATE,GETDATE())
+
+						SET @DOK_PERCENT = CAST(ROUND(CAST(@DOK_VEHICLES AS DECIMAL)/CASE @EXPORT_LN_FIRST_VEH WHEN 0 THEN 1 ELSE @EXPORT_LN_FIRST_VEH END,2,2) AS numeric(36,2))*100
+
+						SET @FRESH_VEH_RE_INSPECTION_PERCENT = CAST(ROUND(CAST((@FRESH_VEH_INSPECTION - @FRESH_VEH) AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2,2) AS numeric(36,2))*100
+
+						SET @WIP_VEHICLES = @TOTAL_VEHICLES - @FRESH_VEH
+						SET @WIP_VEH_INSPECTION = @TOTAL_INSPECTION - @FRESH_VEH_INSPECTION
+						SET @WIP_RE_INSPECTION_PERCENT = CAST(ROUND(CAST((@WIP_VEH_INSPECTION - @WIP_VEHICLES) AS DECIMAL)/CASE @TOTAL_VEHICLES WHEN 0 THEN 1 ELSE @TOTAL_VEHICLES END,2,2) AS numeric(36,2))*100
+
+						SELECT @TOTAL_VEHICLES TOTAL_VEHICLES,
+						@TOTAL_INSPECTION TOTAL_INSPECTION,
+						CONCAT(CAST(@RE_INSPECTION_PERCENT AS VARCHAR(20)),'%') RE_INSPECTION_PERCENT,
+						@FRESH_VEH FRESH_VEH,
+						@FRESH_VEH_INSPECTION FRESH_VEH_INSPECTION,
+						CONCAT(CAST(@FRESH_VEH_RE_INSPECTION_PERCENT AS VARCHAR(20)),'%') FRESH_VEH_RE_INSPECTION_PERCENT,
+						@WIP_VEHICLES WIP_VEHICLES,
+						@WIP_VEH_INSPECTION WIP_VEH_INSPECTION,
+						CONCAT(CAST(@WIP_RE_INSPECTION_PERCENT AS VARCHAR(20)),'%') WIP_RE_INSPECTION_PERCENT,
+						@TOTAL_VEHICLES TOTAL_EXPORT_VEHICLES,
+						@EXPORT_LN_FIRST_VEH EXPORT_LN_FIRST_VEH,
+						@DOK_VEHICLES DOK_VEHICLES,
+						@DOK_PERCENT DOK_PERCENT
+
+						DROP TABLE #TMP_R_VEHICLE";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpVehicle);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpVehicle.Rows != null && tmpVehicle.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpVehicle.Rows)
+                {
+                    VEHICLE_SUMMARY vehicle = new VEHICLE_SUMMARY();
+                    vehicle.TOTAL_VEHICLES = row["TOTAL_VEHICLES"].ToString();
+                    vehicle.TOTAL_INSPECTION = row["TOTAL_INSPECTION"].ToString();
+                    vehicle.RE_INSPECTION_PERCENT = row["RE_INSPECTION_PERCENT"].ToString();
+                    vehicle.FRESH_VEH = row["FRESH_VEH"].ToString();
+                    vehicle.FRESH_VEH_INSPECTION = row["FRESH_VEH_INSPECTION"].ToString();
+                    vehicle.FRESH_VEH_RE_INSPECTION_PERCENT = row["FRESH_VEH_RE_INSPECTION_PERCENT"].ToString();
+                    vehicle.WIP_VEHICLES = row["WIP_VEHICLES"].ToString();
+                    vehicle.WIP_VEH_INSPECTION = row["WIP_VEH_INSPECTION"].ToString();
+                    vehicle.WIP_RE_INSPECTION_PERCENT = row["WIP_RE_INSPECTION_PERCENT"].ToString();
+                    vehicle.TOTAL_EXPORT_VEHICLES = row["TOTAL_EXPORT_VEHICLES"].ToString();
+                    vehicle.EXPORT_LN_FIRST_VEH = row["EXPORT_LN_FIRST_VEH"].ToString();
+                    vehicle.DOK_VEHICLES = row["DOK_VEHICLES"].ToString();
+                    vehicle.DOK_PERCENT = row["DOK_PERCENT"].ToString();
+                    op.VehicleData = vehicle;
+                }
+            }
+            tmpVehicle.Clear();
+
+            ///Vehicle Offline Summary Data
+            DataTable tmpVehOff = new DataTable();
+            #region Vehicle Offline Summary Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @Qtr INT
+
+					    SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+
+						DECLARE @LineId INT
+						--SET @LineId = 17
+						SET @LineId = " + _ppoInspectionValue + @"
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						--SELECT * INTO #TMP_R_VEH_DEFECT_H FROM VW_R_VEH_DEFECT_H WHERE PK_ID_VEHICLE IN(
+						--SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+						--WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						--)
+
+						SELECT * INTO #TMP_R_VEH_DEFECT_H FROM VW_R_VEH_DEFECT_H WHERE PK_ID_VEHICLE IN(
+						SELECT DISTINCT SH.PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST  SH
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						)
+
+						SELECT * INTO #TMP_R_VEH_DEFECT_D FROM VW_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT IN(
+						SELECT PK_ID FROM #TMP_R_VEH_DEFECT_H
+						)
+
+						DECLARE @TOTAL_VEHICLES INT
+						DECLARE @ZERO_DEFECT INT
+						DECLARE @WITH_PENDING INT
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST 
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0
+
+						SELECT @ZERO_DEFECT = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0 AND PK_ID_VEHICLE NOT IN(
+						SELECT PK_ID_VEHICLE FROM #TMP_R_VEH_DEFECT_H VDH 
+						JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS 
+						OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						WHERE VDH.DECLARATION_TYPE IN(1,2,3,4) AND PM.PK_ID_LINE = @LineId AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL
+						)
+
+						SELECT @WITH_PENDING = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0 AND PK_ID_VEHICLE IN(
+						SELECT PK_ID_VEHICLE FROM #TMP_R_VEH_DEFECT_H VDH 
+						JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS 
+						OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP FROM #TMP_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						WHERE VDH.DECLARATION_TYPE IN(1,2,3,4) AND PM.PK_ID_LINE = @LineId AND DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL
+						)
+
+						SELECT @TOTAL_VEHICLES TOTAL_VEHICLES,@ZERO_DEFECT ZERO_DEFECT,@WITH_PENDING WITH_PENDING
+
+						DROP TABLE #TMP_R_VEH_PR_SCAN_HIST
+						DROP TABLE #TMP_R_VEH_DEFECT_H
+						DROP TABLE #TMP_R_VEH_DEFECT_D";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpVehOff);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpVehOff.Rows != null && tmpVehOff.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpVehOff.Rows)
+                {
+                    VEHICLE_OFFLINE_SUMMARY vehicleOff = new VEHICLE_OFFLINE_SUMMARY();
+                    vehicleOff.TOTAL_VEHICLES = row["TOTAL_VEHICLES"].ToString();
+                    vehicleOff.ZERO_DEFECT = row["ZERO_DEFECT"].ToString();
+                    vehicleOff.WITH_PENDING = row["WITH_PENDING"].ToString();
+                    op.VehicleOfflineData = vehicleOff;
+                }
+            }
+            tmpVehOff.Clear();
+
+            return rc;
+        }
+
+        public int GetRealTimeReportsOffline(ref GetRealTimeReportsDataIP ip, ref GetRealTimeReportsDataOP op)
+        {
+            Initialize(ip);
+            ///Vehicle Summary Data
+            DataTable tmpVehicle = new DataTable();
+            string modelCondition = "";
+            string LinecodeCondition = "";
+            #region Vehicle Summary Query
+            if (ip.ModelId == 0)
+            {
+                modelCondition = ""; // No condition for ModelId
+            }
+            else
+            {
+                modelCondition = "AND SM.PK_ID_MODEL = @ModelId";
+            }
+            if (ip.LineCode == "0")
+            {
+                LinecodeCondition = "";
+            }
+            else
+            {
+                LinecodeCondition = " AND SH.LINE_CODE = @Linecode";
+            }
+
+            string SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @Qtr INT
+						DECLARE @LineId INT
+						DECLARE @ModelId INT
+						DECLARE @Linecode VARCHAR(20)
+						DECLARE @DivisionId INT
+
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @LineId = " + ip.LineId + @"
+						SET @ModelId = " + ip.ModelId + @"
+						SET @Linecode = '" + ip.LineCode + @"'
+						SET @DivisionId = " + ip.DivisionId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						DECLARE @FROM_DATE_QTR1 DATETIME
+						DECLARE @TO_DATE_QTR1 DATETIME
+
+						DECLARE @FROM_DATE_QTR2 DATETIME
+						DECLARE @TO_DATE_QTR2 DATETIME
+
+						DECLARE @FROM_DATE_QTR3 DATETIME
+						DECLARE @TO_DATE_QTR3 DATETIME
+
+						DECLARE @FROM_DATE_QTR4 DATETIME
+						DECLARE @TO_DATE_QTR4 DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,1,@FROM_DATE_QTR1 OUTPUT,@TO_DATE_QTR1 OUTPUT
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,2,@FROM_DATE_QTR2 OUTPUT,@TO_DATE_QTR2 OUTPUT
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,3,@FROM_DATE_QTR3 OUTPUT,@TO_DATE_QTR3 OUTPUT
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,4,@FROM_DATE_QTR4 OUTPUT,@TO_DATE_QTR4 OUTPUT
+
+						SELECT SH.* INTO #TMP_R_VEH_PR_SCAN_HIST FROM VW_R_VEH_PR_SCAN_HIST SH
+						LEFT JOIN VW_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_SUFFIX_MASTER SM ON SM.VEHICLE_SUFFIX_CODE = RV.SUFFIX_CD
+						WHERE SH.PK_ID_VEHICLE IN(
+						SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						) AND SH.PK_ID_DIVISION= @DivisionId " + LinecodeCondition +@"	" + modelCondition + @"
+
+						SELECT * INTO #TMP_R_VEH_DEFECT_H FROM VW_R_VEH_DEFECT_H VDH
+						OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP,PK_ID_LINE FROM VW_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						WHERE PK_ID_VEHICLE IN(
+						SELECT DISTINCT PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST
+						)
+
+						DECLARE @DEFECT_NO VARCHAR(50)
+						SELECT @DEFECT_NO = LINE_CODE FROM TB_M_LINE_MASTER WHERE PK_ID = @LineId
+
+						DECLARE @TOTAL_VEHICLES INT
+						DECLARE @OPEN_DEFECTS INT
+						DECLARE @OFFLINE_DEFECTS INT
+						DECLARE @DEFECTS_CONFIRMED INT
+
+						DECLARE @TOTAL_VEHICLES_QTR1 INT
+						DECLARE @OPEN_DEFECTS_QTR1 INT
+						DECLARE @OFFLINE_DEFECTS_QTR1 INT
+						DECLARE @DEFECTS_CONFIRMED_QTR1 INT
+
+						DECLARE @TOTAL_VEHICLES_QTR2 INT
+						DECLARE @OPEN_DEFECTS_QTR2 INT
+						DECLARE @OFFLINE_DEFECTS_QTR2 INT
+						DECLARE @DEFECTS_CONFIRMED_QTR2 INT
+
+						DECLARE @TOTAL_VEHICLES_QTR3 INT
+						DECLARE @OPEN_DEFECTS_QTR3 INT
+						DECLARE @OFFLINE_DEFECTS_QTR3 INT
+						DECLARE @DEFECTS_CONFIRMED_QTR3 INT
+
+						DECLARE @TOTAL_VEHICLES_QTR4 INT
+						DECLARE @OPEN_DEFECTS_QTR4 INT
+						DECLARE @OFFLINE_DEFECTS_QTR4 INT
+						DECLARE @DEFECTS_CONFIRMED_QTR4 INT
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0
+
+						SELECT @TOTAL_VEHICLES_QTR1 = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE >= @FROM_DATE_QTR1 AND SCANNED_DATE <= @TO_DATE_QTR1
+						AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0
+
+						SELECT @TOTAL_VEHICLES_QTR2 = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE >= @FROM_DATE_QTR2 AND SCANNED_DATE <= @TO_DATE_QTR2
+						AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0
+
+						SELECT @TOTAL_VEHICLES_QTR3 = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE >= @FROM_DATE_QTR3 AND SCANNED_DATE <= @TO_DATE_QTR3
+						AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0
+
+						SELECT @TOTAL_VEHICLES_QTR4 = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE >= @FROM_DATE_QTR4 AND SCANNED_DATE <= @TO_DATE_QTR4
+						AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0
+
+						---------------------------------------------------
+
+						SELECT @OPEN_DEFECTS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+						)NEXT_SCAN
+						WHERE VSH.SCANNED_DATE >= @FROM_DATE AND VSH.SCANNED_DATE <= @TO_DATE AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+						VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+						ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE())
+
+						SELECT @OPEN_DEFECTS_QTR1 = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+						)NEXT_SCAN
+						WHERE VSH.SCANNED_DATE >= @FROM_DATE_QTR1 AND VSH.SCANNED_DATE <= @TO_DATE_QTR1 AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+						VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+						ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE())
+
+						SELECT @OPEN_DEFECTS_QTR2 = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+						)NEXT_SCAN
+						WHERE VSH.SCANNED_DATE >= @FROM_DATE_QTR2 AND VSH.SCANNED_DATE <= @TO_DATE_QTR2 AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+						VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+						ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE())
+
+						SELECT @OPEN_DEFECTS_QTR3 = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+						)NEXT_SCAN
+						WHERE VSH.SCANNED_DATE >= @FROM_DATE_QTR3 AND VSH.SCANNED_DATE <= @TO_DATE_QTR3 AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+						VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+						ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE())
+
+						SELECT @OPEN_DEFECTS_QTR4 = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+						)NEXT_SCAN
+						WHERE VSH.SCANNED_DATE >= @FROM_DATE_QTR4 AND VSH.SCANNED_DATE <= @TO_DATE_QTR4 AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+						VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+						ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE())
+
+						---------------------
+
+						SELECT @OFFLINE_DEFECTS_QTR1 = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+						WHERE VSH.PK_ID_PROCESS = 0 AND VDH.DEFECT_NO like '%' + @DEFECT_NO + '%' AND VDH.CREATED_DATE >= @FROM_DATE_QTR1 AND VDH.CREATED_DATE <= @TO_DATE_QTR1
+
+						SELECT @OFFLINE_DEFECTS_QTR2 = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+						WHERE VSH.PK_ID_PROCESS = 0 AND VDH.DEFECT_NO like '%' + @DEFECT_NO + '%' AND VDH.CREATED_DATE >= @FROM_DATE_QTR2 AND VDH.CREATED_DATE <= @TO_DATE_QTR2
+
+						SELECT @OFFLINE_DEFECTS_QTR3 = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+						WHERE VSH.PK_ID_PROCESS = 0 AND VDH.DEFECT_NO like '%' + @DEFECT_NO + '%' AND VDH.CREATED_DATE >= @FROM_DATE_QTR3 AND VDH.CREATED_DATE <= @TO_DATE_QTR3
+
+						SELECT @OFFLINE_DEFECTS_QTR4 = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+						WHERE VSH.PK_ID_PROCESS = 0 AND VDH.DEFECT_NO like '%' + @DEFECT_NO + '%' AND VDH.CREATED_DATE >= @FROM_DATE_QTR4 AND VDH.CREATED_DATE <= @TO_DATE_QTR4
+
+						SET @OFFLINE_DEFECTS = @OFFLINE_DEFECTS_QTR1 + @OFFLINE_DEFECTS_QTR2 + @OFFLINE_DEFECTS_QTR3 + @OFFLINE_DEFECTS_QTR4
+
+						-------------------------------------
+
+
+						SELECT @DEFECTS_CONFIRMED_QTR1 = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+						)NEXT_SCAN
+						WHERE VSH.SCANNED_DATE >= @FROM_DATE_QTR1 AND VSH.SCANNED_DATE <= @TO_DATE_QTR1 AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+						VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+						ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE()) AND VDH.IS_CLOSED = 1 AND
+						VDH.PK_ID_LINE = @LineId
+
+						SELECT @DEFECTS_CONFIRMED_QTR2 = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+						)NEXT_SCAN
+						WHERE VSH.SCANNED_DATE >= @FROM_DATE_QTR2 AND VSH.SCANNED_DATE <= @TO_DATE_QTR2 AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+						VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND
+						ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE()) AND VDH.IS_CLOSED = 1 AND
+						VDH.PK_ID_LINE = @LineId
+
+						SELECT @DEFECTS_CONFIRMED_QTR3 = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+						)NEXT_SCAN
+						WHERE VSH.SCANNED_DATE >= @FROM_DATE_QTR3 AND VSH.SCANNED_DATE <= @TO_DATE_QTR3 AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+						VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+						ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE()) AND VDH.IS_CLOSED = 1 AND
+						VDH.PK_ID_LINE = @LineId
+
+						SELECT @DEFECTS_CONFIRMED_QTR4 = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+						)NEXT_SCAN
+						WHERE VSH.SCANNED_DATE >= @FROM_DATE_QTR4 AND VSH.SCANNED_DATE <= @TO_DATE_QTR4 AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+						VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+						ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE()) AND VDH.IS_CLOSED = 1 AND
+						VDH.PK_ID_LINE = @LineId
+
+						SET @DEFECTS_CONFIRMED = @DEFECTS_CONFIRMED_QTR1 + @DEFECTS_CONFIRMED_QTR2 + @DEFECTS_CONFIRMED_QTR3 + @DEFECTS_CONFIRMED_QTR4
+
+
+						SELECT @TOTAL_VEHICLES TOTAL_VEHICLES,@OPEN_DEFECTS OPEN_DEFECTS,@OFFLINE_DEFECTS OFFLINE_DEFECTS,@DEFECTS_CONFIRMED DEFECTS_CONFIRMED,
+						@TOTAL_VEHICLES_QTR1 TOTAL_VEHICLES_QTR1,@OPEN_DEFECTS_QTR1 OPEN_DEFECTS_QTR1,@OFFLINE_DEFECTS_QTR1 OFFLINE_DEFECTS_QTR1,@DEFECTS_CONFIRMED_QTR1 DEFECTS_CONFIRMED_QTR1,
+						@TOTAL_VEHICLES_QTR2 TOTAL_VEHICLES_QTR2,@OPEN_DEFECTS_QTR2 OPEN_DEFECTS_QTR2,@OFFLINE_DEFECTS_QTR2 OFFLINE_DEFECTS_QTR2,@DEFECTS_CONFIRMED_QTR2 DEFECTS_CONFIRMED_QTR2,
+						@TOTAL_VEHICLES_QTR3 TOTAL_VEHICLES_QTR3,@OPEN_DEFECTS_QTR3 OPEN_DEFECTS_QTR3,@OFFLINE_DEFECTS_QTR3 OFFLINE_DEFECTS_QTR3,@DEFECTS_CONFIRMED_QTR3 DEFECTS_CONFIRMED_QTR3,
+						@TOTAL_VEHICLES_QTR4 TOTAL_VEHICLES_QTR4,@OPEN_DEFECTS_QTR4 OPEN_DEFECTS_QTR4,@OFFLINE_DEFECTS_QTR4 OFFLINE_DEFECTS_QTR4,@DEFECTS_CONFIRMED_QTR4 DEFECTS_CONFIRMED_QTR4";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpVehicle);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpVehicle.Rows != null && tmpVehicle.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpVehicle.Rows)
+                {
+                    VEHICLE_SUMMARY_OFFLINE vehicle = new VEHICLE_SUMMARY_OFFLINE();
+                    vehicle.TOTAL_VEHICLES = row["TOTAL_VEHICLES"].ToString();
+                    vehicle.OPEN_DEFECTS = row["OPEN_DEFECTS"].ToString();
+                    vehicle.OFFLINE_DEFECTS = row["OFFLINE_DEFECTS"].ToString();
+                    vehicle.DEFECTS_CONFIRMED = row["DEFECTS_CONFIRMED"].ToString();
+                    vehicle.TOTAL_VEHICLES_QTR1 = row["TOTAL_VEHICLES_QTR1"].ToString();
+                    vehicle.OPEN_DEFECTS_QTR1 = row["OPEN_DEFECTS_QTR1"].ToString();
+                    vehicle.OFFLINE_DEFECTS_QTR1 = row["OFFLINE_DEFECTS_QTR1"].ToString();
+                    vehicle.DEFECTS_CONFIRMED_QTR1 = row["DEFECTS_CONFIRMED_QTR1"].ToString();
+                    vehicle.TOTAL_VEHICLES_QTR2 = row["TOTAL_VEHICLES_QTR2"].ToString();
+                    vehicle.OPEN_DEFECTS_QTR2 = row["OPEN_DEFECTS_QTR2"].ToString();
+                    vehicle.OFFLINE_DEFECTS_QTR2 = row["OFFLINE_DEFECTS_QTR2"].ToString();
+                    vehicle.DEFECTS_CONFIRMED_QTR2 = row["DEFECTS_CONFIRMED_QTR2"].ToString();
+                    vehicle.TOTAL_VEHICLES_QTR3 = row["TOTAL_VEHICLES_QTR3"].ToString();
+                    vehicle.OPEN_DEFECTS_QTR3 = row["OPEN_DEFECTS_QTR3"].ToString();
+                    vehicle.OFFLINE_DEFECTS_QTR3 = row["OFFLINE_DEFECTS_QTR3"].ToString();
+                    vehicle.DEFECTS_CONFIRMED_QTR3 = row["DEFECTS_CONFIRMED_QTR3"].ToString();
+                    vehicle.TOTAL_VEHICLES_QTR4 = row["TOTAL_VEHICLES_QTR4"].ToString();
+                    vehicle.OPEN_DEFECTS_QTR4 = row["OPEN_DEFECTS_QTR4"].ToString();
+                    vehicle.OFFLINE_DEFECTS_QTR4 = row["OFFLINE_DEFECTS_QTR4"].ToString();
+                    vehicle.DEFECTS_CONFIRMED_QTR4 = row["DEFECTS_CONFIRMED_QTR4"].ToString();
+                    op.VehicleDataOffline = vehicle;
+                }
+            }
+            tmpVehicle.Clear();
+
+            ///Rank & Qtr Data
+            DataTable tmRankQtr = new DataTable();
+            #region Rank & Qtr Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @Qtr INT
+						DECLARE @LineId INT
+
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @LineId = " + ip.LineId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						DECLARE @FROM_DATE_QTR1 DATETIME
+						DECLARE @TO_DATE_QTR1 DATETIME
+
+						DECLARE @FROM_DATE_QTR2 DATETIME
+						DECLARE @TO_DATE_QTR2 DATETIME
+
+						DECLARE @FROM_DATE_QTR3 DATETIME
+						DECLARE @TO_DATE_QTR3 DATETIME
+
+						DECLARE @FROM_DATE_QTR4 DATETIME
+						DECLARE @TO_DATE_QTR4 DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,1,@FROM_DATE_QTR1 OUTPUT,@TO_DATE_QTR1 OUTPUT
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,2,@FROM_DATE_QTR2 OUTPUT,@TO_DATE_QTR2 OUTPUT
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,3,@FROM_DATE_QTR3 OUTPUT,@TO_DATE_QTR3 OUTPUT
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,4,@FROM_DATE_QTR4 OUTPUT,@TO_DATE_QTR4 OUTPUT
+
+						DECLARE @DEFECT_NO VARCHAR(50)
+						SELECT @DEFECT_NO = LINE_CODE FROM TB_M_LINE_MASTER WHERE PK_ID = @LineId
+
+						SELECT DRM.DEFECT_RANK_NAME,DRM.DISPLAY_SEQUENCE,
+						DEFECTS_CONFIRMED_QTR1.TOTAL_COUNTS_QTR1 + DEFECTS_CONFIRMED_QTR2.TOTAL_COUNTS_QTR2 + DEFECTS_CONFIRMED_QTR3.TOTAL_COUNTS_QTR3 + DEFECTS_CONFIRMED_QTR4.TOTAL_COUNTS_QTR4 TOTAL_COUNTS,
+						DEFECTS_CONFIRMED_QTR1.TOTAL_COUNTS_QTR1,DEFECTS_CONFIRMED_QTR2.TOTAL_COUNTS_QTR2,
+						DEFECTS_CONFIRMED_QTR3.TOTAL_COUNTS_QTR3,DEFECTS_CONFIRMED_QTR4.TOTAL_COUNTS_QTR4 FROM TB_M_DEFECT_RANK_MASTER DRM
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) TOTAL_COUNTS_QTR1 FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+							)NEXT_SCAN
+							WHERE VSH.SCANNED_DATE >= @FROM_DATE_QTR1 AND VSH.SCANNED_DATE <= @TO_DATE_QTR1 AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+							VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+							ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE()) AND VDH.IS_CLOSED = 1 AND
+							VDH.PK_ID_LINE = @LineId AND VDH.PK_ID_DEFECT_RANK = DRM.PK_ID
+						)DEFECTS_CONFIRMED_QTR1
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) TOTAL_COUNTS_QTR2 FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+							)NEXT_SCAN
+							WHERE VSH.SCANNED_DATE >= @FROM_DATE_QTR2 AND VSH.SCANNED_DATE <= @TO_DATE_QTR2 AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+							VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+							ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE()) AND VDH.IS_CLOSED = 1 AND
+							VDH.PK_ID_LINE = @LineId AND VDH.PK_ID_DEFECT_RANK = DRM.PK_ID
+						)DEFECTS_CONFIRMED_QTR2
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) TOTAL_COUNTS_QTR3 FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+							)NEXT_SCAN
+							WHERE VSH.SCANNED_DATE >= @FROM_DATE_QTR3 AND VSH.SCANNED_DATE <= @TO_DATE_QTR3 AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+							VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+							ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE()) AND VDH.IS_CLOSED = 1 AND
+							VDH.PK_ID_LINE = @LineId AND VDH.PK_ID_DEFECT_RANK = DRM.PK_ID
+						)DEFECTS_CONFIRMED_QTR3
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) TOTAL_COUNTS_QTR4 FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+							)NEXT_SCAN
+							WHERE VSH.SCANNED_DATE >= @FROM_DATE_QTR4 AND VSH.SCANNED_DATE <= @TO_DATE_QTR4 AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+							VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+							ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE()) AND VDH.IS_CLOSED = 1 AND
+							VDH.PK_ID_LINE = @LineId AND VDH.PK_ID_DEFECT_RANK = DRM.PK_ID
+						)DEFECTS_CONFIRMED_QTR4
+						WHERE DRM.IS_ACTIVE = 1 ORDER BY DISPLAY_SEQUENCE";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmRankQtr);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmRankQtr.Rows != null && tmRankQtr.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmRankQtr.Rows)
+                {
+                    RANK_AND_QTR_WISE rankQtr = new RANK_AND_QTR_WISE();
+                    rankQtr.DEFECT_RANK_NAME = row["DEFECT_RANK_NAME"].ToString();
+                    rankQtr.DISPLAY_SEQUENCE = row["DISPLAY_SEQUENCE"].ToString();
+                    rankQtr.TOTAL_COUNTS = row["TOTAL_COUNTS"].ToString();
+                    rankQtr.TOTAL_COUNTS_QTR1 = row["TOTAL_COUNTS_QTR1"].ToString();
+                    rankQtr.TOTAL_COUNTS_QTR2 = row["TOTAL_COUNTS_QTR2"].ToString();
+                    rankQtr.TOTAL_COUNTS_QTR3 = row["TOTAL_COUNTS_QTR3"].ToString();
+                    rankQtr.TOTAL_COUNTS_QTR4 = row["TOTAL_COUNTS_QTR4"].ToString();
+                    op.RankQtrData.Add(rankQtr);
+                }
+            }
+            tmRankQtr.Clear();
+
+            ///Rank Data
+            DataTable tmRank = new DataTable();
+            #region Rank Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @Qtr INT
+						DECLARE @LineId INT
+
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @LineId = " + ip.LineId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @DEFECT_NO VARCHAR(50)
+						SELECT @DEFECT_NO = LINE_CODE FROM TB_M_LINE_MASTER WHERE PK_ID = @LineId
+
+						SELECT PK_ID,DEFECT_RANK_NAME,TOTAL_VEHICLE.TOTAL_COUNT,OPEN_DEFECTS.OPEN_DEFECTS_COUNT,
+						OFFLINE_DEFECTS.OFFLINE_DEFECTS_COUNT,DEFECTS_CONFIRMED.DEFECTS_CONFIRMED_COUNT FROM TB_M_DEFECT_RANK_MASTER DRM
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VSH.PK_ID_VEHICLE) TOTAL_COUNT FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND VDH.PK_ID_DEFECT_RANK = DRM.PK_ID
+						)TOTAL_VEHICLE
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) OPEN_DEFECTS_COUNT FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+							)NEXT_SCAN
+							WHERE VSH.SCANNED_DATE >= @FROM_DATE AND VSH.SCANNED_DATE <= @TO_DATE AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+							VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+							ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE()) AND VDH.PK_ID_DEFECT_RANK = DRM.PK_ID
+						)OPEN_DEFECTS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) OFFLINE_DEFECTS_COUNT FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							WHERE VSH.PK_ID_PROCESS = 0 AND VDH.DEFECT_NO like '%' + @DEFECT_NO + '%' AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE
+							 AND VDH.PK_ID_DEFECT_RANK = DRM.PK_ID
+						)OFFLINE_DEFECTS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) DEFECTS_CONFIRMED_COUNT FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+							)NEXT_SCAN
+							WHERE VSH.SCANNED_DATE >= @FROM_DATE AND VSH.SCANNED_DATE <= @TO_DATE AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+							VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+							ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE()) AND VDH.IS_CLOSED = 1 AND
+							VDH.PK_ID_LINE = @LineId AND VDH.PK_ID_DEFECT_RANK = DRM.PK_ID
+						)DEFECTS_CONFIRMED
+						WHERE IS_ACTIVE = 1 ORDER BY DISPLAY_SEQUENCE";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmRank);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmRank.Rows != null && tmRank.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmRank.Rows)
+                {
+                    RANK_WISE rank = new RANK_WISE();
+                    rank.PK_ID = row["PK_ID"].ToString();
+                    rank.DEFECT_RANK_NAME = row["DEFECT_RANK_NAME"].ToString();
+                    rank.DEFECTS_COUNT = row["TOTAL_COUNT"].ToString();
+                    rank.ONLINE_DEFECTS = row["OPEN_DEFECTS_COUNT"].ToString();
+                    rank.OFFLINE_DEFECTS = row["OFFLINE_DEFECTS_COUNT"].ToString();
+                    rank.DECLARATION_DEFECTS = row["DEFECTS_CONFIRMED_COUNT"].ToString();
+                    op.RankData.Add(rank);
+                }
+            }
+            tmRank.Clear();
+
+            ///Shop Data
+            DataTable tmpShop = new DataTable();
+            #region Shop Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @LineId INT
+						DECLARE @Qtr INT
+
+					    SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @LineId = " + ip.LineId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @DEFECT_NO VARCHAR(50)
+						SELECT @DEFECT_NO = LINE_CODE FROM TB_M_LINE_MASTER WHERE PK_ID = @LineId
+
+						SELECT PK_ID,DEFECT_RESP_SHOP_NAME,TOTAL_VEHICLE.TOTAL_COUNT,OPEN_DEFECTS.OPEN_DEFECTS_COUNT,
+						OFFLINE_DEFECTS.OFFLINE_DEFECTS_COUNT,DEFECTS_CONFIRMED.DEFECTS_CONFIRMED_COUNT FROM TB_M_DEFECT_RESP_MASTER DRM
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VSH.PK_ID_VEHICLE) TOTAL_COUNT FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND VDH.PK_ID_RESP_SHOP = DRM.PK_ID
+						)TOTAL_VEHICLE
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) OPEN_DEFECTS_COUNT FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+							)NEXT_SCAN
+							WHERE VSH.SCANNED_DATE >= @FROM_DATE AND VSH.SCANNED_DATE <= @TO_DATE AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+							VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+							ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE()) AND VDH.PK_ID_RESP_SHOP = DRM.PK_ID
+						)OPEN_DEFECTS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) OFFLINE_DEFECTS_COUNT FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							WHERE VSH.PK_ID_PROCESS = 0 AND VDH.DEFECT_NO like '%' + @DEFECT_NO + '%' AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE
+							 AND VDH.PK_ID_RESP_SHOP = DRM.PK_ID
+						)OFFLINE_DEFECTS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) DEFECTS_CONFIRMED_COUNT FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+							)NEXT_SCAN
+							WHERE VSH.SCANNED_DATE >= @FROM_DATE AND VSH.SCANNED_DATE <= @TO_DATE AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+							VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+							ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE()) AND VDH.IS_CLOSED = 1 AND
+							VDH.PK_ID_LINE = @LineId AND VDH.PK_ID_RESP_SHOP = DRM.PK_ID
+						)DEFECTS_CONFIRMED
+						WHERE IS_ACTIVE = 1 ORDER BY DISPLAY_SEQUENCE
+
+						DROP TABLE #TMP_R_VEH_DEFECT_H";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpShop);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpShop.Rows != null && tmpShop.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpShop.Rows)
+                {
+                    SHOP_WISE shop = new SHOP_WISE();
+                    shop.PK_ID = row["PK_ID"].ToString();
+                    shop.DEFECT_RESP_SHOP_NAME = row["DEFECT_RESP_SHOP_NAME"].ToString();
+                    shop.DEFECTS_COUNT = row["TOTAL_COUNT"].ToString();
+                    shop.ONLINE_DEFECTS = row["OPEN_DEFECTS_COUNT"].ToString();
+                    shop.OFFLINE_DEFECTS = row["OFFLINE_DEFECTS_COUNT"].ToString();
+                    shop.DECLARATION_DEFECTS = row["DEFECTS_CONFIRMED_COUNT"].ToString();
+                    op.ShopData.Add(shop);
+                }
+            }
+            tmpShop.Clear();
+
+            ///Rank & Shop Data
+            DataTable tmpRankShop = new DataTable();
+            #region Rank & Shop Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @LineId INT
+						DECLARE @Qtr INT
+						
+					    SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @LineId = " + ip.LineId + @"
+						
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,@Qtr,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @DEFECT_NO VARCHAR(50)
+						SELECT @DEFECT_NO = LINE_CODE FROM TB_M_LINE_MASTER WHERE PK_ID = @LineId
+
+						--SELECT * INTO #TMP_R_VEH_DEFECT_H FROM VW_R_VEH_DEFECT_H WHERE PK_ID_VEHICLE IN(
+						--SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+						--WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						--)
+						SELECT * INTO #TMP_R_VEH_DEFECT_H FROM VW_R_VEH_DEFECT_H WHERE PK_ID_VEHICLE IN(
+						SELECT DISTINCT SH.PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						)
+						
+						SELECT * INTO #TMP_R_VEH_DEFECT_D FROM VW_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT IN(
+						SELECT PK_ID FROM #TMP_R_VEH_DEFECT_H
+						)
+
+						DECLARE @RANK_NAME VARCHAR(100)
+						DECLARE @SHOP_NAME VARCHAR(100)
+						SELECT TOP 1 @RANK_NAME = DEFECT_RANK_NAME FROM TB_M_DEFECT_RANK_MASTER
+						SELECT TOP 1 @SHOP_NAME = DEFECT_RESP_SHOP_NAME FROM TB_M_DEFECT_RESP_MASTER
+
+						SELECT DRM.DISPLAY_SEQUENCE,DRM.PK_ID,DRM.DEFECT_RESP_SHOP_NAME,DRM2.DEFECT_RANK_NAME,DRM2.DISPLAY_SEQUENCE RANK_ORDER INTO #ALL_COMBINATIONS FROM TB_M_DEFECT_RESP_MASTER DRM
+						CROSS JOIN TB_M_DEFECT_RANK_MASTER DRM2
+
+						;SELECT * INTO #CONFIRMED_TEMP from (
+							SELECT DEFECT_STATUS.PK_ID_RESP_SHOP,DEFECT_STATUS.DEFECT_RESP_SHOP_NAME,VDH.DEFECT_RANK,COUNT(DISTINCT VDH.PK_ID) CONFIRMED_COUNT FROM TB_M_DEFECT_RESP_MASTER DRM
+							LEFT JOIN #TMP_R_VEH_DEFECT_H VDH ON DRM.PK_ID = VDH.PK_ID_DEFECT_RESP_SHOP
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_DEFECT_D VDD ON VDH.PK_ID = VDD.PK_ID_VEH_DEFECT
+							JOIN #TMP_R_VEH_PR_SCAN_HIST VSH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION,DRM1.DEFECT_RESP_SHOP_NAME,VDD1.PK_ID_RESP_SHOP,PK_ID_LINE FROM #TMP_R_VEH_DEFECT_D VDD1
+								LEFT JOIN TB_M_DEFECT_RESP_MASTER DRM1 ON DRM1.PK_ID = VDD1.PK_ID_RESP_SHOP
+								WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY VDD1.PK_ID DESC
+							)DEFECT_STATUS
+							OUTER APPLY(
+								SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+							)NEXT_SCAN
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = VSH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE VSH.SCANNED_DATE >= @FROM_DATE AND VSH.SCANNED_DATE <= @TO_DATE AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+							DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL AND
+							ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= NEXT_SCAN.SCANNED_DATE AND VDH.IS_CLOSED = 1 AND
+							DEFECT_STATUS.PK_ID_LINE = @LineId
+							GROUP BY VDH.DEFECT_RANK,DEFECT_STATUS.DEFECT_RESP_SHOP_NAME,DEFECT_STATUS.PK_ID_RESP_SHOP
+						) CONFIRMED
+
+						--SELECT * FROM #CONFIRMED_TEMP
+
+						SELECT AC.DISPLAY_SEQUENCE,AC.DEFECT_RESP_SHOP_NAME,AC.DEFECT_RANK_NAME,CONFIRMED.CONFIRMED_COUNT,AC.RANK_ORDER,ISNULL(CONFIRMED.CONFIRMED_COUNT,0) VALUE 
+						FROM #ALL_COMBINATIONS AC
+						OUTER APPLY(
+						SELECT CONFIRMED_COUNT FROM #CONFIRMED_TEMP WHERE PK_ID_RESP_SHOP = AC.PK_ID AND DEFECT_RESP_SHOP_NAME = AC.DEFECT_RESP_SHOP_NAME AND DEFECT_RANK = AC.DEFECT_RANK_NAME
+						)CONFIRMED
+						ORDER BY AC.DISPLAY_SEQUENCE
+
+						DROP TABLE #CONFIRMED_TEMP
+						DROP TABLE #ALL_COMBINATIONS
+						DROP TABLE #TMP_R_VEH_PR_SCAN_HIST
+						DROP TABLE #TMP_R_VEH_DEFECT_H
+						DROP TABLE #TMP_R_VEH_DEFECT_D";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpRankShop);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpRankShop.Rows != null && tmpRankShop.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpRankShop.Rows)
+                {
+                    RANK_SHOP_WISE rankShop = new RANK_SHOP_WISE();
+                    rankShop.DISPLAY_SEQUENCE = row["DISPLAY_SEQUENCE"].ToString();
+                    rankShop.DEFECT_RESP_SHOP_NAME = row["DEFECT_RESP_SHOP_NAME"].ToString();
+                    rankShop.DEFECT_RANK_NAME = row["DEFECT_RANK_NAME"].ToString();
+                    rankShop.CONFIRMED_COUNT = row["CONFIRMED_COUNT"].ToString();
+                    rankShop.RANK_ORDER = row["RANK_ORDER"].ToString();
+                    rankShop.VALUE = row["VALUE"].ToString();
+                    op.RankShop.Add(rankShop);
+                }
+
+                if (op.RankShop.Count > 0)
+                {
+                    var result = op.RankShop.GroupBy(x => new { x.DEFECT_RESP_SHOP_NAME }).ToList();
+                    foreach (var item in result)
+                    {
+                        RANK_SHOP_WISE_GROUPED newItem = new RANK_SHOP_WISE_GROUPED();
+                        newItem.DEFECT_RANK_NAME = item.OrderBy(x => x.RANK_ORDER).Select(x => x.DEFECT_RANK_NAME).ToList();
+                        newItem.DEFECT_RESP_SHOP_NAME = item.Key.DEFECT_RESP_SHOP_NAME;
+                        newItem.VALUE = item.OrderBy(x => x.RANK_ORDER).Select(x => x.VALUE).ToList();
+                        op.RankShopData.Add(newItem);
+                    }
+
+                    var tempRanksh = op.RankShopData;
+                    op.ShopData.ForEach(a => a.VALUE = (tempRanksh.SingleOrDefault(x => x.DEFECT_RESP_SHOP_NAME == a.DEFECT_RESP_SHOP_NAME).VALUE));
+                    op.ShopData[0].DEFECT_RANK_NAME = tempRanksh[0].DEFECT_RANK_NAME;
+                }
+                op.RankShop.Clear();
+                op.RankShopData.Clear();
+            }
+            tmpRankShop.Clear();
+
+            return rc;
+        }
+
+        public int GetRealTimeReportsOfflineAllShift(ref GetRealTimeReportsDataIP ip, ref GetRealTimeReportsDataOP op)
+        {
+            Initialize(ip);
+            ///Vehicle Summary Data
+            DataTable tmpVehicle = new DataTable();
+            string modelCondition = "";
+            string LinecodeCondition = "";
+            #region Vehicle Summary Query
+            if (ip.ModelId == 0)
+            {
+                modelCondition = ""; // No condition for ModelId
+            }
+            else
+            {
+                modelCondition = "AND SM.PK_ID_MODEL = @ModelId";
+			}
+            if (ip.LineCode == "0")
+            {
+                LinecodeCondition = "";
+            }
+            else
+            {
+                LinecodeCondition = " AND SH.LINE_CODE = @Linecode";
+            }
+
+            string SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @Qtr INT
+						DECLARE @LineId INT
+						DECLARE @ModelId INT
+						DECLARE @Linecode VARCHAR(20)
+						DECLARE @DivisionId INT
+
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @LineId = " + ip.LineId + @"
+						SET @ModelId = " + ip.ModelId + @"
+						SET @Linecode = '" + ip.LineCode + @"'
+						SET @DivisionId = " + ip.DivisionId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						DECLARE @FROM_DATE_QTR1 DATETIME
+						DECLARE @TO_DATE_QTR1 DATETIME
+
+						DECLARE @FROM_DATE_QTR2 DATETIME
+						DECLARE @TO_DATE_QTR2 DATETIME
+
+						DECLARE @FROM_DATE_QTR3 DATETIME
+						DECLARE @TO_DATE_QTR3 DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,0,5,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						EXEC GETQTR_TIMING @ReportDate,1,5,@FROM_DATE_QTR1 OUTPUT,@TO_DATE_QTR1 OUTPUT
+						EXEC GETQTR_TIMING @ReportDate,2,5,@FROM_DATE_QTR2 OUTPUT,@TO_DATE_QTR2 OUTPUT
+						EXEC GETQTR_TIMING @ReportDate,3,5,@FROM_DATE_QTR3 OUTPUT,@TO_DATE_QTR3 OUTPUT
+
+						SELECT SH.* INTO #TMP_R_VEH_PR_SCAN_HIST FROM VW_R_VEH_PR_SCAN_HIST SH
+						LEFT JOIN VW_R_VEHICLE RV ON RV.PK_ID = SH.PK_ID_VEHICLE
+						LEFT JOIN TB_M_SUFFIX_MASTER SM ON SM.VEHICLE_SUFFIX_CODE = RV.SUFFIX_CD
+						WHERE SH.PK_ID_VEHICLE IN(
+						SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						) AND SH.PK_ID_DIVISION= @DivisionId " + LinecodeCondition +@" " + modelCondition + @";
+
+						SELECT * INTO #TMP_OFFLINE_SCAN FROM VW_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE IN 
+						--(SELECT PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST) AND PK_ID_LINE = 12
+						(SELECT PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST) AND PK_ID_LINE = " + _repairOfflineId + @"
+
+						SELECT * INTO #TMP_R_VEH_DEFECT_H FROM VW_R_VEH_DEFECT_H VDH
+						OUTER APPLY(
+						SELECT TOP 1 REINSPECTION_DECISION,PK_ID_RESP_SHOP,PK_ID_LINE FROM VW_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY PK_ID DESC
+						)DEFECT_STATUS
+						WHERE PK_ID_VEHICLE IN(
+						SELECT DISTINCT PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST
+						)
+
+						DECLARE @DEFECT_NO VARCHAR(50)
+						SELECT @DEFECT_NO = LINE_CODE FROM TB_M_LINE_MASTER WHERE PK_ID = @LineId
+
+						DECLARE @TOTAL_VEHICLES INT
+						DECLARE @OPEN_DEFECTS INT
+						DECLARE @OFFLINE_DEFECTS INT
+						DECLARE @DEFECTS_CONFIRMED INT
+
+						DECLARE @TOTAL_VEHICLES_QTR1 INT
+						DECLARE @OPEN_DEFECTS_QTR1 INT
+						DECLARE @OFFLINE_DEFECTS_QTR1 INT
+						DECLARE @DEFECTS_CONFIRMED_QTR1 INT
+
+						DECLARE @TOTAL_VEHICLES_QTR2 INT
+						DECLARE @OPEN_DEFECTS_QTR2 INT
+						DECLARE @OFFLINE_DEFECTS_QTR2 INT
+						DECLARE @DEFECTS_CONFIRMED_QTR2 INT
+						
+						DECLARE @TOTAL_VEHICLES_QTR3 INT
+						DECLARE @OPEN_DEFECTS_QTR3 INT
+						DECLARE @OFFLINE_DEFECTS_QTR3 INT
+						DECLARE @DEFECTS_CONFIRMED_QTR3 INT
+
+						SELECT @TOTAL_VEHICLES = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0
+
+						SELECT @TOTAL_VEHICLES_QTR1 = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE >= @FROM_DATE_QTR1 AND SCANNED_DATE <= @TO_DATE_QTR1
+						AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0
+
+						SELECT @TOTAL_VEHICLES_QTR2 = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE >= @FROM_DATE_QTR2 AND SCANNED_DATE <= @TO_DATE_QTR2
+						AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0
+						
+						SELECT @TOTAL_VEHICLES_QTR3 = COUNT(DISTINCT PK_ID_VEHICLE) FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE >= @FROM_DATE_QTR3 AND SCANNED_DATE <= @TO_DATE_QTR3
+						AND PK_ID_LINE = @LineId AND PK_ID_PROCESS = 0
+						---------------------------------------------------
+
+						SELECT @OPEN_DEFECTS = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+						)NEXT_SCAN
+						WHERE VSH.SCANNED_DATE >= @FROM_DATE AND VSH.SCANNED_DATE <= @TO_DATE AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+						VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+						ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE())
+
+						SELECT @OPEN_DEFECTS_QTR1 = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+						)NEXT_SCAN
+						WHERE VSH.SCANNED_DATE >= @FROM_DATE_QTR1 AND VSH.SCANNED_DATE <= @TO_DATE_QTR1 AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+						VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+						ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE())
+
+						SELECT @OPEN_DEFECTS_QTR2 = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+						)NEXT_SCAN
+						WHERE VSH.SCANNED_DATE >= @FROM_DATE_QTR2 AND VSH.SCANNED_DATE <= @TO_DATE_QTR2 AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+						VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+						ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE())
+						
+						SELECT @OPEN_DEFECTS_QTR3 = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+						)NEXT_SCAN
+						WHERE VSH.SCANNED_DATE >= @FROM_DATE_QTR3 AND VSH.SCANNED_DATE <= @TO_DATE_QTR3 AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+						VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+						ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE())
+
+						--SET @OPEN_DEFECTS = @OPEN_DEFECTS_QTR1 + @OPEN_DEFECTS_QTR2 + @OPEN_DEFECTS_QTR3
+
+						---------------------
+
+						SELECT @OFFLINE_DEFECTS_QTR1 = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+						WHERE VSH.PK_ID_PROCESS = 0 AND VDH.DEFECT_NO like '%' + @DEFECT_NO + '%' AND VDH.CREATED_DATE >= @FROM_DATE_QTR1 AND VDH.CREATED_DATE <= @TO_DATE_QTR1
+
+						SELECT @OFFLINE_DEFECTS_QTR2 = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+						WHERE VSH.PK_ID_PROCESS = 0 AND VDH.DEFECT_NO like '%' + @DEFECT_NO + '%' AND VDH.CREATED_DATE >= @FROM_DATE_QTR2 AND VDH.CREATED_DATE <= @TO_DATE_QTR2
+						
+						SELECT @OFFLINE_DEFECTS_QTR3 = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+						WHERE VSH.PK_ID_PROCESS = 0 AND VDH.DEFECT_NO like '%' + @DEFECT_NO + '%' AND VDH.CREATED_DATE >= @FROM_DATE_QTR3 AND VDH.CREATED_DATE <= @TO_DATE_QTR3
+
+						SET @OFFLINE_DEFECTS = @OFFLINE_DEFECTS_QTR1 + @OFFLINE_DEFECTS_QTR2 + @OFFLINE_DEFECTS_QTR3
+
+						-------------------------------------
+
+
+						SELECT @DEFECTS_CONFIRMED_QTR1 = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+						)NEXT_SCAN
+						WHERE VSH.SCANNED_DATE >= @FROM_DATE_QTR1 AND VSH.SCANNED_DATE <= @TO_DATE_QTR1 AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+						VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+						ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE()) AND VDH.IS_CLOSED = 1 AND
+						VDH.PK_ID_LINE = @LineId
+
+						SELECT @DEFECTS_CONFIRMED_QTR2 = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+						)NEXT_SCAN
+						WHERE VSH.SCANNED_DATE >= @FROM_DATE_QTR2 AND VSH.SCANNED_DATE <= @TO_DATE_QTR2 AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+						VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND
+						ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE()) AND VDH.IS_CLOSED = 1 AND
+						VDH.PK_ID_LINE = @LineId
+						
+						SELECT @DEFECTS_CONFIRMED_QTR3 = COUNT(DISTINCT VDH.PK_ID) FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+						JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+						OUTER APPLY(
+						SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+						)NEXT_SCAN
+						WHERE VSH.SCANNED_DATE >= @FROM_DATE_QTR3 AND VSH.SCANNED_DATE <= @TO_DATE_QTR3 AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+						VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND
+						ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE()) AND VDH.IS_CLOSED = 1 AND
+						VDH.PK_ID_LINE = @LineId
+
+						SET @DEFECTS_CONFIRMED = @DEFECTS_CONFIRMED_QTR1 + @DEFECTS_CONFIRMED_QTR2 + @DEFECTS_CONFIRMED_QTR3
+
+
+						SELECT @TOTAL_VEHICLES TOTAL_VEHICLES,@OPEN_DEFECTS OPEN_DEFECTS,@OFFLINE_DEFECTS OFFLINE_DEFECTS,@DEFECTS_CONFIRMED DEFECTS_CONFIRMED,
+						@TOTAL_VEHICLES_QTR1 TOTAL_VEHICLES_QTR1,@OPEN_DEFECTS_QTR1 OPEN_DEFECTS_QTR1,@OFFLINE_DEFECTS_QTR1 OFFLINE_DEFECTS_QTR1,@DEFECTS_CONFIRMED_QTR1 DEFECTS_CONFIRMED_QTR1,
+						@TOTAL_VEHICLES_QTR2 TOTAL_VEHICLES_QTR2,@OPEN_DEFECTS_QTR2 OPEN_DEFECTS_QTR2,@OFFLINE_DEFECTS_QTR2 OFFLINE_DEFECTS_QTR2,@DEFECTS_CONFIRMED_QTR2 DEFECTS_CONFIRMED_QTR2,
+						@TOTAL_VEHICLES_QTR3 TOTAL_VEHICLES_QTR3,@OPEN_DEFECTS_QTR3 OPEN_DEFECTS_QTR3,@OFFLINE_DEFECTS_QTR3 OFFLINE_DEFECTS_QTR3,@DEFECTS_CONFIRMED_QTR3 DEFECTS_CONFIRMED_QTR3";
+
+			#endregion
+			rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpVehicle);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpVehicle.Rows != null && tmpVehicle.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpVehicle.Rows)
+                {
+                    VEHICLE_SUMMARY_OFFLINE vehicle = new VEHICLE_SUMMARY_OFFLINE();
+                    vehicle.TOTAL_VEHICLES = row["TOTAL_VEHICLES"].ToString();
+                    vehicle.OPEN_DEFECTS = row["OPEN_DEFECTS"].ToString();
+                    vehicle.OFFLINE_DEFECTS = row["OFFLINE_DEFECTS"].ToString();
+                    vehicle.DEFECTS_CONFIRMED = row["DEFECTS_CONFIRMED"].ToString();
+                    vehicle.TOTAL_VEHICLES_QTR1 = row["TOTAL_VEHICLES_QTR1"].ToString();
+                    vehicle.OPEN_DEFECTS_QTR1 = row["OPEN_DEFECTS_QTR1"].ToString();
+                    vehicle.OFFLINE_DEFECTS_QTR1 = row["OFFLINE_DEFECTS_QTR1"].ToString();
+                    vehicle.DEFECTS_CONFIRMED_QTR1 = row["DEFECTS_CONFIRMED_QTR1"].ToString();
+                    vehicle.TOTAL_VEHICLES_QTR2 = row["TOTAL_VEHICLES_QTR2"].ToString();
+                    vehicle.OPEN_DEFECTS_QTR2 = row["OPEN_DEFECTS_QTR2"].ToString();
+                    vehicle.OFFLINE_DEFECTS_QTR2 = row["OFFLINE_DEFECTS_QTR2"].ToString();
+                    vehicle.DEFECTS_CONFIRMED_QTR2 = row["DEFECTS_CONFIRMED_QTR2"].ToString();
+                    vehicle.TOTAL_VEHICLES_QTR3 = row["TOTAL_VEHICLES_QTR3"].ToString();
+                    vehicle.OPEN_DEFECTS_QTR3 = row["OPEN_DEFECTS_QTR3"].ToString();
+                    vehicle.OFFLINE_DEFECTS_QTR3 = row["OFFLINE_DEFECTS_QTR3"].ToString();
+                    vehicle.DEFECTS_CONFIRMED_QTR3 = row["DEFECTS_CONFIRMED_QTR3"].ToString();
+                    op.VehicleDataOffline = vehicle;
+                }
+            }
+            tmpVehicle.Clear();
+
+            ///Rank & Qtr Data
+            DataTable tmRankQtr = new DataTable();
+            #region Rank & Qtr Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @Qtr INT
+						DECLARE @LineId INT
+
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @LineId = " + ip.LineId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						DECLARE @FROM_DATE_QTR1 DATETIME
+						DECLARE @TO_DATE_QTR1 DATETIME
+
+						DECLARE @FROM_DATE_QTR2 DATETIME
+						DECLARE @TO_DATE_QTR2 DATETIME
+							
+						DECLARE @FROM_DATE_QTR3 DATETIME
+						DECLARE @TO_DATE_QTR3 DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,0,5,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						EXEC GETQTR_TIMING @ReportDate,1,5,@FROM_DATE_QTR1 OUTPUT,@TO_DATE_QTR1 OUTPUT
+						EXEC GETQTR_TIMING @ReportDate,2,5,@FROM_DATE_QTR2 OUTPUT,@TO_DATE_QTR2 OUTPUT
+						EXEC GETQTR_TIMING @ReportDate,3,5,@FROM_DATE_QTR3 OUTPUT,@TO_DATE_QTR3 OUTPUT
+
+
+						DECLARE @DEFECT_NO VARCHAR(50)
+						SELECT @DEFECT_NO = LINE_CODE FROM TB_M_LINE_MASTER WHERE PK_ID = @LineId
+
+						SELECT DRM.DEFECT_RANK_NAME,DRM.DISPLAY_SEQUENCE,
+						DEFECTS_CONFIRMED_QTR1.TOTAL_COUNTS_QTR1 + DEFECTS_CONFIRMED_QTR2.TOTAL_COUNTS_QTR2 + DEFECTS_CONFIRMED_QTR3.TOTAL_COUNTS_QTR3  TOTAL_COUNTS,
+						DEFECTS_CONFIRMED_QTR1.TOTAL_COUNTS_QTR1,DEFECTS_CONFIRMED_QTR2.TOTAL_COUNTS_QTR2,DEFECTS_CONFIRMED_QTR3.TOTAL_COUNTS_QTR3 FROM TB_M_DEFECT_RANK_MASTER DRM
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) TOTAL_COUNTS_QTR1 FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+							)NEXT_SCAN
+							WHERE VSH.SCANNED_DATE >= @FROM_DATE_QTR1 AND VSH.SCANNED_DATE <= @TO_DATE_QTR1 AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+							VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+							ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE()) AND VDH.IS_CLOSED = 1 AND
+							VDH.PK_ID_LINE = @LineId AND VDH.PK_ID_DEFECT_RANK = DRM.PK_ID
+						)DEFECTS_CONFIRMED_QTR1
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) TOTAL_COUNTS_QTR2 FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+							)NEXT_SCAN
+							WHERE VSH.SCANNED_DATE >= @FROM_DATE_QTR2 AND VSH.SCANNED_DATE <= @TO_DATE_QTR2 AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+							VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+							ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE()) AND VDH.IS_CLOSED = 1 AND
+							VDH.PK_ID_LINE = @LineId AND VDH.PK_ID_DEFECT_RANK = DRM.PK_ID
+						)DEFECTS_CONFIRMED_QTR2
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) TOTAL_COUNTS_QTR3 FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+							)NEXT_SCAN
+							WHERE VSH.SCANNED_DATE >= @FROM_DATE_QTR3 AND VSH.SCANNED_DATE <= @TO_DATE_QTR3 AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+							VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+							ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE()) AND VDH.IS_CLOSED = 1 AND
+							VDH.PK_ID_LINE = @LineId AND VDH.PK_ID_DEFECT_RANK = DRM.PK_ID
+						)DEFECTS_CONFIRMED_QTR3
+						WHERE DRM.IS_ACTIVE = 1 ORDER BY DISPLAY_SEQUENCE";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmRankQtr);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmRankQtr.Rows != null && tmRankQtr.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmRankQtr.Rows)
+                {
+                    RANK_AND_QTR_WISE rankQtr = new RANK_AND_QTR_WISE();
+                    rankQtr.DEFECT_RANK_NAME = row["DEFECT_RANK_NAME"].ToString();
+                    rankQtr.DISPLAY_SEQUENCE = row["DISPLAY_SEQUENCE"].ToString();
+                    rankQtr.TOTAL_COUNTS = row["TOTAL_COUNTS"].ToString();
+                    rankQtr.TOTAL_COUNTS_QTR1 = row["TOTAL_COUNTS_QTR1"].ToString();
+					rankQtr.TOTAL_COUNTS_QTR2 = row["TOTAL_COUNTS_QTR2"].ToString();
+					rankQtr.TOTAL_COUNTS_QTR3 = row["TOTAL_COUNTS_QTR3"].ToString();
+					op.RankQtrData.Add(rankQtr);
+                }
+            }
+            tmRankQtr.Clear();
+
+            ///Rank Data
+            DataTable tmRank = new DataTable();
+            #region Rank Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @Qtr INT
+						DECLARE @LineId INT
+
+						SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @LineId = " + ip.LineId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,5,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @DEFECT_NO VARCHAR(50)
+						SELECT @DEFECT_NO = LINE_CODE FROM TB_M_LINE_MASTER WHERE PK_ID = @LineId
+
+						SELECT PK_ID,DEFECT_RANK_NAME,TOTAL_VEHICLE.TOTAL_COUNT,OPEN_DEFECTS.OPEN_DEFECTS_COUNT,
+						OFFLINE_DEFECTS.OFFLINE_DEFECTS_COUNT,DEFECTS_CONFIRMED.DEFECTS_CONFIRMED_COUNT FROM TB_M_DEFECT_RANK_MASTER DRM
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VSH.PK_ID_VEHICLE) TOTAL_COUNT FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND VDH.PK_ID_DEFECT_RANK = DRM.PK_ID
+						)TOTAL_VEHICLE
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) OPEN_DEFECTS_COUNT FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+							)NEXT_SCAN
+							WHERE VSH.SCANNED_DATE >= @FROM_DATE AND VSH.SCANNED_DATE <= @TO_DATE AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+							VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+							ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE()) AND VDH.PK_ID_DEFECT_RANK = DRM.PK_ID
+						)OPEN_DEFECTS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) OFFLINE_DEFECTS_COUNT FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							WHERE VSH.PK_ID_PROCESS = 0 AND VDH.DEFECT_NO like '%' + @DEFECT_NO + '%' AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE
+							 AND VDH.PK_ID_DEFECT_RANK = DRM.PK_ID
+						)OFFLINE_DEFECTS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) DEFECTS_CONFIRMED_COUNT FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+							)NEXT_SCAN
+							WHERE VSH.SCANNED_DATE >= @FROM_DATE AND VSH.SCANNED_DATE <= @TO_DATE AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+							VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+							ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE()) AND VDH.IS_CLOSED = 1 AND
+							VDH.PK_ID_LINE = @LineId AND VDH.PK_ID_DEFECT_RANK = DRM.PK_ID
+						)DEFECTS_CONFIRMED
+						WHERE IS_ACTIVE = 1 ORDER BY DISPLAY_SEQUENCE";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmRank);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmRank.Rows != null && tmRank.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmRank.Rows)
+                {
+                    RANK_WISE rank = new RANK_WISE();
+                    rank.PK_ID = row["PK_ID"].ToString();
+                    rank.DEFECT_RANK_NAME = row["DEFECT_RANK_NAME"].ToString();
+                    rank.DEFECTS_COUNT = row["TOTAL_COUNT"].ToString();
+                    rank.ONLINE_DEFECTS = row["OPEN_DEFECTS_COUNT"].ToString();
+                    rank.OFFLINE_DEFECTS = row["OFFLINE_DEFECTS_COUNT"].ToString();
+                    rank.DECLARATION_DEFECTS = row["DEFECTS_CONFIRMED_COUNT"].ToString();
+                    op.RankData.Add(rank);
+                }
+            }
+            tmRank.Clear();
+
+            ///Shop Data
+            DataTable tmpShop = new DataTable();
+            #region Shop Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @LineId INT
+						DECLARE @Qtr INT
+
+					    SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @LineId = " + ip.LineId + @"
+
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,5,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @DEFECT_NO VARCHAR(50)
+						SELECT @DEFECT_NO = LINE_CODE FROM TB_M_LINE_MASTER WHERE PK_ID = @LineId
+
+						SELECT PK_ID,DEFECT_RESP_SHOP_NAME,TOTAL_VEHICLE.TOTAL_COUNT,OPEN_DEFECTS.OPEN_DEFECTS_COUNT,
+						OFFLINE_DEFECTS.OFFLINE_DEFECTS_COUNT,DEFECTS_CONFIRMED.DEFECTS_CONFIRMED_COUNT FROM TB_M_DEFECT_RESP_MASTER DRM
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VSH.PK_ID_VEHICLE) TOTAL_COUNT FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND VDH.PK_ID_RESP_SHOP = DRM.PK_ID
+						)TOTAL_VEHICLE
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) OPEN_DEFECTS_COUNT FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+							)NEXT_SCAN
+							WHERE VSH.SCANNED_DATE >= @FROM_DATE AND VSH.SCANNED_DATE <= @TO_DATE AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+							VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+							ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE()) AND VDH.PK_ID_RESP_SHOP = DRM.PK_ID
+						)OPEN_DEFECTS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) OFFLINE_DEFECTS_COUNT FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							WHERE VSH.PK_ID_PROCESS = 0 AND VDH.DEFECT_NO like '%' + @DEFECT_NO + '%' AND VDH.CREATED_DATE >= @FROM_DATE AND VDH.CREATED_DATE <= @TO_DATE
+							 AND VDH.PK_ID_RESP_SHOP = DRM.PK_ID
+						)OFFLINE_DEFECTS
+						OUTER APPLY(
+							SELECT COUNT(DISTINCT VDH.PK_ID) DEFECTS_CONFIRMED_COUNT FROM #TMP_R_VEH_PR_SCAN_HIST VSH
+							JOIN #TMP_R_VEH_DEFECT_H VDH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+							SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+							)NEXT_SCAN
+							WHERE VSH.SCANNED_DATE >= @FROM_DATE AND VSH.SCANNED_DATE <= @TO_DATE AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+							VDH.REINSPECTION_DECISION <> 'Not a Defect' AND VDH.REINSPECTION_DECISION IS NOT NULL AND VDH.DECLARATION_TYPE IN(1,2,3,4) AND
+							ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= ISNULL(NEXT_SCAN.SCANNED_DATE,GETDATE()) AND VDH.IS_CLOSED = 1 AND
+							VDH.PK_ID_LINE = @LineId AND VDH.PK_ID_RESP_SHOP = DRM.PK_ID
+						)DEFECTS_CONFIRMED
+						WHERE IS_ACTIVE = 1 ORDER BY DISPLAY_SEQUENCE
+
+						DROP TABLE #TMP_R_VEH_DEFECT_H";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpShop);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpShop.Rows != null && tmpShop.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpShop.Rows)
+                {
+                    SHOP_WISE shop = new SHOP_WISE();
+                    shop.PK_ID = row["PK_ID"].ToString();
+                    shop.DEFECT_RESP_SHOP_NAME = row["DEFECT_RESP_SHOP_NAME"].ToString();
+                    shop.DEFECTS_COUNT = row["TOTAL_COUNT"].ToString();
+                    shop.ONLINE_DEFECTS = row["OPEN_DEFECTS_COUNT"].ToString();
+                    shop.OFFLINE_DEFECTS = row["OFFLINE_DEFECTS_COUNT"].ToString();
+                    shop.DECLARATION_DEFECTS = row["DEFECTS_CONFIRMED_COUNT"].ToString();
+                    op.ShopData.Add(shop);
+                }
+            }
+            tmpShop.Clear();
+
+            ///Rank & Shop Data
+            DataTable tmpRankShop = new DataTable();
+            #region Rank & Shop Query
+            SqlQuery = @"DECLARE @ReportDate VARCHAR(50)
+						DECLARE @ShiftId INT
+						DECLARE @LineId INT
+						DECLARE @Qtr INT
+						
+					    SET @ReportDate = '" + ip.ReportDate + @"'
+						SET @ShiftId = " + ip.ShiftId + @"
+						SET @Qtr = " + ip.Qtr + @"
+						SET @LineId = " + ip.LineId + @"
+						
+						DECLARE @FROM_DATE DATETIME
+						DECLARE @TO_DATE DATETIME
+
+						EXEC GETQTR_TIMING @ReportDate,@ShiftId,5,@FROM_DATE OUTPUT,@TO_DATE OUTPUT
+
+						DECLARE @DEFECT_NO VARCHAR(50)
+						SELECT @DEFECT_NO = LINE_CODE FROM TB_M_LINE_MASTER WHERE PK_ID = @LineId
+
+						--SELECT * INTO #TMP_R_VEH_DEFECT_H FROM VW_R_VEH_DEFECT_H WHERE PK_ID_VEHICLE IN(
+						--SELECT DISTINCT SH.PK_ID_VEHICLE FROM VW_R_VEH_PR_SCAN_HIST SH
+						--WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						--)
+						SELECT * INTO #TMP_R_VEH_DEFECT_H FROM VW_R_VEH_DEFECT_H WHERE PK_ID_VEHICLE IN(
+						SELECT DISTINCT SH.PK_ID_VEHICLE FROM #TMP_R_VEH_PR_SCAN_HIST SH
+						WHERE SCANNED_DATE >= @FROM_DATE AND SCANNED_DATE <= @TO_DATE
+						)
+						
+						
+						SELECT * INTO #TMP_R_VEH_DEFECT_D FROM VW_R_VEH_DEFECT_D WHERE PK_ID_VEH_DEFECT IN(
+						SELECT PK_ID FROM #TMP_R_VEH_DEFECT_H
+						)
+
+						DECLARE @RANK_NAME VARCHAR(100)
+						DECLARE @SHOP_NAME VARCHAR(100)
+						SELECT TOP 1 @RANK_NAME = DEFECT_RANK_NAME FROM TB_M_DEFECT_RANK_MASTER
+						SELECT TOP 1 @SHOP_NAME = DEFECT_RESP_SHOP_NAME FROM TB_M_DEFECT_RESP_MASTER
+
+						SELECT DRM.DISPLAY_SEQUENCE,DRM.PK_ID,DRM.DEFECT_RESP_SHOP_NAME,DRM2.DEFECT_RANK_NAME,DRM2.DISPLAY_SEQUENCE RANK_ORDER INTO #ALL_COMBINATIONS FROM TB_M_DEFECT_RESP_MASTER DRM
+						CROSS JOIN TB_M_DEFECT_RANK_MASTER DRM2
+
+						;SELECT * INTO #CONFIRMED_TEMP from (
+							SELECT DEFECT_STATUS.PK_ID_RESP_SHOP,DEFECT_STATUS.DEFECT_RESP_SHOP_NAME,VDH.DEFECT_RANK,COUNT(DISTINCT VDH.PK_ID) CONFIRMED_COUNT FROM TB_M_DEFECT_RESP_MASTER DRM
+							LEFT JOIN #TMP_R_VEH_DEFECT_H VDH ON DRM.PK_ID = VDH.PK_ID_DEFECT_RESP_SHOP
+							LEFT JOIN TB_M_PROCESS_MASTER PM ON PM.PK_ID = VDH.PK_ID_PROCESS
+							JOIN TB_M_LINE_MASTER LM ON LM.PK_ID = PM.PK_ID_LINE
+							LEFT JOIN #TMP_R_VEH_DEFECT_D VDD ON VDH.PK_ID = VDD.PK_ID_VEH_DEFECT
+							JOIN #TMP_R_VEH_PR_SCAN_HIST VSH ON VSH.PK_ID_VEHICLE = VDH.PK_ID_VEHICLE
+							OUTER APPLY(
+								SELECT TOP 1 REINSPECTION_DECISION,DRM1.DEFECT_RESP_SHOP_NAME,VDD1.PK_ID_RESP_SHOP,PK_ID_LINE FROM #TMP_R_VEH_DEFECT_D VDD1
+								LEFT JOIN TB_M_DEFECT_RESP_MASTER DRM1 ON DRM1.PK_ID = VDD1.PK_ID_RESP_SHOP
+								WHERE PK_ID_VEH_DEFECT = VDH.PK_ID ORDER BY VDD1.PK_ID DESC
+							)DEFECT_STATUS
+							OUTER APPLY(
+								SELECT SCANNED_DATE,PK_ID_LINE FROM #TMP_R_VEH_PR_SCAN_HIST WHERE SCANNED_DATE > VSH.SCANNED_DATE AND PK_ID_LINE <> @LineId
+							)NEXT_SCAN
+							OUTER APPLY(
+							SELECT TOP 1 PK_ID_PROCESS FROM #TMP_R_VEH_PR_SCAN_HIST WHERE PK_ID_VEHICLE = VSH.PK_ID_VEHICLE AND PK_ID_PROCESS = 0 AND SCANNED_DATE > VDH.CREATED_DATE ORDER BY PK_ID ASC
+							)LINE_ENDSCAN_STATUS
+							WHERE VSH.SCANNED_DATE >= @FROM_DATE AND VSH.SCANNED_DATE <= @TO_DATE AND VSH.PK_ID_LINE = @LineId AND VSH.PK_ID_PROCESS = 0 AND 
+							DEFECT_STATUS.REINSPECTION_DECISION <> 'Not a Defect' AND DEFECT_STATUS.REINSPECTION_DECISION IS NOT NULL AND
+							ISNULL(VDH.UPDATE_DATE,GETDATE()) >=  VSH.SCANNED_DATE AND ISNULL(VDH.UPDATE_DATE,GETDATE()) <= NEXT_SCAN.SCANNED_DATE AND VDH.IS_CLOSED = 1 AND
+							DEFECT_STATUS.PK_ID_LINE = @LineId
+							GROUP BY VDH.DEFECT_RANK,DEFECT_STATUS.DEFECT_RESP_SHOP_NAME,DEFECT_STATUS.PK_ID_RESP_SHOP
+						) CONFIRMED
+
+						--SELECT * FROM #CONFIRMED_TEMP
+
+						SELECT AC.DISPLAY_SEQUENCE,AC.DEFECT_RESP_SHOP_NAME,AC.DEFECT_RANK_NAME,CONFIRMED.CONFIRMED_COUNT,AC.RANK_ORDER,ISNULL(CONFIRMED.CONFIRMED_COUNT,0) VALUE 
+						FROM #ALL_COMBINATIONS AC
+						OUTER APPLY(
+						SELECT CONFIRMED_COUNT FROM #CONFIRMED_TEMP WHERE PK_ID_RESP_SHOP = AC.PK_ID AND DEFECT_RESP_SHOP_NAME = AC.DEFECT_RESP_SHOP_NAME AND DEFECT_RANK = AC.DEFECT_RANK_NAME
+						)CONFIRMED
+						ORDER BY AC.DISPLAY_SEQUENCE
+
+						DROP TABLE #CONFIRMED_TEMP
+						DROP TABLE #ALL_COMBINATIONS
+						DROP TABLE #TMP_R_VEH_PR_SCAN_HIST
+						DROP TABLE #TMP_R_VEH_DEFECT_H
+						DROP TABLE #TMP_R_VEH_DEFECT_D";
+            #endregion
+            rc = dbc.ExecuteSql(ref errorMessage, SqlQuery, ref tmpRankShop);
+            if (rc < 0)
+            {
+                log.Error("Error: " + errorMessage);
+                op.returnMessage = errorMessage;
+                op.returnValue = rc;
+                return rc;
+            }
+            if (tmpRankShop.Rows != null && tmpRankShop.Rows.Count > 0)
+            {
+                foreach (DataRow row in tmpRankShop.Rows)
+                {
+                    RANK_SHOP_WISE rankShop = new RANK_SHOP_WISE();
+                    rankShop.DISPLAY_SEQUENCE = row["DISPLAY_SEQUENCE"].ToString();
+                    rankShop.DEFECT_RESP_SHOP_NAME = row["DEFECT_RESP_SHOP_NAME"].ToString();
+                    rankShop.DEFECT_RANK_NAME = row["DEFECT_RANK_NAME"].ToString();
+                    rankShop.CONFIRMED_COUNT = row["CONFIRMED_COUNT"].ToString();
+                    rankShop.RANK_ORDER = row["RANK_ORDER"].ToString();
+                    rankShop.VALUE = row["VALUE"].ToString();
+                    op.RankShop.Add(rankShop);
+                }
+
+                if (op.RankShop.Count > 0)
+                {
+                    var result = op.RankShop.GroupBy(x => new { x.DEFECT_RESP_SHOP_NAME }).ToList();
+                    foreach (var item in result)
+                    {
+                        RANK_SHOP_WISE_GROUPED newItem = new RANK_SHOP_WISE_GROUPED();
+                        newItem.DEFECT_RANK_NAME = item.OrderBy(x => x.RANK_ORDER).Select(x => x.DEFECT_RANK_NAME).ToList();
+                        newItem.DEFECT_RESP_SHOP_NAME = item.Key.DEFECT_RESP_SHOP_NAME;
+                        newItem.VALUE = item.OrderBy(x => x.RANK_ORDER).Select(x => x.VALUE).ToList();
+                        op.RankShopData.Add(newItem);
+                    }
+
+                    var tempRanksh = op.RankShopData;
+                    op.ShopData.ForEach(a => a.VALUE = (tempRanksh.SingleOrDefault(x => x.DEFECT_RESP_SHOP_NAME == a.DEFECT_RESP_SHOP_NAME).VALUE));
+                    op.ShopData[0].DEFECT_RANK_NAME = tempRanksh[0].DEFECT_RANK_NAME;
+                }
+                op.RankShop.Clear();
+                op.RankShopData.Clear();
+            }
+            tmpRankShop.Clear();
+            return rc;
+        }
+    }
+}

@@ -1,0 +1,390 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="VDEM.Mobile.Views.CaptureHenkatenPage"
+             xmlns:viewmodels="clr-namespace:VDEM.Mobile.ViewModels" 
+            x:DataType="viewmodels:CaptureHenkatenViewModel"
+            xmlns:custom="clr-namespace:VDEM.Mobile.CustomRenderers"
+             xmlns:GradientColor="clr-namespace:VDEM.Mobile.CustomRenderers"
+            xmlns:xct="http://xamarin.com/schemas/2020/toolkit"
+             Title="{Binding HenkatenAction}"
+             x:Name="captureHenkaten"
+             xmlns:helpers="clr-namespace:VDEM.Mobile.Helpers"
+           >
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Order="Primary"
+                     Command="{Binding HomeCommand}"
+                     IconImageSource="Home_Icon.png" />
+    </ContentPage.ToolbarItems>
+    <ContentPage.Resources>
+        <ResourceDictionary>
+            <helpers:SelectedIndexToColorConverter x:Key="SelectedIndexToColorConverter" />
+        </ResourceDictionary>
+    </ContentPage.Resources>
+
+    <ContentPage.Content>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="60" />
+            </Grid.RowDefinitions>
+            <ScrollView Grid.Row="0" x:Name="MainScroll"
+                        VerticalScrollBarVisibility="Default"
+                        VerticalOptions="Fill"
+                        HorizontalOptions="FillAndExpand">
+                <StackLayout VerticalOptions="FillAndExpand"
+                             HorizontalOptions="FillAndExpand"
+                             Margin="10,0">
+
+                    <Label Margin="5,10,5,0"
+                           TextColor="{StaticResource BlackColor}"
+                           HorizontalOptions="Start" >
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Shop Process"></Span>
+                                <Span Text="*" TextColor="Red"></Span>
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                    <Frame CornerRadius="0"
+                                 HasShadow="False"
+                                  Padding="5"
+                                  HeightRequest="35"
+                                  IsClippedToBounds="True" BackgroundColor="LightGray" 
+                                  HorizontalOptions="FillAndExpand"
+                                  Margin="10,5" 
+                                  BorderColor="{OnPlatform Android='Gray', UWP='Transparent'}">
+                        <Label Text="{Binding ProcessName}" TextColor="Black" FontSize="15" IsEnabled="False" VerticalOptions="CenterAndExpand" HorizontalOptions="FillAndExpand" Margin="5"></Label>
+
+                    </Frame>
+                    <Label Margin="5,0"
+                           TextColor="{StaticResource BlackColor}"
+                           HorizontalOptions="Start"
+                            IsVisible="{Binding IsPredefinedHenkatenVisible}">
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Predefined Henkaten"></Span>
+                            </FormattedString>
+                        </Label.FormattedText>
+
+                    </Label>
+                    <Frame CornerRadius="0"
+                           HasShadow="False"
+                           Padding="5"
+                           IsVisible="{Binding IsPredefinedHenkatenVisible}"
+                           HeightRequest="35"
+                           IsClippedToBounds="True"
+                           HorizontalOptions="FillAndExpand"
+                           Margin="10,5"
+                           BorderColor="{OnPlatform Android='Gray', UWP='Transparent'}">
+                        <custom:DropDown x:Name="predefinedDropDown" Margin="0" SelectedIndex="{Binding PredefinedHenkatenIndex, Mode=TwoWay}" ItemsSource="{Binding PredefinedHenkatenStringList}" HorizontalOptions="FillAndExpand" VerticalOptions="FillAndExpand">
+                            <custom:DropDown.BackgroundColor>
+                                <MultiBinding Converter="{StaticResource SelectedIndexToColorConverter}">
+                                    <Binding Path="IsEnabled" Source="{x:Reference predefinedDropDown}" />
+                                    <Binding Path="SelectedIndex" Source="{x:Reference predefinedDropDown}" />
+                                </MultiBinding>
+                            </custom:DropDown.BackgroundColor>
+                        </custom:DropDown>
+
+                    </Frame>
+
+                    <Label Margin="5,0"
+                           TextColor="{StaticResource BlackColor}"
+                           HorizontalOptions="Start" IsVisible="{Binding IsNewDefinedHenkatenVisible}" >
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="{Binding HenkatenDefined}"></Span> 
+                                <Span Text="*" TextColor="Red"></Span>
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                    <Frame CornerRadius="0"
+                           HasShadow="False"
+                           Padding="5"
+                           HeightRequest="40"
+                           IsEnabled="{Binding IsNewDefinedHenkatenEnabled}"
+                           IsClippedToBounds="True"
+                           HorizontalOptions="FillAndExpand"
+                           IsVisible="{Binding IsNewDefinedHenkatenVisible}"
+                           Margin="10,5"
+                           BorderColor="{OnPlatform Android='Gray', UWP='Transparent'}"  >
+                        <custom:BorderlessEntry x:Name="henkatenEntry"   
+                                  Text="{Binding HenkatenName}"
+                                  IsEnabled="{Binding IsNewDefinedHenkatenEnabled}" 
+                                  FontAttributes="None"
+                                  HorizontalOptions="FillAndExpand"
+                                  Margin="0" TextColor="Black"
+                                  ReturnType="Next"
+                                  Keyboard="Default"
+                                   />
+                        <Frame.Triggers>
+                            <DataTrigger TargetType="Frame" Binding="{Binding IsNewDefinedHenkatenEnabled }" Value="False">
+                                <Setter Property="BackgroundColor" Value="LightGray"></Setter>
+                            </DataTrigger>
+                            <DataTrigger TargetType="Frame" Binding="{Binding IsNewDefinedHenkatenEnabled }" Value="True">
+                                <Setter Property="BackgroundColor" Value="White"></Setter>
+                            </DataTrigger>
+                        </Frame.Triggers>
+                    </Frame>
+                    <Label Margin="5,0"
+                           TextColor="{StaticResource BlackColor}"
+                           HorizontalOptions="Start" >
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Henkaten Category"></Span>
+                                <Span Text="*" TextColor="Red"></Span>
+                            </FormattedString>
+                        </Label.FormattedText>
+
+                    </Label>
+                    <Frame CornerRadius="0"
+                           HasShadow="False"
+                           Padding="5"
+                           HeightRequest="35"
+                           IsClippedToBounds="True"
+                           HorizontalOptions="FillAndExpand" IsEnabled="{Binding IsPredefinedHenkaten}"
+                           Margin="10,5"
+                           BorderColor="{OnPlatform Android='Gray', UWP='Transparent'}">
+                        <custom:DropDown x:Name="categoryDropDown"
+                                         Margin="0"
+                                         IsEnabled="{Binding IsPredefinedHenkaten}"
+                                         SelectedIndex="{Binding HenkatenCategoryIndex, Mode=TwoWay}"
+                                         ItemsSource="{Binding HenkatenCategoryStringList}"
+                                         HorizontalOptions="FillAndExpand"
+                                         VerticalOptions="FillAndExpand">
+                            <custom:DropDown.BackgroundColor>
+                                <MultiBinding Converter="{StaticResource SelectedIndexToColorConverter}">
+                                    <Binding Path="IsEnabled" Source="{x:Reference categoryDropDown}" />
+                                    <Binding Path="SelectedIndex" Source="{x:Reference categoryDropDown}" />
+                                </MultiBinding>
+                            </custom:DropDown.BackgroundColor>
+                        </custom:DropDown>
+                    </Frame>
+                    <Label Margin="5,0"
+                           TextColor="{StaticResource BlackColor}"
+                           HorizontalOptions="Start" >
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Henkaten Condition"></Span>
+                                <Span Text="*" TextColor="Red"></Span>
+                            </FormattedString>
+                        </Label.FormattedText>
+
+                    </Label>
+                    <Frame CornerRadius="0"
+                        HasShadow="False"
+                        Padding="5"
+                        HeightRequest="35"
+                        IsClippedToBounds="True"
+                        IsEnabled="{Binding IsConditionDropdownEnabled}"   
+                        HorizontalOptions="FillAndExpand"
+                        Margin="10,5"
+                        BorderColor="{OnPlatform Android='Gray', UWP='Transparent'}">
+                        <custom:DropDown x:Name="ConditionDropdown" 
+                  Margin="0" 
+                  IsEnabled="{Binding IsConditionDropdownEnabled}"
+                  SelectedIndex="{Binding HenkatenConditionIndex,Mode=TwoWay}"
+                  ItemsSource="{Binding HenkatenConditionStringList}"
+                  HorizontalOptions="FillAndExpand"
+                  VerticalOptions="FillAndExpand">
+
+                            <custom:DropDown.BackgroundColor>
+                                <MultiBinding Converter="{StaticResource SelectedIndexToColorConverter}">
+                                    <Binding Path="IsEnabled" Source="{x:Reference ConditionDropdown}" />
+                                    <Binding Path="SelectedIndex" Source="{x:Reference ConditionDropdown}" />
+                                </MultiBinding>
+                            </custom:DropDown.BackgroundColor>
+                        </custom:DropDown>
+                    </Frame>
+                    <Label Margin="5,0"
+                           TextColor="{StaticResource BlackColor}"
+                           HorizontalOptions="Start" >
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Henkaten Action"></Span>
+                                <Span Text="*" TextColor="Red"></Span>
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                    <Frame CornerRadius="0"
+                            HasShadow="False"
+                            Padding="5"
+                            HeightRequest="35"
+                            IsEnabled="{Binding IsHenkatenActionEnabled }"
+                            IsClippedToBounds="True"
+                            HorizontalOptions="FillAndExpand"
+                            Margin="10,5"
+                            BorderColor="{OnPlatform Android='Gray', UWP='Transparent'}">
+                        <custom:DropDown x:Name="henkatenActionDropdown" 
+                                          Margin="0"
+                                          SelectedIndex="{Binding HenkatenActionIndex,Mode=TwoWay}"
+                                          ItemsSource="{Binding HenkatenActionStringList}"
+                                          HorizontalOptions="FillAndExpand"
+                                         IsEnabled="{Binding IsHenkatenActionEnabled }"
+                                          VerticalOptions="FillAndExpand">
+                            <custom:DropDown.BackgroundColor>
+                                <MultiBinding Converter="{StaticResource SelectedIndexToColorConverter}">
+                                    <Binding Path="IsEnabled" Source="{x:Reference henkatenActionDropdown}" />
+                                    <Binding Path="SelectedIndex" Source="{x:Reference henkatenActionDropdown}" />
+                                </MultiBinding>
+                            </custom:DropDown.BackgroundColor>
+                        </custom:DropDown>
+                    </Frame>
+                    <Label Margin="5,0" FontSize="18"
+                           HorizontalOptions="Start" >
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label" Binding="{Binding HenkatenActionIndex}" Value="0">
+                                <Setter Property="IsVisible" Value="False"></Setter>
+                            </DataTrigger>
+                            <DataTrigger TargetType="Label" Binding="{Binding HenkatenActionIndex}" Value="1">
+                                <Setter Property="IsVisible" Value="True"></Setter>
+                                <Setter Property="Text" Value="No Risk"></Setter>
+                                <Setter Property="TextColor" Value="Green"></Setter>
+                            </DataTrigger>
+                            <DataTrigger TargetType="Label" Binding="{Binding HenkatenActionIndex}" Value="2">
+                                <Setter Property="IsVisible" Value="True"></Setter>
+                                <Setter Property="Text" Value="Risk"></Setter>
+                                <Setter Property="TextColor" Value="Red"></Setter>
+                            </DataTrigger>
+                            <DataTrigger TargetType="Label" Binding="{Binding HenkatenActionIndex}" Value="3">
+                                <Setter Property="IsVisible" Value="True"></Setter>
+                                <Setter Property="Text" Value="No Risk"></Setter>
+                                <Setter Property="TextColor" Value="Green"></Setter>
+                            </DataTrigger>
+
+                        </Label.Triggers>
+
+                    </Label>
+                    <Label Margin="5,0"
+                           TextColor="{StaticResource BlackColor}"
+                           HorizontalOptions="Start" >
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Henkaten Description"></Span>
+                                <Span Text="*" TextColor="Red"></Span>
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                    <Frame CornerRadius="0"
+                           HasShadow="False"
+                           Padding="5"
+                         
+                           IsEnabled="{Binding IsHenkatenDescriptionEnabled}"
+                           IsClippedToBounds="True"
+                           HorizontalOptions="FillAndExpand"
+                           Margin="10,5,10,10"
+                           BorderColor="{OnPlatform Android='Gray', UWP='Transparent'}">
+
+                        <GradientColor:BorderlessEditor Margin="0,0,0,0"  AutoSize="TextChanges"
+                                VerticalOptions="FillAndExpand" 
+                                 IsEnabled="{Binding IsHenkatenDescriptionEnabled}"
+                                HorizontalOptions="FillAndExpand"
+                                Text="{Binding HenkatenDescription}" 
+                                MaxLength="250">
+                            <Editor.Behaviors>
+                                <helpers:EditorBehavior />
+                                <xct:EventToCommandBehavior EventName="Focused"
+                                                            Command="{Binding EditorDescriptionCommand}" />
+                            </Editor.Behaviors>
+                        </GradientColor:BorderlessEditor>
+                        <Frame.Triggers>
+                            <DataTrigger TargetType="Frame" Binding="{Binding IsHenkatenDescriptionEnabled }" Value="False">
+                                <Setter Property="BackgroundColor" Value="LightGray"></Setter>
+                            </DataTrigger>
+                            <DataTrigger TargetType="Frame" Binding="{Binding IsHenkatenDescriptionEnabled }" Value="True">
+                                <Setter Property="BackgroundColor" Value="White"></Setter>
+                            </DataTrigger>
+                        </Frame.Triggers>
+
+                    </Frame>
+                    <Label Margin="5,10,5,0"
+        TextColor="{StaticResource BlackColor}"
+        IsVisible="{Binding IsRegNoVisible}"
+        HorizontalOptions="Start" >
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Henkaten Reg No"></Span>
+                                <Span Text="*" TextColor="Red"></Span>
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                    <Frame CornerRadius="0"
+         HasShadow="False"
+         Padding="5"
+         HeightRequest="35"
+         IsVisible="{Binding IsRegNoVisible}"
+         IsClippedToBounds="True" BackgroundColor="LightGray" 
+         HorizontalOptions="FillAndExpand"
+         Margin="10,5" 
+         BorderColor="{OnPlatform Android='Gray', UWP='Transparent'}">
+                        <Label Text="{Binding HenkatenRegNo}" TextColor="Black" FontSize="15" IsEnabled="False" VerticalOptions="CenterAndExpand" HorizontalOptions="FillAndExpand" Margin="5"></Label>
+
+                    </Frame>
+                    <Label Margin="5,0"
+                            TextColor="{StaticResource BlackColor}"
+                            IsVisible="{Binding IsActionDesciption}"
+                            HorizontalOptions="Start" >
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="Action Description"></Span>
+                                <Span Text="*" TextColor="Red"></Span>
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                    <Frame CornerRadius="0"
+                            HasShadow="False"
+                            Padding="5"
+                            HeightRequest="40"
+                             IsVisible="{Binding IsActionDesciption}"
+                            IsClippedToBounds="True" 
+                            HorizontalOptions="FillAndExpand"
+                            Margin="10,5,10,10"
+                            BorderColor="{OnPlatform Android='Gray', UWP='Transparent'}" x:Name="ActionDescriptionEditor">
+
+                        <Editor Margin="0,0,0,-15" Keyboard="Text" 
+                                 VerticalOptions="FillAndExpand"
+                                 HorizontalOptions="FillAndExpand"
+                                 Text="{Binding ActionDescription}"
+                                 MaxLength="250">
+                            <Editor.Behaviors>
+                                <helpers:EditorBehavior />
+                                <xct:EventToCommandBehavior EventName="Focused"
+                                                             Command="{Binding ActionEditorDescriptionCommand}" />
+                            </Editor.Behaviors>
+                        </Editor>
+
+                    </Frame>
+                    <StackLayout Orientation="Horizontal" Margin="5,0" IsVisible="{Binding IsActionDesciptionVisible}">
+                        <CheckBox VerticalOptions="Center"  Color="#e74c3c" HorizontalOptions="Start" IsChecked="{Binding IsClosed}" IsEnabled="False"></CheckBox>
+                        <Label  TextColor="{StaticResource BlackColor}" Text="Close Henkaten" HorizontalOptions="Center"></Label>
+
+                    </StackLayout>
+                </StackLayout>
+            </ScrollView>
+
+            <StackLayout Grid.Row="1"
+                         Orientation="Horizontal"
+                         HorizontalOptions="FillAndExpand"
+                         Padding="0"
+                         VerticalOptions="End"
+                         BackgroundColor="Transparent">
+
+                <Button Text="Cancel"
+                        HorizontalOptions="FillAndExpand"
+                        Margin="0,0,0,10"
+                        Style="{StaticResource BlueButton}"
+                        Command="{Binding CancelCommand}" />
+
+
+                <Button Text="Submit"
+                        HorizontalOptions="FillAndExpand"
+                        Margin="0,0,0,10"
+                        Style="{StaticResource BlueButton}"
+                        Command="{Binding SubmitCommand}" />
+
+            </StackLayout>
+
+        </Grid>
+
+    </ContentPage.Content>
+</ContentPage>
